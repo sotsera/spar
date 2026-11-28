@@ -346,6 +346,7 @@ internal sealed partial class BrowserView
             GLib.g_signal_handler_disconnect(_view, _chooserHandler);
             GLib.g_signal_handler_disconnect(_input, _inputHandler);
             StopWatchingDrops();
+            FindStop();
             _bridge.Detach("window closing");
             _view = 0;
         }

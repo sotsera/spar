@@ -2,6 +2,7 @@
 import { addBackendUpdateHandler, listenForBackendUpdates, type BackendUpdate } from "./backendUpdate.js";
 import { listenForTitleBar } from "./titleBar.js";
 import { listenForZoom } from "./zoom.js";
+import { listenForFind } from "./find.js";
 import { Connection, type BridgeChannel, type Decoder } from "./connection.js";
 import { callOf, resumes, Result, type Call, type CallOptions, type ErrorCases, type EventCases, type Outcome, type SubscribeOptions } from "./results.js";
 import { openStream, openSubscription, type StreamDecoder } from "./streams.js";
@@ -39,6 +40,7 @@ export { setColorScheme, type ColorScheme, type ColorSchemeError } from "./color
 export { traced } from "./tracing.js";
 export { readBlob, resourceUrl, type SparBlob } from "./blobs.js";
 export { zoom, type ZoomApi } from "./zoom.js";
+export { find, type FindApi, type FindErrors, type FindLabels, type FindMatches, type FindOptions } from "./find.js";
 export {
   files,
   type DropError,
@@ -65,6 +67,7 @@ export function connectSpar(channel: BridgeChannel, contracts: string): Connecti
   current = new Connection(channel, contracts);
   listenForZoom(current);
   listenForTitleBar(current);
+  listenForFind(current);
   // Development only. `vite build` folds the test to false and drops what it guards; written with `?.` because a page
   // can load the SDK without Vite (a test page served as it is), where `import.meta.env` does not exist.
   if (import.meta.env?.DEV === true) {
@@ -128,6 +131,24 @@ export function invoke<T, E extends ErrorCases>(
   }
 
   return callOf<T, E>(current.invoke(contract, command, request, decoder as Decoder<unknown>, options, files));
+}
+
+/**
+ * @internal A host command's outcome, for SDK code that makes one `Call` of several commands (find.ts): `invoke`
+ * without the wrapping.
+ */
+export function invokeOutcome(
+  contract: string,
+  command: string,
+  request: string,
+  decoder: Decoder<unknown>,
+  options?: CallOptions,
+): Promise<Outcome> {
+  if (current === undefined) {
+    throw new Error("Spar is not connected: the host's start-up script has not run in this document.");
+  }
+
+  return current.invoke(contract, command, request, decoder, options);
 }
 
 /**

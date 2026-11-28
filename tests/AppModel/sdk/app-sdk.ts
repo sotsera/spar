@@ -331,18 +331,44 @@ export const zoom: {
   onChange: () => () => {},
 };
 
+/** The matches of a search: how many, and the active one's 1-based index (0 when there is none). */
+export interface FindMatches {
+  readonly count: number;
+  readonly index: number;
+}
+
+type FindErrors = { readonly unavailable: { readonly reason: string } };
+
 /** Find in page through the engine: WebView2's find API, WebKitFindController on Linux. */
 export const find: {
   /** Highlights the matches and resolves with their count. */
-  start(text: string, options?: { readonly matchCase?: boolean } & CallOptions): Call<number, { readonly unavailable: { readonly reason: string } }>;
-  next(): void;
-  previous(): void;
-  stop(): void;
+  start(text: string, options?: { readonly matchCase?: boolean } & CallOptions): Call<number, FindErrors>;
+  next(options?: CallOptions): Call<FindMatches, FindErrors>;
+  previous(options?: CallOptions): Call<FindMatches, FindErrors>;
+  stop(options?: CallOptions): Call<void, FindErrors>;
+  matches(): FindMatches;
+  onChange(handler: (matches: FindMatches) => void): () => void;
+  /** Handles Ctrl+F in a window with `FindInPage()` instead of the SDK's bar. */
+  onRequest(handler: () => void): () => void;
+  openBar(): void;
+  setLabels(labels: Partial<{
+    readonly field: string;
+    readonly previous: string;
+    readonly next: string;
+    readonly close: string;
+    readonly noMatches: string;
+    readonly matches: (index: number, count: number) => string;
+  }>): void;
 } = {
   start: (text, options) => invoke("spar.find.start", text, options),
-  next: () => {},
-  previous: () => {},
-  stop: () => {},
+  next: options => invoke("spar.find.next", undefined, options),
+  previous: options => invoke("spar.find.previous", undefined, options),
+  stop: options => invoke("spar.find.stop", undefined, options),
+  matches: () => ({ count: 0, index: 0 }),
+  onChange: () => () => {},
+  onRequest: () => () => {},
+  openBar: () => {},
+  setLabels: () => {},
 };
 
 /** Capture protection of this window: blank in screenshots and screen sharing where the OS allows it. Not a security boundary. */

@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { connectSpar, files, hostChannel, zoom } from "@spar/app/sdk";
+import { connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -396,3 +396,17 @@ const showTitleBar = () => {
   }
 };
 new MutationObserver(showTitleBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-spar-window"] });
+
+// Find in page (docs/app-model.md 6.8): the page drives the engine's search itself, in every window; the kind
+// "searchable" sets FindInPage(), so Ctrl+F there opens the SDK's bar. The searched word is in no label of the page.
+const findStatus = document.getElementById("find-status");
+const showMatches = ({ count, index }) => { findStatus.textContent = count === 0 ? "Find: none" : `Find: ${index} of ${count}`; };
+find.onChange(showMatches);
+const findFailed = error => { findStatus.textContent = `Find failed: ${error.kind ?? error.code}`; };
+on("find-animal", () => find.start("quokka").match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("find-case", () => find.start("Quokka", { matchCase: true }).match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("find-nothing", () => find.start("zzzz").match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("find-next", () => find.next().match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("find-previous", () => find.previous().match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("find-stop", () => find.stop().match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
+on("open-searchable", () => opened("Searchable", windows.open("searchable")));

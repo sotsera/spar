@@ -54,10 +54,16 @@ internal static class WindowCommands
 
     private static readonly byte[] Null = "null"u8.ToArray();
 
-    public static bool Handles(string command) => command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand;
+    public static bool Handles(string command) =>
+        command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand || FindCommands.Handles(command);
 
     public static async ValueTask<SparOutcome> InvokeAsync(HostWindow? window, string command, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
+        if (FindCommands.Handles(command))
+        {
+            return await FindCommands.InvokeAsync(window, command, payload);
+        }
+
         switch (command)
         {
             case Params:
@@ -163,6 +169,33 @@ internal static class WindowCommands
         }
 
         return SparOutcome.FromValue(ReadOnlyMemory<byte>.Empty);
+    }
+
+    /// <summary>
+    /// The events a new document hears at once from its window: its zoom when it is not 1, the state of a page-drawn
+    /// title bar, and that Ctrl+F opens the SDK's find bar.
+    /// </summary>
+    public static IEnumerable<(string Name, ReadOnlyMemory<byte> Payload)> StartEvents(HostWindow? window)
+    {
+        if (window is null)
+        {
+            yield break;
+        }
+
+        if (window.Zoom != 1)
+        {
+            yield return (ZoomEvent, ZoomPayload(window.Zoom));
+        }
+
+        if (window.TitleBar is { } titleBar)
+        {
+            yield return (TitleBarEvent, TitleBarState.StatePayload(titleBar.Maximized));
+        }
+
+        if (window.FindBar)
+        {
+            yield return (FindCommands.BarEvent, FindCommands.BarPayload);
+        }
     }
 
     /// <summary><c>{"factor":…}</c>, as the page hears its zoom.</summary>
@@ -313,7 +346,7 @@ internal static class WindowCommands
     }
 
     /// <summary>A declared error: <c>{"code":…}</c>, with the reason when there is one.</summary>
-    private static SparOutcome Declared(string code, string? reason)
+    internal static SparOutcome Declared(string code, string? reason)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))

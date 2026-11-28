@@ -40,6 +40,9 @@ public sealed class WindowOptions
     /// <summary>Whether the window's placement and zoom are kept in <c>windows.json</c> between runs.</summary>
     internal bool RemembersPlacement { get; private set; } = true;
 
+    /// <summary>Whether Ctrl+F opens the SDK's find bar.</summary>
+    internal bool FindBar { get; private set; }
+
     /// <summary>Whether the page zooms, and between which factors.</summary>
     internal (bool Enabled, double Min, double Max) ZoomLimits { get; private set; } = (true, 0.25, 5);
 
@@ -192,6 +195,17 @@ public sealed class WindowOptions
         }
 
         ZoomLimits = (enabled, min, max);
+        return this;
+    }
+
+    /// <summary>
+    /// Find in page (<c>docs/app-model.md</c> 6.8): Ctrl+F opens the SDK's find bar, the same on both hosts, unless the
+    /// page handles the request itself (<c>find.onRequest</c>). Off by default, so an app's own Ctrl+F can be a scoped
+    /// action; without it the page can still search with <c>find</c> from <c>@spar/app/sdk</c>.
+    /// </summary>
+    public WindowOptions FindInPage()
+    {
+        FindBar = true;
         return this;
     }
 

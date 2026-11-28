@@ -65,6 +65,12 @@ internal sealed class HostWindow(TimeProvider time, INativeFileDialogs? dialogs,
     /// <summary>Whether the window zooms (<c>Zoom(false)</c> turns it off), which <c>zoom.set</c> needs.</summary>
     public bool ZoomEnabled { get; init; } = true;
 
+    /// <summary>The page's find in page on the window's engine; null for a host without one (loopback).</summary>
+    public AppWindows.IFindInPage? Find { get; init; }
+
+    /// <summary>Whether Ctrl+F opens the SDK's find bar (<c>FindInPage()</c>), which the page hears at its start.</summary>
+    public bool FindBar { get; init; }
+
     /// <summary>The page-drawn title bar's layout and state; null for a window with the system's title bar.</summary>
     public AppWindows.TitleBarState? TitleBar { get; init; }
 

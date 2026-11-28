@@ -12,6 +12,7 @@ import { contentsOf, dropOn, fakeFile, fileCommands, fileStore } from "./testing
 import { connectSpar } from "./sdk.js";
 import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
+import { find } from "./find.js";
 
 /** @internal One command as the generated testing module describes it: its names and its wire functions. */
 export interface CommandCodec {
@@ -221,6 +222,10 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(windows.closeWith, closeWindowCodec);
   commands.set(windows.params, windowParamsCodec);
   commands.set(zoom.set, setZoomCodec);
+  commands.set(find.start, findCodec);
+  commands.set(find.next, findNextCodec);
+  commands.set(find.previous, findPreviousCodec);
+  commands.set(find.stop, findStopCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -232,6 +237,10 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(closeWindowCodec, () => ({ kind: "value", value: undefined }));
   host.script(windowParamsCodec, () => ({ kind: "value", value: null }));
   host.script(windowActionCodec, () => ({ kind: "value", value: undefined }));
+  host.script(findCodec, () => ({ kind: "value", value: 0 }));
+  host.script(findNextCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
+  host.script(findPreviousCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
+  host.script(findStopCodec, () => ({ kind: "value", value: undefined }));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -313,6 +322,35 @@ const windowParamsCodec: CommandCodec = {
   contract: "spar",
   command: "windowParams",
   value: value => JSON.stringify(value ?? null),
+};
+
+/**
+ * The host's own `spar.find`, `{ text, matchCase }`: the count, as `{ count, index }` with the first match active. It
+ * finds nothing until a test scripts `spar.on(find.start).succeed(3)`; `unavailable` takes its reason.
+ */
+const findCodec: CommandCodec = {
+  contract: "spar",
+  command: "find",
+  request: json => JSON.parse(json) as unknown,
+  value: value => JSON.stringify({ count: value as number, index: (value as number) > 0 ? 1 : 0 }),
+  error: (code, payload) => JSON.stringify({ code, reason: (payload as { readonly reason?: string } | undefined)?.reason ?? "" }),
+};
+
+/** The host's own `spar.findNext` and `spar.findPrevious`: the matches, `{ count, index }`, none until a test scripts them. */
+const findNextCodec: CommandCodec = {
+  contract: "spar",
+  command: "findNext",
+  value: value => JSON.stringify(value),
+  error: findCodec.error!,
+};
+
+const findPreviousCodec: CommandCodec = { ...findNextCodec, command: "findPrevious" };
+
+/** The host's own `spar.findStop`, no value. */
+const findStopCodec: CommandCodec = {
+  contract: "spar",
+  command: "findStop",
+  error: findCodec.error!,
 };
 
 /** The host's own `spar.setColorScheme`, as a host answers it: the scheme's name, no value, `notSaved` without a payload. */

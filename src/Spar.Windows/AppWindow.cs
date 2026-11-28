@@ -571,6 +571,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             Handle = (IAppWindow?)_opened?.Handle ?? _windows?.Main,
             ZoomEnabled = Options.ZoomLimits.Enabled,
             TitleBar = TitleBarShared,
+            Find = this,
+            FindBar = Options.FindBar,
             Zoom = _view?.ZoomFactor ?? 1,
         };
         return _files;

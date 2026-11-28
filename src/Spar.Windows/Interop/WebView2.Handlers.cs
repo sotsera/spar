@@ -179,7 +179,9 @@ internal sealed partial class WebView2EventHandler(Action<nint> handle, Action<E
     ICoreWebView2ContextMenuRequestedEventHandler,
     ICoreWebView2AcceleratorKeyPressedEventHandler,
     ICoreWebView2MoveFocusRequestedEventHandler,
-    ICoreWebView2ZoomFactorChangedEventHandler
+    ICoreWebView2ZoomFactorChangedEventHandler,
+    ICoreWebView2FindActiveMatchIndexChangedEventHandler,
+    ICoreWebView2FindMatchCountChangedEventHandler
 {
     public void Invoke(nint sender, nint args)
     {

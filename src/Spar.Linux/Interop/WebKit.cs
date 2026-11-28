@@ -191,6 +191,29 @@ internal static unsafe partial class WebKit
     [LibraryImport(Library)]
     public static partial void webkit_web_view_terminate_web_process(nint view);
 
+    /// <summary>The view's find controller; borrowed.</summary>
+    [LibraryImport(Library)]
+    public static partial nint webkit_web_view_get_find_controller(nint view);
+
+    /// <summary>
+    /// Highlights the matches of <paramref name="text"/> and selects the first: <c>found-text</c> with their count
+    /// (at most <paramref name="maxMatches"/>), or <c>failed-to-find-text</c>, follows on the loop.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void webkit_find_controller_search(nint controller, string text, uint options, uint maxMatches);
+
+    /// <summary>Selects the next match of the last search; <c>found-text</c> or <c>failed-to-find-text</c> follows.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_next(nint controller);
+
+    /// <summary>Selects the previous match of the last search; <c>found-text</c> or <c>failed-to-find-text</c> follows.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_previous(nint controller);
+
+    /// <summary>Ends the search and clears its highlights.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_finish(nint controller);
+
     /// <summary>The page's zoom: its content scaled, text and images (<c>zoom-text-only</c> is off by default); notifies <c>zoom-level</c>.</summary>
     [LibraryImport(Library)]
     public static partial void webkit_web_view_set_zoom_level(nint view, double level);

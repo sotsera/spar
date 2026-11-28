@@ -41,6 +41,8 @@ public sealed class WebView2SlotTests
         ("ICoreWebView2Controller", 23, "NotifyParentWindowPositionChanged"),
         ("ICoreWebView2MoveFocusRequestedEventArgs", 5, "PutHandled"),
         ("ICoreWebView2Settings9", 38, "PutIsNonClientRegionSupportEnabled"),
+        ("ICoreWebView2_28", 135, "GetFind"),
+        ("ICoreWebView2Environment15", 29, "CreateFindOptions"),
     ];
 
     /// <summary>

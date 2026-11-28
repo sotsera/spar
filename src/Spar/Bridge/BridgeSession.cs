@@ -368,15 +368,10 @@ internal sealed partial class BridgeSession : IDisposable
         var protocol = Math.Min(hello.Protocol!.Value, BridgeCodec.ProtocolVersion);
         Send(new BridgeMessage(BridgeMessageType.Open) { Protocol = protocol, Doc = _doc, Contracts = _fingerprint });
 
-        // A zoomed window, and one whose page draws the title bar, tell the new document their state at once.
-        if (Window is { Zoom: var zoom } && zoom != 1)
+        // The window tells the new document its state at once: its zoom, its title bar, its find bar.
+        foreach (var (name, payload) in AppWindows.WindowCommands.StartEvents(Window))
         {
-            SendEvent(AppWindows.WindowCommands.ZoomEvent, AppWindows.WindowCommands.ZoomPayload(zoom));
-        }
-
-        if (Window?.TitleBar is { } titleBar)
-        {
-            SendEvent(AppWindows.WindowCommands.TitleBarEvent, AppWindows.TitleBarState.StatePayload(titleBar.Maximized));
+            SendEvent(name, payload);
         }
 
         Opened?.Invoke();

@@ -14,6 +14,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Window("panel", w => w.Route("/panel").Size(500, 360).SingleInstance().Commands(c => c.Allow<HostService>("echo")));
     spar.Window("confirm", w => w.Route("/confirm").Size(420, 320).Modal());
     spar.Window("titled", w => w.Route("/titled").Size(640, 420).TitleBar(TitleBar.Custom));
+    spar.Window("searchable", w => w.Route("/searchable").Size(640, 420).FindInPage());
 
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();
