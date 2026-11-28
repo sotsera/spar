@@ -79,7 +79,7 @@ internal unsafe partial interface IFileDialog
     [PreserveSig] int GetResult(out nint item);
     [PreserveSig] int Slot021_AddPlace();
     [PreserveSig] int SetDefaultExtension(string extension);
-    [PreserveSig] int Close(int hr);
+    [PreserveSig] int Slot023_Close();
 }
 
 /// <summary><c>IFileOpenDialog</c>, flat: <c>IFileDialog</c>'s 3–26 as placeholders (Spar calls them through <see cref="IFileDialog"/>), then 27.</summary>
@@ -138,4 +138,15 @@ internal partial interface IShellItemArray
     [PreserveSig] int Slot006_GetAttributes();
     [PreserveSig] int GetCount(out uint count);
     [PreserveSig] int GetItemAt(uint index, out nint item);
+}
+
+/// <summary>
+/// <c>IOleWindow</c> (slots 3–4, um/oleidl.h), which the file dialog also is: its window, once <c>Show</c> has made it.
+/// </summary>
+[GeneratedComInterface(Options = ComInterfaceOptions.ComObjectWrapper)]
+[Guid("00000114-0000-0000-c000-000000000046")]
+internal partial interface IOleWindow
+{
+    [PreserveSig] int GetWindow(out nint window);
+    [PreserveSig] int Slot004_ContextSensitiveHelp();
 }

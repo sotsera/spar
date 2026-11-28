@@ -14,6 +14,7 @@ namespace Spar.WindowTests;
 /// the system menu; Close ends the app. Everything happens on the guest's own screen.
 /// </summary>
 [Trait(SandboxLane.Trait, "UserSession")]
+[Collection(nameof(UserSessionCollection))]
 [SupportedOSPlatform("windows10.0.17763")]
 public sealed class TitleBarRealInputTests
 {
@@ -35,22 +36,24 @@ public sealed class TitleBarRealInputTests
         Assert.Equal(1, await maximize.CountAsync());
 
         // A drag on the empty part of the bar, right of the search box, moves the window.
-        var search = await app.Window.GetByRole(SparRole.Textbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
+        var search = await app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
         var spaceX = search.Right + 80;
         var spaceY = search.Center.Y;
-        RealInput.Click(spaceX, spaceY);
+        // No click first: a press there within the double-click time of one is a double click, which maximizes.
+        RealInput.Move(spaceX, spaceY);
         RealInput.Drag(spaceX, spaceY, spaceX + 120, spaceY + 60);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds.Left == start.Bounds.Left + 120, "the drag moves the window");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds.Left == start.Bounds.Left + 120, "the drag moves the window");
         var moved = await app.Window.PartsAsync();
         Assert.Equal((start.Bounds.Left + 120, start.Bounds.Top + 60), (moved.Bounds.Left, moved.Bounds.Top));
 
-        // A double click there maximizes the window, and another restores it.
+        // A double click there maximizes the window, and another restores it; first a pause, as a hand makes.
+        await Task.Delay(500, Token);
         RealInput.DoubleClick(spaceX + 120, spaceY + 60);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds.Left < moved.Bounds.Left - 100, "the double click maximizes the window");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds.Left < moved.Bounds.Left - 100, "the double click maximizes the window");
         await SandboxLane.EvidenceAsync(app, "titlebar-maximized");
-        var maximizedSearch = await app.Window.GetByRole(SparRole.Textbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
+        var maximizedSearch = await app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
         RealInput.DoubleClick(maximizedSearch.Right + 80, maximizedSearch.Center.Y);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds == moved.Bounds, "the second double click restores it");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds == moved.Bounds, "the second double click restores it");
 
         // The page's Maximize button, through the host's caption window: maximize, then restore by the same button.
         var button = await maximize.BoundsAsync();
@@ -58,22 +61,23 @@ public sealed class TitleBarRealInputTests
         await Task.Delay(1_500, Token);
         await SandboxLane.EvidenceAsync(app, "titlebar-snap-layouts");
         RealInput.Click(button.Center.X, button.Center.Y);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds.Left < moved.Bounds.Left - 100, "Maximize maximizes the window");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds.Left < moved.Bounds.Left - 100, "Maximize maximizes the window");
         var restore = await app.Window.GetByRole(SparRole.Button, new() { Name = "Restore", Exact = true }).BoundsAsync();
         RealInput.Click(restore.Center.X, restore.Center.Y);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds == moved.Bounds, "Restore restores it");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds == moved.Bounds, "Restore restores it");
 
         // The top edge resizes the window.
         RealInput.Move(spaceX + 120, moved.Bounds.Top + 3);
         RealInput.Drag(spaceX + 120, moved.Bounds.Top + 3, spaceX + 120, moved.Bounds.Top - 37);
-        await UntilAsync(async () => (await app.Window.PartsAsync()).Bounds.Top == moved.Bounds.Top - 40, "the top edge resizes the window");
+        await StepAsync(app, async () => (await app.Window.PartsAsync()).Bounds.Top == moved.Bounds.Top - 40, "the top edge resizes the window");
         var resized = await app.Window.PartsAsync();
         Assert.Equal(moved.Bounds.Bottom, resized.Bounds.Bottom);
 
         // A right click on the bar opens the window's system menu.
-        var menuSearch = await app.Window.GetByRole(SparRole.Textbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
+        var menuSearch = await app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search titles", Exact = true }).BoundsAsync();
         RealInput.Click(menuSearch.Right + 80, menuSearch.Center.Y, RealMouseButton.Right);
-        await UntilAsync(
+        await StepAsync(
+            app,
             async () => (await app.Window.TopLevelWindowsAsync()).Any(window => window.MenuItems.Contains("Move")),
             "the system menu opens");
         await SandboxLane.EvidenceAsync(app, "titlebar-system-menu");
@@ -83,5 +87,19 @@ public sealed class TitleBarRealInputTests
         var close = await app.Window.GetByRole(SparRole.Button, new() { Name = "Close", Exact = true }).BoundsAsync();
         RealInput.Click(close.Center.X, close.Center.Y);
         Assert.Equal(0, await app.WaitForExitAsync(Token));
+    }
+
+    /// <summary>A step's wait; when it times out, the guest's screen and the app's tree are saved first.</summary>
+    private static async Task StepAsync(SparBlackBoxApp app, Func<Task<bool>> done, string what)
+    {
+        try
+        {
+            await UntilAsync(done, what);
+        }
+        catch (Xunit.Sdk.TrueException)
+        {
+            await SandboxLane.EvidenceAsync(app, "titlebar-failed");
+            throw;
+        }
     }
 }

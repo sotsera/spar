@@ -32,3 +32,11 @@ internal static class SandboxLane
 
     public static void Note(string line) => SandboxEvidence.Note("Spar.WindowTests", line);
 }
+
+/// <summary>
+/// The user-session lane's tests run one at a time: they share the guest's one desktop, its foreground and its real
+/// mouse and keyboard, and a test that waits for its window to take the foreground, or drags a window, fails when
+/// another test's window opens meanwhile (the first run of the whole lane, with five classes in parallel, lost four).
+/// </summary>
+[CollectionDefinition(nameof(UserSessionCollection), DisableParallelization = true)]
+public sealed class UserSessionCollection;

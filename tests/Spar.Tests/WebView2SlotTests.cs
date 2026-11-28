@@ -47,7 +47,7 @@ public sealed class WebView2SlotTests
     /// The interfaces from the Windows SDK's headers rather than WebView2's: the file dialogs' (Interop/Shell.cs) and UI
     /// Automation's provider (Interop/Automation.cs).
     /// </summary>
-    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IRawElementProviderSimple"];
+    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple"];
 
     [Fact]
     public void Every_declared_method_sits_in_its_header_slot()
@@ -62,7 +62,7 @@ public sealed class WebView2SlotTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    /// <summary>The newest Windows SDK's <c>um/ShObjIdl_core.h</c> and <c>um/UIAutomationCore.h</c>, or none where there is no SDK.</summary>
+    /// <summary>The newest Windows SDK's <c>um/ShObjIdl_core.h</c>, <c>um/oleidl.h</c> and <c>um/UIAutomationCore.h</c>, or none where there is no SDK.</summary>
     private static List<string> SdkHeaders()
     {
         var kits = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Windows Kits", "10", "Include");
@@ -75,7 +75,7 @@ public sealed class WebView2SlotTests
             .Where(version => File.Exists(Path.Combine(version, "um", "ShObjIdl_core.h")) && File.Exists(Path.Combine(version, "um", "UIAutomationCore.h")))
             .Order(StringComparer.Ordinal)
             .LastOrDefault();
-        return newest is null ? [] : [Path.Combine(newest, "um", "ShObjIdl_core.h"), Path.Combine(newest, "um", "UIAutomationCore.h")];
+        return newest is null ? [] : [Path.Combine(newest, "um", "ShObjIdl_core.h"), Path.Combine(newest, "um", "oleidl.h"), Path.Combine(newest, "um", "UIAutomationCore.h")];
     }
 
     [Fact]

@@ -93,6 +93,8 @@ Run with `eng/linux-ci/run.sh` in the rebuilt image (`artifacts/linux-ci-m3c-2.l
 
 The user-session lane's new `ClipboardTests` and `FileDialogTests` were skipped: that lane runs only with the user's permission (`SPAR_SANDBOX_DESKTOP=allow`).
 
+They first ran in M3d step 5 (`docs/evidence/m3d-windows.md`): both pass, the dialog after a fix to how the host closes it (`IFileDialog::Close` left it open).
+
 ## Found while verifying
 
 - **The XDND source read X event types with their padding.** `XEvent`'s first field is an `int`, and the four bytes after it are never cleared by Xlib, so comparing the first `long` matched only while the heap held zeros there. A full lane of window tests failed both drop tests with "The X server did not report the time of a property change", in Debug and NativeAOT, while the drop tests alone had passed in 3 of 3 runs. The source now reads the type as an `int`.

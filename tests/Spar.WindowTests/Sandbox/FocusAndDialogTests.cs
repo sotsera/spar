@@ -10,6 +10,7 @@ namespace Spar.WindowTests;
 /// guard likewise. The window is activated on the guest's own screen; nothing reaches the host's desktop.
 /// </summary>
 [Trait(SandboxLane.Trait, "UserSession")]
+[Collection(nameof(UserSessionCollection))]
 [SupportedOSPlatform("windows10.0.17763")]
 public sealed class FocusAndDialogTests
 {

@@ -73,11 +73,29 @@ internal sealed unsafe class UiThread : SynchronizationContext
     public static UiThread StartShared(uint background, Action<Exception> report)
     {
         var ui = new UiThread(background, report);
-        using var ready = new ManualResetEventSlim();
-        var thread = new Thread(() => ui.Loop(_ => ready.Set())) { Name = "Spar UI (tests)", IsBackground = true };
+
+        // True once the loop pumps; false when it ended first (its error went to `report`), which would otherwise leave
+        // the caller waiting for good: a second UI thread in one process fails to register the window class.
+        var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ui.Loop(_ => ready.TrySetResult(true));
+            }
+            finally
+            {
+                ready.TrySetResult(false);
+            }
+        })
+        { Name = "Spar UI (tests)", IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        ready.Wait();
+        if (!ready.Task.GetAwaiter().GetResult())
+        {
+            throw new InvalidOperationException("The UI thread ended before it pumped; its error was reported. A process has one UI thread.");
+        }
+
         return ui;
     }
 

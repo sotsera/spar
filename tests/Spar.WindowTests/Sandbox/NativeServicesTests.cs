@@ -50,6 +50,7 @@ public sealed class CredentialManagerTests
 }
 
 [Trait(SandboxLane.Trait, "UserSession")]
+[Collection(nameof(UserSessionCollection))]
 public sealed class ClipboardTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -75,6 +76,7 @@ public sealed class ClipboardTests
 }
 
 [Trait(SandboxLane.Trait, "UserSession")]
+[Collection(nameof(UserSessionCollection))]
 public sealed class FileDialogTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -84,18 +86,27 @@ public sealed class FileDialogTests
     public async Task The_common_item_dialog_opens_on_its_STA_and_a_cancelled_call_closes_it_as_dismissed()
     {
         SandboxLane.SkipUnlessUserSession();
-        var ui = UiThread.StartShared(0x00ffffff, exception => SandboxLane.Note("UI thread: " + exception));
+        // The process's one UI thread, the test windows' (a second one cannot register the window class).
+        var ui = Spar.Windows.Testing.TestWindowProcess.Get(Spar.Testing.TestDataRoots.Profiles).Ui;
         var dialogs = new FileDialogHost(ui, () => 0, new Spar.Hosting.HostLog(standardError: false));
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(2));
 
+        // The closes' record is written whatever happens: it tells which way the dialog closed, or why it did not.
         var started = DateTime.UtcNow;
-        var shown = await dialogs.ShowAsync(
-            new Spar.Files.FileDialogRequest(Spar.Files.FileDialogKind.Open, "Spar's dialog test", [new FileFilter("Markdown", "*.md")], null),
-            cancel.Token);
-        var after = DateTime.UtcNow - started;
+        try
+        {
+            var shown = await dialogs.ShowAsync(
+                new Spar.Files.FileDialogRequest(Spar.Files.FileDialogKind.Open, "Spar's dialog test", [new FileFilter("Markdown", "*.md")], null),
+                cancel.Token).WaitAsync(TimeSpan.FromSeconds(30), Token);
+            var after = DateTime.UtcNow - started;
 
-        Assert.IsType<FileDialogError.Dismissed>(shown.Error);
-        Assert.InRange(after, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(10));
-        SandboxLane.Note($"File dialog: shown, then closed by the cancelled call after {after.TotalMilliseconds:0} ms");
+            Assert.IsType<FileDialogError.Dismissed>(shown.Error);
+            Assert.InRange(after, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(10));
+            SandboxLane.Note($"File dialog: shown, then closed by the cancelled call after {after.TotalMilliseconds:0} ms");
+        }
+        finally
+        {
+            SandboxLane.Note($"File dialog closes (retries, closes through its window): {dialogs.CloseRecord}");
+        }
     }
 }

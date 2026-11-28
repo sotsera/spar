@@ -78,21 +78,25 @@ internal static unsafe class RealInput
         Send([Mouse(endX, endY, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP | At)]);
     }
 
-    /// <summary>Double-clicks the left button at the screen point, in physical pixels.</summary>
+    /// <summary>
+    /// Double-clicks the left button at the screen point, in physical pixels, with 50 ms between the events as a hand
+    /// makes them: a double click sent as one batch right after a window move was once not seen as one.
+    /// </summary>
     [SupportedOSPlatform("windows10.0.17763")]
     public static void DoubleClick(int x, int y)
     {
         SandboxGuest.EnsureUserSession("send real input");
         var (dx, dy) = Absolute(x, y);
         const MOUSE_EVENT_FLAGS At = MOUSE_EVENT_FLAGS.MOUSEEVENTF_ABSOLUTE | MOUSE_EVENT_FLAGS.MOUSEEVENTF_VIRTUALDESK;
-        Send(
-        [
-            Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_MOVE | At),
-            Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN | At),
-            Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP | At),
-            Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN | At),
-            Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP | At),
-        ]);
+        Send([Mouse(dx, dy, 0, MOUSE_EVENT_FLAGS.MOUSEEVENTF_MOVE | At)]);
+        const MOUSE_EVENT_FLAGS Down = MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN;
+        const MOUSE_EVENT_FLAGS Up = MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP;
+        MOUSE_EVENT_FLAGS[] buttons = [Down, Up, Down, Up];
+        foreach (var button in buttons)
+        {
+            Thread.Sleep(50);
+            Send([Mouse(dx, dy, 0, button | At)]);
+        }
     }
 
     /// <summary>

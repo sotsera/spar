@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using Spar.Files;
 using Spar.Hosting;
 using Spar.Windows.Interop;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace Spar.Windows;
 
@@ -10,24 +12,81 @@ namespace Spar.Windows;
 /// (<c>IFileOpenDialog</c>, <c>IFileSaveDialog</c>), created on the window's STA and shown owned by it. <c>Show</c> runs
 /// the dialog's own modal loop on the STA, which keeps dispatching the thread's messages and posted work, so the
 /// window and the bridge stay live meanwhile. Only file-system paths come back (<c>FOS_FORCEFILESYSTEM</c>). A
-/// cancelled call, or the window closing, closes the open dialog as if the user had (<c>IFileDialog::Close</c>).
+/// cancelled call, or the window closing, closes the open dialog as if the user had, through its window.
 /// </summary>
 internal sealed class FileDialogHost(UiThread ui, Func<nint> owner, HostLog log) : INativeFileDialogs
 {
+    private const int CloseRetryMilliseconds = 50;
+
     private IFileDialog? _open;
+    private int _closeRetries;
+    private int _closes;
 
     public async Task<Result<IReadOnlyList<string>, FileDialogError>> ShowAsync(FileDialogRequest request, CancellationToken cancellationToken)
     {
         var done = new TaskCompletionSource<Result<IReadOnlyList<string>, FileDialogError>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        ui.Post(() => done.TrySetResult(Show(request)), "file dialog");
+        ui.Post(() => done.TrySetResult(Show(request, cancellationToken)), "file dialog");
         await using var cancel = cancellationToken.Register(() => ui.Post(CloseOpen, "file dialog cancelled"));
         return await done.Task;
     }
 
-    /// <summary>Closes the open dialog, if any, as a dismissal (UI thread); the window is closing, or its call was cancelled.</summary>
-    public void CloseOpen() => _open?.Close(Shell.Cancelled);
+    /// <summary>
+    /// What the closes did, for the Sandbox test's record: how many found the dialog without its window yet and tried
+    /// again, and how many closed it through its window.
+    /// </summary>
+    internal (int Retries, int Closes) CloseRecord => (_closeRetries, _closes);
 
-    private Result<IReadOnlyList<string>, FileDialogError> Show(FileDialogRequest request)
+    /// <summary>Closes the open dialog, if any, as a dismissal (UI thread); the window is closing, or its call was cancelled.</summary>
+    public void CloseOpen()
+    {
+        if (_open is { } dialog)
+        {
+            Close(dialog);
+        }
+    }
+
+    /// <summary>
+    /// Closes the dialog through its window, as its close box does, and <c>Show</c> returns cancelled.
+    /// <c>IFileDialog::Close</c> is not used: called from posted work in the dialog's modal loop it returned S_OK and
+    /// left the dialog open (Windows Sandbox, 2026-11-28). <c>Show</c> also pumps this thread's messages while it
+    /// starts, so a posted close can run before the dialog has its window; it then tries again every 50 ms, off this
+    /// thread, until the window is there or <c>Show</c> has returned.
+    /// </summary>
+    private void Close(IFileDialog dialog)
+    {
+        if (!ReferenceEquals(_open, dialog))
+        {
+            return;
+        }
+
+        if (WindowOf(dialog) is not { } window)
+        {
+            _closeRetries++;
+            _ = Task.Delay(CloseRetryMilliseconds)
+                .ContinueWith(_ => ui.Post(() => Close(dialog), "file dialog close"), TaskScheduler.Default);
+            return;
+        }
+
+        _closes++;
+        if (!PInvoke.PostMessage(window, PInvoke.WM_CLOSE, default, default))
+        {
+            log.Warn($"The file dialog could not be closed: PostMessage failed with error {Marshal.GetLastPInvokeError()}.");
+        }
+    }
+
+    /// <summary>The dialog's window once <c>Show</c> has made it visible; the dialog is also an <c>IOleWindow</c>.</summary>
+    private static HWND? WindowOf(IFileDialog dialog)
+    {
+        if (dialog is not IOleWindow ole || ole.GetWindow(out var handle) < 0 || handle == 0)
+        {
+            return null;
+        }
+
+        var window = (HWND)handle;
+        return PInvoke.IsWindowVisible(window) ? window : null;
+    }
+
+    private Result<IReadOnlyList<string>, FileDialogError> Show(FileDialogRequest request, CancellationToken cancellationToken)
     {
         var save = request.Kind == FileDialogKind.Save;
         var created = ShellNative.CoCreateInstance(
@@ -48,6 +107,14 @@ internal sealed class FileDialogHost(UiThread ui, Func<nint> owner, HostLog log)
             if (prepared < 0)
             {
                 return Unavailable("could not be prepared", prepared);
+            }
+
+            // A call cancelled before its dialog opens would otherwise find nothing to close and leave the dialog
+            // open for good: its posted close ran before `_open` was set. From here on a close runs in the dialog's
+            // own modal loop, on this thread.
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return new FileDialogError.Dismissed();
             }
 
             _open = dialog;
