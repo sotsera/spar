@@ -51,3 +51,52 @@ What run 6's title bar test showed on WindowHost's Production NativeAOT executab
 
 Not covered here: other DPI scales, Narrator reading the bar, a second monitor, and the caption buttons' hover and
 press look (no screenshot was taken mid-press).
+
+## Find in page (step 6)
+
+Built: `FindInPage()`, the host commands `spar.find`, `findNext`, `findPrevious` and `findStop`, the event `findBar`,
+and the SDK's `find` with its bar (`docs/design/hosts.md`, "zoom and find in page"; `docs/app-model.md` 6.8). WindowHost's
+Find section holds "quokka Quokka quokka quokkas wombat quokka", a word in no label of its page, and its kind
+`searchable` sets `FindInPage()`.
+
+What the window tests showed, on WebView2 (Runtime 158) and WebKitGTK 2.52 (Spar's Linux CI image, Xvfb):
+- **From the page** (`FindTests`, first test): 5 matches without case and 1 for "Quokka" with case, next and previous
+  with wrap-around both ways, none for a word not there, and stop; both hosts.
+- **The bar** (second test): Ctrl+F opens it only in the `searchable` window, its field focused; typing "quokka" one
+  key at a time shows "1 of 5"; Enter, Shift+Enter and the bar's buttons move and wrap ("2 of 5", "1 of 5", "5 of 5");
+  Escape closes it and stops the search; both hosts.
+
+What building it found (pitfalls, "Windows host" and "Linux host"), each from a measured run:
+
+| Engine | Seen | Answer |
+|---|---|---|
+| WebView2 | The bar's own field counted: "1 of 6" for 5 in the page. `inert` on the bar during the call still counted it. | The bar is the body's first child; its own matches are left out of the count and moved past. |
+| WebView2 | With the caret put back in the field after each answer, every Enter landed on the page's first match: raw index 2 after each `FindNext`. Started from the page's button with the bar open, the moves went 3, 4, 5; a field in the page holding the word, with the bar closed, went 1, 2, 3, 4. | Before a move the bar blurs its field and clears the page's selection. |
+| WebView2 | After a move the focus was on the body. | The bar gives the focus back once answered. |
+| WebKitGTK | "quokka" typed through XTEST reached the field as "q", then "qu", then "qokka": the search moved the page's selection to its match while the field kept the DOM's focus, and selected the match inside the field. A GTK focus grab on the view was not needed (3 of 3 without it). | The bar keeps the user's caret, puts it back after each answer, and in the keydown of a key typed while a call is out. |
+| WebKitGTK | Raw counts with the bar open, filled at once: "wombat" 2 (page 1, field 1), "quokka" 6. | As WebView2: the field counts once. |
+
+Runs after the fixes: Windows `FindTests` 3 of 3 three times over; Linux `FindTests` alone 3 of 3, 3 of 3 again
+without the focus grab, and 12 of 12 in a loop.
+
+Full suites on this tree:
+- **Windows:** SDK check (TypeScript 6 and 7) and tests; `Spar.Tests` 1,009 passed (9 skipped); generator 156; client
+  step 72; `WireShapes.Tests` 105; app model 11; tool 149; window tests 160 passed, 110 skipped, 0 failed;
+  `WireShapes.EndToEndTests` 29; `Notebook.EndToEndTests` 33 passed, 4 skipped; the NativeAOT window lane, published with
+  no warning and run as CI runs it (`-trait Surface=Window`): 128 tests, 0 failed, 5 skipped, 23 not run. The same
+  executable run with no trait hit a 40-minute limit; step 5 also ran it with the trait only.
+- **Linux:** the CI sequence in a fresh container of the image: the NativeAOT window lane 128 (0 failed, 4 skipped, 23
+  not run), the Notebook's 15 of 15, the black box 85, 7 and 4 of 4, all passed; the window step failed once (below).
+  Five more full window steps in the development container: 131 tests, 0 failed in three, 1 failed in each of two.
+
+Not settled: two Linux failures that showed only in full parallel runs.
+- `WindowControlTests`' note window did not close within 10 s of its own "Close this window" in 2 of 6 full runs with
+  this tree; the last commit's tree passed the same step 3 of 3, and the class run with `FindTests` and
+  `AppWindowTests` passed 8 of 8. Step 5's Linux loops had the same kind of timeout in `AppWindowTests`' close test (2
+  of 3 loops), so this is taken as the close-under-load flake seen before, made likelier by two more windowed tests;
+  not yet explained.
+- `FindTests`' page test stayed at "5 of 5" after a forward wrap in 1 of those 6 runs, and not in 12 runs alone or the
+  next 3 full runs. The host now logs a move WebKit fails to find while matches exist, as the next evidence.
+
+Not checked: matches inside iframes or a PDF, a page that changes during a search, IME input in the bar, a screen
+reader hearing the count, a real keyboard (Windows Sandbox).

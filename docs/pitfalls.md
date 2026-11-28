@@ -505,6 +505,10 @@ See also "Bridge and loopback" for WebView2 web messages, the loopback transport
 - **A second UI thread in a process hung its caller:** `UiThread.StartShared` waited for a loop that had already failed `RegisterClassEx` (1410, the class exists; see "A window class is the process's" above). It now throws. A test that needs the STA of a window test process uses `TestWindowProcess.Get(…).Ui`. (M3d step 5)
 - **UI Automation gives `<input type="search">` the ARIA role `searchbox`,** so the black box finds it as `SparRole.Searchbox`, not `Textbox`. (M3d step 5)
 
+- **WebView2's find also searches the text of form fields,** the page's own find bar's field included: with "quokka" in the bar's field and five in the page it counted six. Making the bar `inert` during the call did not leave it out (Runtime 158). The SDK's bar is the body's first child, so its own matches are the first ones; it leaves them out of the count and moves past them. (M3d step 6)
+- **WebView2's find starts its moves from a selection it did not make:** with the caret put back in the bar's field after each answer, every `FindNext` landed on the page's first match again, and a search started with the caret in the field began after it. Before a move the bar blurs its field and clears the page's selection (`removeAllRanges`), and the move then goes on from the active match. With a field in the page that holds the word and the bar closed, the moves went 1, 2, 3, 4 as they should. (M3d step 6)
+- **WebView2's find takes the focus to the body when its active match leaves a focused field,** so a page's own find field gives the focus back after each answer, with the caret where the user left it. (M3d step 6)
+
 ### Windows host: from earlier versions and other frameworks, not rechecked
 
 The entries below come from earlier Spar versions and other frameworks (`docs/research-review.md`). They have not been rechecked on the current Runtime.
@@ -710,6 +714,9 @@ See also "Bridge and loopback" for the heartbeat, and "Page security (CSP, heade
 - **A closing window's last position event must not save its place:** on Windows the hide during the teardown came after the view had closed, and saved its start zoom over the remembered one. (M3d step 4)
 - **Openbox did not place a transient window over its owner:** a modal (`gtk_window_set_transient_for` and `gtk_window_set_modal`) opened at the screen's top left; GTK 4 still kept input from the owner, with or without a window manager. The host centres a modal on its owner on X11. (M3d spike)
 - **Reloading a `load_html` page refetches its base address:** with no server behind it, the reload never reaches a first frame. (M3d spike)
+
+- **WebKitFindController moves the page's selection to its match and leaves the DOM's focus where it was:** the bar's field stayed `document.activeElement`, but keys typed after a search went nowhere ("quokka" typed through XTEST arrived as "q"), and with the match selected inside the field itself, the next key replaced it. The SDK's bar keeps the caret the user left (after typing, a click or a navigation key), puts it back after each answer, and puts it back in the keydown of a key typed while a call is out, before the character goes in; a GTK focus grab on the view was not needed. (M3d step 6)
+- **WebKitFindController's `found-text` and `failed-to-find-text` do not say which request they answer,** and it gives no active match's index: the host keeps one request with WebKit at a time, a new search answering those still waiting with no matches, and counts the index itself. (M3d step 6)
 
 ### Linux host: from other frameworks, not rechecked
 

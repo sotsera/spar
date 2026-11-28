@@ -1825,14 +1825,16 @@ public sealed class QueryEditorWindows(IWindows windows)
 
 ### 6.8 Zoom and find in page
 
-**Decided** (2026-11-14). Zoom is built in M3d: the limits, the factor remembered with the window's placement, and `zoom.get`, `zoom.set` and `zoom.onChange`; find in page comes with M3d's later steps.
+**Decided** (2026-11-14) and built in M3d: zoom with its limits, the factor remembered with the window's placement, and `zoom.get`, `zoom.set` and `zoom.onChange` (step 4); find in page with the SDK's find bar (step 6).
 - **Zoom** is on by default: Ctrl+wheel and Ctrl+plus, minus and 0, because people with low vision rely on them.
   - It is saved with each window's placement, and a window of the kind opens at the zoom its last one had.
   - `zoom.get()` is 1 until the host has told a zoomed page its factor, just after the page connects; `zoom.onChange` hears each change, and `zoom.set(factor)` changes it within the window's limits.
   - C# limits it per window (`Zoom(min: 0.5, max: 3)`, as the query editor in `Program.cs` does) or turns it off.
 - **Find in page** is off by default, so an app's own Ctrl+F can be a scoped action.
-  - `FindInPage()` turns on Ctrl+F with the SDK's find bar, the same on both hosts.
-  - Without it, the page can drive the engine's search itself.
+  - `FindInPage()` turns on Ctrl+F with the SDK's find bar, the same on both hosts: a field, the active match and the count ("2 of 8"), previous, next and close. Enter and Shift+Enter move through the matches, and Escape closes the bar and gives the focus back to where it was.
+  - The bar's texts can be translated with `find.setLabels({ … })`; `find.openBar()` opens it from the app's own menu or button; `find.onRequest(handler)` takes Ctrl+F instead, for an app that draws its own bar.
+  - It is styled like the caption buttons, by `/spar.css` with `--spar-find-*` variables. `--spar-find-top` and `--spar-find-right` place it, below a page-drawn title bar for instance.
+  - Without `FindInPage()`, the page can still drive the engine's search itself.
 
 File `frontend/src/search.ts`:
 
@@ -1852,8 +1854,8 @@ export async function highlight(text: string, status: (message: string) => void)
 }
 ```
 
-- **`find.next()`, `find.previous()` and `find.stop()`** move through the matches and clear them.
-- **To check in M1:** which WebView2 Runtime first has the find API, and whether its default find dialog can be suppressed.
+- **`find.next()` and `find.previous()`** move the active match, wrapping, and resolve with the matches, `{ count, index }`. **`find.stop()`** clears them. **`find.matches()`** reads the last answer, and **`find.onChange`** hears each one.
+- The engine is WebView2's find API (Runtime 139 and later, Spar's minimum, with the browser's own find bar suppressed) and `WebKitFindController`. Both also search the text of form fields, the find bar's own field included. While the bar is open, its own matches are left out of the count and skipped when moving.
 
 ### 6.9 A custom title bar
 
