@@ -166,6 +166,12 @@ public sealed class WindowsServiceTests
 
         public void SetZoom(double factor) => Calls.Add($"zoom {factor}");
 
+        public Task<bool> SetCaptureProtectionAsync(bool protect)
+        {
+            Calls.Add($"capture {protect}");
+            return Task.FromResult(true);
+        }
+
         public Task<bool> CloseAsync()
         {
             Calls.Add("close");

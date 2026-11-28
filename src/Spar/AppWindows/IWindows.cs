@@ -62,6 +62,14 @@ public interface IAppWindow
     void SetTitle(string title);
 
     /// <summary>
+    /// Hides the window from screenshots, recordings and screen sharing, or shows it there again
+    /// (<c>ProtectFromCapture()</c> sets it from the start). True once it took effect: Windows 10 2004 and later exclude
+    /// the window from capture; Linux lets no app do so, and there it is always false. It reduces casual leaks, such as
+    /// during a screen share; it is not a security boundary.
+    /// </summary>
+    Task<bool> SetCaptureProtectionAsync(bool protect);
+
+    /// <summary>
     /// Asks the window to close, as the app's own code (<see cref="CloseReason.App"/>): its own modals first, then its
     /// page's guard, then <c>OnCloseRequested</c>. True once it closed, false when a guard or the user kept it.
     /// </summary>

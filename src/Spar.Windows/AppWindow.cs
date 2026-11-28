@@ -184,6 +184,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             bounds = modalOwner is null ? WindowPlacement.Offscreen(bounds) : bounds;
             _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this, WindowPlacement.TestExtendedStyle, modalOwner?.Handle ?? default);
             theme.ApplyTitleBar(_window);
+            StartCaptureProtection();
             StartTitleBar(ui);
             PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
         }
@@ -192,6 +193,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             // Owned by its opener: above it, minimized with it, no taskbar button of its own.
             _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this, owner: modalOwner.Handle);
             theme.ApplyTitleBar(_window);
+            StartCaptureProtection();
             StartTitleBar(ui);
             PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWNORMAL);
         }
@@ -209,6 +211,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
 
             _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this);
             theme.ApplyTitleBar(_window);
+            StartCaptureProtection();
             StartTitleBar(ui);
             if (SparDevelopment.IsSupported && restart && maximized)
             {
@@ -571,6 +574,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             Handle = (IAppWindow?)_opened?.Handle ?? _windows?.Main,
             ZoomEnabled = Options.ZoomLimits.Enabled,
             TitleBar = TitleBarShared,
+            Capture = _capture,
             Find = this,
             FindBar = Options.FindBar,
             Zoom = _view?.ZoomFactor ?? 1,

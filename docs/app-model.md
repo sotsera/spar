@@ -1732,7 +1732,7 @@ export async function openExport(file: PickedFile, folder: PickedFolder): Promis
 
 ### 6.7 Secondary and modal windows
 
-**Decided** (2026-11-14; decision "M3d's decide-first questions", items 3 and 4). Window kinds are declared in `Program.cs` with a route of the same frontend. The generator turns their names into two TypeScript unions, `WindowKind` for `windows.open` and `ModalKind` for the kinds declared `Modal()`, so a misspelled kind, or a modal opened as a plain window, fails `tsc`. Built in M3d: opening a window, its params, single instance, the allow-list, modals, the close order and `IWindows`; placement and capture protection come with M3d's later steps.
+**Decided** (2026-11-14; decision "M3d's decide-first questions", items 3 and 4). Window kinds are declared in `Program.cs` with a route of the same frontend. The generator turns their names into two TypeScript unions, `WindowKind` for `windows.open` and `ModalKind` for the kinds declared `Modal()`, so a misspelled kind, or a modal opened as a plain window, fails `tsc`. Built in M3d: opening a window, its params, single instance, the allow-list, modals, the close order, `IWindows`, placement and capture protection.
 
 File `frontend/src/openWindows.ts`:
 
@@ -1817,9 +1817,9 @@ public sealed class QueryEditorWindows(IWindows windows)
 ```
 
 - **A window's allow-list** (`Commands`) limits the contracts it may call, whole (`Allow<IConnections>()`) or by command (`Allow<IConnections>("list", "test")`), checked against the app's contracts when it starts; any other call is `rejected` / `forbidden-command` before it runs (decision "Per-window command allow-lists"). Spar's own page commands stay allowed.
-- **Capture protection** (decided 2026-11-14): `ProtectFromCapture()` hides the settings window, which shows connection strings, from screenshots, recordings and screen sharing.
+- **Capture protection** (decided 2026-11-14, built in M3d step 7): `ProtectFromCapture()` hides the settings window, which shows connection strings, from screenshots, recordings and screen sharing, from before it is first shown.
   - It needs Windows 10 2004 or later (`WDA_EXCLUDEFROMCAPTURE`).
-  - At run time it is `IAppWindow.SetCaptureProtection` in C# (a window from `IWindows`) and `capture.protect(true)` on the page; both report whether it took effect.
+  - At run time it is `await window.SetCaptureProtectionAsync(true)` in C# (a window from `IWindows`, or `ISparCall.Window`) and `capture.protect(true)` on the page; both resolve with whether it took effect. The page reads `capture.isAvailable` and `capture.isProtected()`, as the host last told it.
   - Linux allows no app to block capture, so there `isAvailable` is false.
   - It reduces casual leaks and is not a security boundary.
 

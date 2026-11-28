@@ -159,3 +159,5 @@ GetWindowSubclass
 HWND_TOP
 GetWindowRgn
 PtInRegion
+SetWindowDisplayAffinity
+GetWindowDisplayAffinity

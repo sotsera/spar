@@ -176,6 +176,7 @@ internal sealed partial class AppWindow
         _log.Info($"Theme {(theme.IsDark ? "dark" : "light")}, {theme.Background}, from {theme.Source}.");
         Gtk.gtk_window_set_title(_window, _title);
         StartTitleBar();
+        StartCaptureProtection();
         var saved = ApplySavedSize();
         if (options.Minimum is { Width: > 0 } or { Height: > 0 })
         {
@@ -403,6 +404,7 @@ internal sealed partial class AppWindow
             TitleBar = TitleBarShared,
             Find = this,
             FindBar = Options.FindBar,
+            Capture = _capture,
             Zoom = ZoomNow,
         };
     }

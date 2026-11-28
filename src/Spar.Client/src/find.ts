@@ -133,6 +133,11 @@ interface Search {
 
 let started: Search = { of: 0, own: 0 };
 
+/** The search the page made last: answers to an older one change nothing and move nothing. */
+function searchNow(): number {
+  return search;
+}
+
 /** The engine's matches without the bar's own. */
 function withoutOwn(raw: FindMatches, own: number): FindMatches {
   if (own === 0) {
@@ -148,6 +153,11 @@ function onOwn(raw: FindMatches, own: number): boolean {
   return own > 0 && raw.count > own && raw.index <= own;
 }
 
+/** Whether a move of the search the page made last landed on one of the bar's own matches, which it moves past. */
+function landsOnOwn(outcome: Outcome, search: Search): boolean {
+  return outcome.ok && "value" in outcome && search.of === searchNow() && onOwn(outcome.value as FindMatches, search.own);
+}
+
 /** A move, repeated while it lands on the bar's own matches (at most once per own match). */
 async function move(
   command: "findNext" | "findPrevious",
@@ -156,7 +166,7 @@ async function move(
   first: Promise<Outcome> = invokeOutcome("spar", command, "{}", matchesDecoder as Decoder<unknown>, options),
 ): Promise<Outcome> {
   let outcome = await first;
-  for (let step = 0; outcome.ok && "value" in outcome && onOwn(outcome.value as FindMatches, search.own) && step < search.own; step++) {
+  for (let step = 0; step < search.own && landsOnOwn(outcome, search); step++) {
     outcome = await invokeOutcome("spar", command, "{}", matchesDecoder as Decoder<unknown>, options);
   }
 
@@ -176,7 +186,8 @@ async function startSearch(first: Promise<Outcome>, search: Search): Promise<Out
   }
 
   const raw = outcome.value as FindMatches;
-  if (onOwn(raw, search.own)) {
+  // A search the page has replaced since moves nothing: its move would move the newer search's active match.
+  if (search.of === searchNow() && onOwn(raw, search.own)) {
     const moved = await move("findNext", search, undefined);
     return moved.ok && "value" in moved ? { ok: true, value: (moved.value as FindMatches).count } : moved;
   }

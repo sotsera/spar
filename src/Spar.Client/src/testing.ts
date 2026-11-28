@@ -13,6 +13,7 @@ import { connectSpar } from "./sdk.js";
 import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
 import { find } from "./find.js";
+import { capture } from "./capture.js";
 
 /** @internal One command as the generated testing module describes it: its names and its wire functions. */
 export interface CommandCodec {
@@ -226,6 +227,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(find.next, findNextCodec);
   commands.set(find.previous, findPreviousCodec);
   commands.set(find.stop, findStopCodec);
+  commands.set(capture.protect, captureCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -241,6 +243,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(findNextCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
   host.script(findPreviousCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
   host.script(findStopCodec, () => ({ kind: "value", value: undefined }));
+  host.script(captureCodec, () => ({ kind: "value", value: false }));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -351,6 +354,17 @@ const findStopCodec: CommandCodec = {
   contract: "spar",
   command: "findStop",
   error: findCodec.error!,
+};
+
+/**
+ * The host's own `spar.setCaptureProtection`, `{ protect }`: whether it took effect, false (as on Linux) until a test
+ * scripts `spar.on(capture.protect).succeed(true)`.
+ */
+const captureCodec: CommandCodec = {
+  contract: "spar",
+  command: "setCaptureProtection",
+  request: json => JSON.parse(json) as unknown,
+  value: value => JSON.stringify(value === true),
 };
 
 /** The host's own `spar.setColorScheme`, as a host answers it: the scheme's name, no value, `notSaved` without a payload. */

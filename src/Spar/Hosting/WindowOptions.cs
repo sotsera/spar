@@ -40,6 +40,9 @@ public sealed class WindowOptions
     /// <summary>Whether the window's placement and zoom are kept in <c>windows.json</c> between runs.</summary>
     internal bool RemembersPlacement { get; private set; } = true;
 
+    /// <summary>Whether the window is hidden from screen capture from its start.</summary>
+    internal bool CaptureProtected { get; private set; }
+
     /// <summary>Whether Ctrl+F opens the SDK's find bar.</summary>
     internal bool FindBar { get; private set; }
 
@@ -206,6 +209,18 @@ public sealed class WindowOptions
     public WindowOptions FindInPage()
     {
         FindBar = true;
+        return this;
+    }
+
+    /// <summary>
+    /// Hides the window from screenshots, recordings and screen sharing from its start (<c>docs/app-model.md</c> 6.7),
+    /// as for a window that shows connection strings. Windows 10 2004 and later exclude it from capture; Linux lets no
+    /// app do so. It reduces casual leaks, such as during a screen share; it is not a security boundary. At run time
+    /// it is <see cref="AppWindows.IAppWindow.SetCaptureProtectionAsync"/> and <c>capture.protect</c> on the page.
+    /// </summary>
+    public WindowOptions ProtectFromCapture()
+    {
+        CaptureProtected = true;
         return this;
     }
 

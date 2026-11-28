@@ -68,6 +68,9 @@ internal sealed class HostWindow(TimeProvider time, INativeFileDialogs? dialogs,
     /// <summary>The page's find in page on the window's engine; null for a host without one (loopback).</summary>
     public AppWindows.IFindInPage? Find { get; init; }
 
+    /// <summary>The window's capture protection, which the page hears at its start; null for a host without windows.</summary>
+    public AppWindows.CaptureState? Capture { get; init; }
+
     /// <summary>Whether Ctrl+F opens the SDK's find bar (<c>FindInPage()</c>), which the page hears at its start.</summary>
     public bool FindBar { get; init; }
 

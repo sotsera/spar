@@ -373,12 +373,15 @@ export const find: {
 
 /** Capture protection of this window: blank in screenshots and screen sharing where the OS allows it. Not a security boundary. */
 export const capture: {
-  /** Resolves with whether it took effect (false on Linux and older Windows). */
-  protect(enabled: boolean): Promise<boolean>;
+  /** Whether the OS can keep this window out of capture (false on Linux and older Windows). */
   readonly isAvailable: boolean;
+  isProtected(): boolean;
+  /** Resolves with whether it took effect (false on Linux and older Windows). */
+  protect(enabled: boolean, options?: CallOptions): Call<boolean>;
 } = {
-  protect: async () => false,
   isAvailable: false,
+  isProtected: () => false,
+  protect: (enabled, options) => invoke("spar.setCaptureProtection", { protect: enabled }, options),
 };
 
 /** Diagnostics for users: logs and crash records packed into one zip, saved through the save dialog. */

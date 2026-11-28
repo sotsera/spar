@@ -116,7 +116,9 @@ internal sealed record SparTestCloseReport(bool Closed, string? Question, bool U
 /// <summary>A window as the OS has it (<see cref="ISparTestWindow.NativeStateAsync"/>).</summary>
 /// <param name="Left">The frame's left edge on the screen, in the OS's pixels; null where the OS gives no position (Wayland).</param>
 /// <param name="Top">The frame's top edge, likewise.</param>
-internal sealed record SparTestWindowState(string Title, int Width, int Height, bool Minimized, bool Maximized, double Zoom, int? Left = null, int? Top = null);
+/// <param name="CaptureExcluded">Whether the OS leaves the window out of screen capture (Windows' display affinity).</param>
+internal sealed record SparTestWindowState(
+    string Title, int Width, int Height, bool Minimized, bool Maximized, double Zoom, int? Left = null, int? Top = null, bool CaptureExcluded = false);
 
 /// <summary>One trusted key event: the key's DOM name and code, its Windows virtual key, the modifiers held, and its text.</summary>
 /// <param name="Down">A press; false for the release.</param>

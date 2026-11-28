@@ -204,6 +204,29 @@ describe("find", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
+  test("a search the page has replaced sends no move of its own past the bar's field", async () => {
+    document.body.innerHTML = "<p>needle</p>";
+    const host = connected();
+    find.openBar();
+    const field = document.querySelector<HTMLInputElement>("[data-spar-find-field]")!;
+
+    field.value = "need";
+    field.dispatchEvent(new Event("input"));
+    field.value = "needle";
+    field.dispatchEvent(new Event("input"));
+    await vi.waitFor(() => expect(hostCalls(host, "find")).toHaveLength(2));
+    const [older, newer] = hostCalls(host, "find");
+    // The older answer comes last and lands on the bar's own field: it is not the page's search any more.
+    answer(host, newer!.id, { count: 2, index: 1 });
+    await vi.waitFor(() => expect(hostCalls(host, "findNext")).toHaveLength(1));
+    answer(host, hostCalls(host, "findNext")[0]!.id, { count: 2, index: 2 });
+    answer(host, older!.id, { count: 2, index: 1 });
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(hostCalls(host, "findNext")).toHaveLength(1);
+    expect(find.matches()).toEqual({ count: 1, index: 1 });
+  });
+
   test("a page's own handler takes Ctrl+F instead of the bar, until it is removed", async () => {
     const host = connected();
     host.deliver({ type: "event", name: "findBar", payload: "{}" });

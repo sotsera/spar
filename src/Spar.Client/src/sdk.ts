@@ -3,6 +3,7 @@ import { addBackendUpdateHandler, listenForBackendUpdates, type BackendUpdate } 
 import { listenForTitleBar } from "./titleBar.js";
 import { listenForZoom } from "./zoom.js";
 import { listenForFind } from "./find.js";
+import { listenForCapture } from "./capture.js";
 import { Connection, type BridgeChannel, type Decoder } from "./connection.js";
 import { callOf, resumes, Result, type Call, type CallOptions, type ErrorCases, type EventCases, type Outcome, type SubscribeOptions } from "./results.js";
 import { openStream, openSubscription, type StreamDecoder } from "./streams.js";
@@ -41,6 +42,7 @@ export { traced } from "./tracing.js";
 export { readBlob, resourceUrl, type SparBlob } from "./blobs.js";
 export { zoom, type ZoomApi } from "./zoom.js";
 export { find, type FindApi, type FindErrors, type FindLabels, type FindMatches, type FindOptions } from "./find.js";
+export { capture, type CaptureApi } from "./capture.js";
 export {
   files,
   type DropError,
@@ -68,6 +70,7 @@ export function connectSpar(channel: BridgeChannel, contracts: string): Connecti
   listenForZoom(current);
   listenForTitleBar(current);
   listenForFind(current);
+  listenForCapture(current);
   // Development only. `vite build` folds the test to false and drops what it guards; written with `?.` because a page
   // can load the SDK without Vite (a test page served as it is), where `import.meta.env` does not exist.
   if (import.meta.env?.DEV === true) {

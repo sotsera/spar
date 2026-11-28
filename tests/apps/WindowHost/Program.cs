@@ -5,8 +5,16 @@ using WindowHost;
 
 var app = SparApplication.Create(args, spar =>
 {
-    // --custom-titlebar gives the main window a title bar its page draws, for the title bar's real-input checks (Sandbox).
-    spar.Window(w => w.Size(1000, 700).TitleBar(args.Contains("--custom-titlebar") ? TitleBar.Custom : TitleBar.System));
+    // --custom-titlebar gives the main window a title bar its page draws, for the title bar's real-input checks, and
+    // --capture-protected keeps it out of screen capture, for the capture check (both Sandbox).
+    spar.Window(w =>
+    {
+        w.Size(1000, 700).TitleBar(args.Contains("--custom-titlebar") ? TitleBar.Custom : TitleBar.System);
+        if (args.Contains("--capture-protected"))
+        {
+            w.ProtectFromCapture();
+        }
+    });
 
     // Window kinds the page opens (decision "M3d's decide-first questions", item 3): notes, any number; one panel, which
     // may call only host.echo of the app's commands; a confirm modal, whose page answers with closeWith.
@@ -15,6 +23,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Window("confirm", w => w.Route("/confirm").Size(420, 320).Modal());
     spar.Window("titled", w => w.Route("/titled").Size(640, 420).TitleBar(TitleBar.Custom));
     spar.Window("searchable", w => w.Route("/searchable").Size(640, 420).FindInPage());
+    spar.Window("private", w => w.Route("/private").Size(640, 420).ProtectFromCapture());
 
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();

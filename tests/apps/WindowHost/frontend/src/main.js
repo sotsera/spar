@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
+import { capture, connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -410,3 +410,17 @@ on("find-next", () => find.next().match({ success: () => undefined, errors: { un
 on("find-previous", () => find.previous().match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
 on("find-stop", () => find.stop().match({ success: () => undefined, errors: { unavailable: findFailed }, failure: findFailed }));
 on("open-searchable", () => opened("Searchable", windows.open("searchable")));
+
+// Capture protection (docs/app-model.md 6.7): the kind "private" sets ProtectFromCapture(); any window's page can turn
+// it on and off and read what the host last said.
+const captureStatus = document.getElementById("capture-status");
+const protect = enabled => capture.protect(enabled).match({
+  success: took => { captureStatus.textContent = `Capture: ${enabled ? "protect" : "allow"} ${took ? "took effect" : "had no effect"}`; },
+  failure: error => { captureStatus.textContent = `Capture failed: ${error.kind}`; },
+});
+on("capture-on", () => protect(true));
+on("capture-off", () => protect(false));
+on("capture-read", () => {
+  captureStatus.textContent = `Capture: available ${capture.isAvailable}, protected ${capture.isProtected()}`;
+});
+on("open-private", () => opened("Private", windows.open("private")));

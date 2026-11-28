@@ -55,13 +55,19 @@ internal static class WindowCommands
     private static readonly byte[] Null = "null"u8.ToArray();
 
     public static bool Handles(string command) =>
-        command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand || FindCommands.Handles(command);
+        command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand or CaptureCommands.Set
+        || FindCommands.Handles(command);
 
     public static async ValueTask<SparOutcome> InvokeAsync(HostWindow? window, string command, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
         if (FindCommands.Handles(command))
         {
             return await FindCommands.InvokeAsync(window, command, payload);
+        }
+
+        if (command == CaptureCommands.Set)
+        {
+            return await CaptureCommands.InvokeAsync(window, payload);
         }
 
         switch (command)
@@ -173,7 +179,7 @@ internal static class WindowCommands
 
     /// <summary>
     /// The events a new document hears at once from its window: its zoom when it is not 1, the state of a page-drawn
-    /// title bar, and that Ctrl+F opens the SDK's find bar.
+    /// title bar, its capture protection, and that Ctrl+F opens the SDK's find bar.
     /// </summary>
     public static IEnumerable<(string Name, ReadOnlyMemory<byte> Payload)> StartEvents(HostWindow? window)
     {
@@ -190,6 +196,11 @@ internal static class WindowCommands
         if (window.TitleBar is { } titleBar)
         {
             yield return (TitleBarEvent, TitleBarState.StatePayload(titleBar.Maximized));
+        }
+
+        if (window.Capture is { } capture)
+        {
+            yield return (CaptureCommands.Event, capture.Payload());
         }
 
         if (window.FindBar)

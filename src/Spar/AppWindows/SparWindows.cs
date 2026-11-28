@@ -23,6 +23,9 @@ internal interface IWindowControl
     /// <summary>The page's zoom, kept within the window's limits; nothing while its zoom is off.</summary>
     void SetZoom(double factor);
 
+    /// <summary>Applies or lifts capture protection on the UI thread; true once the OS took it.</summary>
+    Task<bool> SetCaptureProtectionAsync(bool protect);
+
     /// <summary>The window's own close request with <see cref="CloseReason.App"/>; true once it closed.</summary>
     Task<bool> CloseAsync();
 }
@@ -66,6 +69,8 @@ internal sealed class AppWindowHandle(string id, string kind) : IAppWindow
         ArgumentNullException.ThrowIfNull(title);
         Live()?.SetTitle(title);
     }
+
+    public Task<bool> SetCaptureProtectionAsync(bool protect) => Live()?.SetCaptureProtectionAsync(protect) ?? Task.FromResult(false);
 
     public Task<bool> CloseAsync() => Live()?.CloseAsync() ?? Task.FromResult(true);
 
