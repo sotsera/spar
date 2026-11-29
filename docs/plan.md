@@ -739,8 +739,12 @@ Not measured:
 1. **A spike first, for what is not measured.** Recommended: one spike, `spikes/menus-tray`, measuring:
    - the popup menu on both hosts: its position at a page point, keyboard use, dismissal, the time to show it, and that
      the UI thread keeps serving the page meanwhile;
-   - the Windows tray icon in Windows Sandbox: a PNG icon at the screen's DPI, left click, the menu, Explorer's restart,
-     and the registry entry it leaves (inside the sandbox only);
+   - the Windows tray icon in Windows Sandbox: a PNG icon at the screen's DPI, left click, the menu, Explorer's restart;
+   - what a Windows icon leaves behind, inside the sandbox only: a phantom icon after the process is killed, and the
+     entries Settings lists under "Other system tray icons" (`HKCU\Control Panel\NotifyIconSettings`). With a `uID`, and
+     with a GUID derived from the app's id and its executable's path: whether the next start can remove a killed run's
+     phantom, how many entries a moved or rebuilt executable adds, and whether a build can remove its own entry at exit
+     without Explorer writing it back;
    - the browser's dialogs as the OS's on both engines, answered without blocking the UI thread, and an input box for
      `prompt()`.
 
@@ -788,13 +792,26 @@ Not measured:
 8. **The tray.** Recommended:
    - **Icon:** `Icon(path)` is a constant the build reads (a PNG of the app's), embedded in the executable; Windows makes
      an icon at the screen's DPI from it, and Linux sends it as `IconPixmap`.
-   - **Windows:** a `uID` on a message-only window, never `NIF_GUID`; the icon is shown again on `TaskbarCreated`.
+   - **No phantom icons and no stray entries** (user, 2026-11-29):
+     - the icon goes on every way out: a close, Quit, the session end, Ctrl+C, an unhandled exception;
+     - a start removes the icon a killed run left before showing its own;
+     - a Production app keeps the one entry Windows lists for it under "Other system tray icons", where the user chooses
+       whether it shows, and that entry does not multiply across updates (M4's distribution keeps one executable
+       path);
+     - a Development or Test build removes its own entry once its icon is gone, so `spar dev`, debug runs and tests
+       leave none.
+
+     The icon's identity (a `uID` on a message-only window, or a GUID derived from the app's id and its executable's
+     path) is chosen from the spike's numbers. Either way the icon is shown again on `TaskbarCreated`.
+   - **Linux:** an icon is a StatusNotifierItem on the session bus, which goes with the process's bus name, so a killed
+     process leaves nothing behind.
    - **Close to tray:** the close button hides the window; Quit closes through the guards with `CloseReason.App`; a
      session end still closes; with no tray (`ITray.IsAvailable` false) the window minimizes instead.
    - **Tests:** the test host has a fake tray (`SparTestTray`: the icon, the tooltip, the menu, a click). Windows'
      real tray runs only in Windows Sandbox; Linux's runs against a fake watcher on the test's private bus.
 
-   Not taken: a GUID icon; tests that register an icon on the developer's desktop.
+   Not taken: an identity chosen before the spike; tests that register an icon on the developer's desktop; leaving the
+   cleanup to the user.
 9. **Sandbox tests for app authors.** Recommended, completing M3's item 8: the public trait `[Sandbox(SandboxLane.System)]`
    or `[Sandbox(SandboxLane.UserSession)]` from `Spar.Testing`, the runner as `dotnet test` of the end-to-end project
    with `SPAR_SANDBOX=run` (the user-session lane only with `SPAR_SANDBOX_DESKTOP=allow`), each guest test reported as
