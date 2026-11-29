@@ -87,7 +87,7 @@ internal sealed class NotebookWindow : IAsyncDisposable
     /// <summary>Waits until the page's save status reads <paramref name="text"/>.</summary>
     public Task ExpectStatusAsync(string text) => Expect(Status).ToHaveTextAsync(text, new() { Timeout = 5_000 });
 
-    private static string ResultsFolder()
+    internal static string ResultsFolder()
     {
         var folder = Path.Combine(TestArtifacts.Results("Notebook.EndToEndTests"), "screenshots");
         Directory.CreateDirectory(folder);

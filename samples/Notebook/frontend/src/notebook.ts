@@ -7,6 +7,7 @@ import { windows, type CloseAnswer, type CloseRequest } from "@spar/app/windows"
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PickedFile } from "@spar/app/sdk";
 import { addImage as addPageImage, imageScheme, useRemembered, type ViewMode } from "./remembered.js";
+import type { SettingsResult } from "./components/SettingsWindow.js";
 import { addImageFile as addPageImageFile, chooseAndImport, copyPage as copyPageText, exportPage as exportPageFile, importFiles as importPageFiles, type TransferOutcome } from "./transfer.js";
 
 /** How long the editor waits after the last keystroke before it saves. */
@@ -53,9 +54,19 @@ export interface Notebook {
   exportPage(): Promise<void>;
   /** Copies the open page to the clipboard as Markdown. */
   copyPage(): Promise<void>;
+  /** Opens the open page in a window of its own, which edits it as this one does. */
+  openInWindow(): Promise<void>;
+  /** Shows the settings, a modal of this window; their view mode applies here once saved. */
+  editSettings(): Promise<void>;
 }
 
-export function useNotebook(): Notebook {
+/** Where the notebook is shown: the main window, or a page's own window, which shows only that page. */
+export interface NotebookPlace {
+  /** The page a page's own window shows; it opens at once and is never remembered as the last page. */
+  readonly page?: string;
+}
+
+export function useNotebook(place: NotebookPlace = {}): Notebook {
   const [summaries, setSummaries] = useState<readonly PageSummary[]>();
   const [current, setCurrent] = useState<OpenPage>({ kind: "none" });
   const [notice, setNotice] = useState<string>();
@@ -162,7 +173,14 @@ export function useNotebook(): Notebook {
   const open = useCallback((id: string) => load(id, { kind: "missing", id }), [load]);
   const openLast = useCallback((id: string) => load(id, { kind: "none" }), [load]);
   const shown = current.kind === "open" ? current.page.id : current.kind === "none" ? undefined : current.id;
-  const remembered = useRemembered(shown, openLast);
+  const remembered = useRemembered(shown, place.page === undefined ? openLast : undefined);
+
+  // A page's own window opens its page at once; one that is gone shows as missing.
+  useEffect(() => {
+    if (place.page !== undefined) {
+      open(place.page);
+    }
+  }, [place.page, open]);
 
   const addImage = useCallback(async (file: File): Promise<string | undefined> => {
     const state = currentRef.current;
@@ -394,6 +412,28 @@ export function useNotebook(): Notebook {
     await refresh();
   }, [refresh]);
 
+  const openInWindow = useCallback(async () => {
+    const state = currentRef.current;
+    if (state.kind !== "open") {
+      return;
+    }
+
+    // Both windows edit the same page: each saves what it typed, and a save made in one shows in the other.
+    await windows.open("page", { id: state.page.id }).match({
+      success: () => undefined,
+      errors: { notOpened: error => setNotice(`The page did not open in its own window: ${error.reason}`) },
+    });
+  }, []);
+
+  const { setViewMode } = remembered;
+  const editSettings = useCallback(async () => {
+    await windows.showModal<SettingsResult>("settings").match({
+      // The settings saved the view mode already; this window shows it now. The theme reached every window.
+      success: result => setViewMode(result.viewMode),
+      errors: { dismissed: () => undefined, notOpened: () => undefined },
+    });
+  }, [setViewMode]);
+
   return {
     summaries,
     current,
@@ -415,6 +455,8 @@ export function useNotebook(): Notebook {
     importFiles,
     exportPage,
     copyPage,
+    openInWindow,
+    editSettings,
   };
 }
 

@@ -10,10 +10,18 @@ public enum ViewMode
     Read,
 }
 
-/// <summary>What the notebook remembers between runs, in <c>settings.json</c> in the app's data folder.</summary>
-public sealed record NotebookSettings(ViewMode ViewMode, string? LastPage);
+/// <summary>The notebook's colours: the system's, or always light or dark.</summary>
+public enum Theme
+{
+    System,
+    Light,
+    Dark,
+}
 
-/// <summary>The notebook's remembered choices: the view mode, and the page to open at the next start.</summary>
+/// <summary>What the notebook remembers between runs, in <c>settings.json</c> in the app's data folder.</summary>
+public sealed record NotebookSettings(ViewMode ViewMode, string? LastPage, Theme Theme);
+
+/// <summary>The notebook's remembered choices: the view mode, the theme, and the page to open at the next start.</summary>
 [SparContract]
 public sealed class PreferencesService(ISparSettings<NotebookSettings> settings)
 {
@@ -23,6 +31,14 @@ public sealed class PreferencesService(ISparSettings<NotebookSettings> settings)
     [SparCommand]
     public async Task SetViewModeAsync(ViewMode mode, CancellationToken cancellationToken) =>
         await settings.UpdateAsync(current => current with { ViewMode = mode }, cancellationToken);
+
+    /// <summary>
+    /// Remembers the theme the settings window shows as chosen. The page applies it with Spar's <c>setColorScheme</c>,
+    /// which every open window takes at once and the next start shows from its first frame.
+    /// </summary>
+    [SparCommand]
+    public async Task SetThemeAsync(Theme theme, CancellationToken cancellationToken) =>
+        await settings.UpdateAsync(current => current with { Theme = theme }, cancellationToken);
 
     /// <summary>Remembers the open page; null when none is open.</summary>
     [SparCommand]

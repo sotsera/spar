@@ -39,7 +39,7 @@ export const sdkStyleSheet = [
     "--spar-caption-pressed:rgb(255 255 255/.12)}}",
   ":where([data-spar-titlebar]){-webkit-app-region:drag;app-region:drag;-webkit-user-select:none;user-select:none}",
   `:where([data-spar-titlebar]) :where(${noDragSelector}){-webkit-app-region:no-drag;app-region:no-drag}`,
-  ":where([data-spar-caption=\"\"]){display:flex;flex:none;align-self:stretch;align-items:center}",
+  ":where([data-spar-caption=\"\"],[data-spar-caption=\"true\"]){display:flex;flex:none;align-self:stretch;align-items:center}",
   `${button}{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;` +
     "background:transparent;color:var(--spar-caption-color,inherit);font:inherit;cursor:default;outline-offset:-2px}",
   `${button} :where(svg){display:block;pointer-events:none}`,

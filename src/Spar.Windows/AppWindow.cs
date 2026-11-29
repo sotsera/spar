@@ -659,8 +659,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     }
 
     /// <summary>
-    /// The page's <c>setColorScheme</c> (any thread): the window takes the choice on its UI thread, as it takes a change
-    /// of the system's theme, and the task completes once it has. The bridge's host command saved it already.
+    /// The page's <c>setColorScheme</c> (any thread; the bridge's host command saved it already). The choice is the
+    /// app's, saved for its next start, so every one of its open windows takes it on the UI thread, as for a change of
+    /// the system's theme, and the task completes once they have.
     /// </summary>
     private Task ChooseSchemeAsync(bool? dark)
     {
@@ -671,15 +672,29 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             return applied.Task;
         }
 
-        ui.Post(() => _ = ApplySchemeAsync(dark, applied), "colour scheme");
+        ui.Post(() => _ = ApplySchemeToAllAsync(dark, applied), "colour scheme");
         return applied.Task;
+    }
+
+    /// <summary>Every open window of the app in the chosen scheme (UI thread); <paramref name="applied"/> once all have it.</summary>
+    private async Task ApplySchemeToAllAsync(bool? dark, TaskCompletionSource applied)
+    {
+        try
+        {
+            var windows = Family?.All ?? [this];
+            await Task.WhenAll(windows.Select(window => window.ApplySchemeAsync(dark)));
+        }
+        finally
+        {
+            applied.TrySetResult();
+        }
     }
 
     /// <summary>
     /// The window colour, the title bar and the page's scheme (the profile's <c>PreferredColorScheme</c>, which
     /// <c>prefers-color-scheme</c> follows), together (UI thread). A test window also emulates the scheme on the page.
     /// </summary>
-    private async Task ApplySchemeAsync(bool? dark, TaskCompletionSource applied)
+    private async Task ApplySchemeAsync(bool? dark)
     {
         try
         {
@@ -704,10 +719,6 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         catch (Exception exception)
         {
             _log.Error("The colour scheme could not be applied", exception);
-        }
-        finally
-        {
-            applied.TrySetResult();
         }
     }
 

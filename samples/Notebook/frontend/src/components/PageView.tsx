@@ -1,6 +1,6 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { files, type PickedFile } from "@spar/app/sdk";
-import { AlertTriangle, Check, CircleDot, ClipboardCopy, Columns2, Eye, FileUp, LoaderCircle, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
+import { AlertTriangle, AppWindow, Check, CircleDot, ClipboardCopy, Columns2, Eye, FileUp, LoaderCircle, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ClipboardEvent } from "react";
 import type { SaveState } from "../notebook.js";
 import type { ViewMode } from "../remembered.js";
@@ -29,11 +29,13 @@ interface PageViewProps {
   readonly onAddImageFile: (file: PickedFile) => Promise<string | undefined>;
   readonly onExport: () => void;
   readonly onCopy: () => void;
+  /** Opens the page in a window of its own; a page's own window has no such item. */
+  readonly onOpenInWindow?: () => void;
   readonly onNotice: (text: string) => void;
 }
 
 export function PageView(props: PageViewProps) {
-  const { page, draft, save, onEdit, onReload, onKeepMine, onDelete, mode, onMode, onAddImage, onAddImageFile, onExport, onCopy, onNotice } = props;
+  const { page, draft, save, onEdit, onReload, onKeepMine, onDelete, mode, onMode, onAddImage, onAddImageFile, onExport, onCopy, onOpenInWindow, onNotice } = props;
   const editor = useRef<HTMLTextAreaElement>(null);
   const insertImages = useImageInsert(editor, draft, onEdit, onAddImage, onAddImageFile, onNotice, mode !== "Read");
   const [deleting, setDeleting] = useState(false);
@@ -59,6 +61,15 @@ export function PageView(props: PageViewProps) {
               sideOffset={6}
               className="min-w-44 rounded-lg border border-line bg-sheet p-1 shadow-lg dark:border-line-dark dark:bg-sheet-dark"
             >
+              {onOpenInWindow && (
+                <Menu.Item
+                  onSelect={onOpenInWindow}
+                  className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-highlighted:bg-line/60 dark:data-highlighted:bg-line-dark/60"
+                >
+                  <AppWindow aria-hidden className="size-4" />
+                  Open in new window
+                </Menu.Item>
+              )}
               <Menu.Item
                 onSelect={onExport}
                 className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-highlighted:bg-line/60 dark:data-highlighted:bg-line-dark/60"

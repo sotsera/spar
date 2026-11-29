@@ -1,7 +1,7 @@
 # The contracts of Notebook as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint 8348cfb9dd82e4d5
+fingerprint 11c6a9af595842c7
 
 contract images (Notebook.Pages.ImagesService)
   add(Notebook.Pages.AddImage) -> Notebook.Pages.ImageRef | Notebook.Pages.ImageError
@@ -19,6 +19,7 @@ contract pages (Notebook.Pages.PagesService)
 contract preferences (Notebook.Pages.PreferencesService)
   get() -> Notebook.Pages.NotebookSettings
   setLastPage(string?) -> void
+  setTheme(Notebook.Pages.Theme) -> void
   setViewMode(Notebook.Pages.ViewMode) -> void
 
 contract transfer (Notebook.Pages.TransferService)
@@ -54,6 +55,7 @@ record Notebook.Pages.Imported
 record Notebook.Pages.NotebookSettings
   viewMode: Notebook.Pages.ViewMode
   lastPage: string?
+  theme: Notebook.Pages.Theme
 
 record Notebook.Pages.Page
   id: string
@@ -103,6 +105,9 @@ error Notebook.Pages.PageError
 
 enum Notebook.Pages.PageChangeKind
   Created, Saved, Deleted
+
+enum Notebook.Pages.Theme
+  System, Light, Dark
 
 enum Notebook.Pages.ViewMode
   Write, Split, Read

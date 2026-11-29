@@ -218,3 +218,63 @@ Full suites on this tree:
   was one of the three without the new tests. It points at a window that held the first-load turn
   (`TestWindowProcess.FirstLoads`), which no step 8 change touches. It did not come back in the 4 runs after it, and
   is not explained either.
+
+## The Notebook's windows
+
+Built (plan, M3d, decide-first item 9; `docs/design/hosts.md`, "Built with the Notebook's windows"):
+- **The page-drawn title bar** on the main window and on a page's own window (`components/TitleBar.tsx`): the
+  notebook's mark and the open page's title, a zoom button with its menu (zoom in, zoom out, actual size), find in page,
+  settings (the main window only), and Spar's caption buttons in an empty `data-spar-caption`.
+- **A page in its own window:** the page's menu has "Open in new window", which opens the `page` kind with the page's
+  id as its params. That window runs the notebook's own state hook for that one page: the same autosave, conflicts
+  and close guard, never touching the main window's last page. Both windows follow each other's saves through the
+  existing live changes.
+- **Settings in a modal** (`components/SettingsWindow.tsx`, the `settings` kind, single instance, allowed only the
+  preferences contract): the theme (system, light, dark) and the view mode pages open in. Saving calls
+  `setColorScheme` and the preferences, then `closeWith({ viewMode })`, which the opener applies. Cancel and Escape
+  close it. `NotebookSettings` gains `Theme`; a file without it takes the default (Spar keeps a missing property's
+  default), so no migration is needed.
+- **Find in page:** `FindInPage()` on both kinds, the SDK's bar placed below the title bar (`--spar-find-top`).
+- **Zoom:** Spar's own, remembered with each window's place in `windows.json`; the title bar shows and changes it.
+
+Two Spar changes came out of it:
+- **`setColorScheme` now reaches every open window of the app.** It had applied to the calling window only, while
+  saving the choice for the whole app's next start. A settings modal choosing the theme left its opener and the page
+  windows in the old one.
+- **The SDK fills `data-spar-caption="true"`**, which React writes for `<div data-spar-caption />` (the app model's
+  own 6.9 example). Before, a React app's title bar got no caption buttons (pitfalls, "npm, Vite and TypeScript").
+
+Checked:
+- **Page tests** (`windows.test.tsx`, 7 new, 31 in all): a page opened in its own window with its id and a refusal as
+  the notice; the settings' result changing the view mode and a dismissed modal changing nothing; a page's own window
+  opening its page without reading or writing the last page; the settings showing the current choices, saving both
+  and handing the view mode back, a theme the host could not save explained with the modal kept open, Cancel and
+  Escape closing without saving; the zoom the title bar shows following each change.
+- **Command tests** (`PreferencesTests`): a new notebook follows the system, and the theme and view mode chosen are
+  saved in `settings.json`.
+- **Window journeys** (`WindowsJourneyTests`, `SettingsJourneyTests`), on both hosts and in both NativeAOT lanes:
+  - the host hit-tests the page's bar: its title drags the window, the settings button is the page's, the maximize
+    button is the host's;
+  - a page opened in its own window shows its Markdown and title, and each window shows the other's save;
+  - Ctrl+F with "quokka" in the preview counts 3 and moves to "2 of 3"; Escape closes the bar;
+  - the zoom menu's "Zoom in" makes the button "110 %" and `windows.json` holds the main window's zoom 1.1;
+  - the settings show the current choices, and the main window takes no input meanwhile. Saving "Dark" and "Preview"
+    turns the main window and the page's own window dark (their `prefers-color-scheme`) and the main window to the
+    preview, and saves `dark` for the next start. Choosing "Light" again turns both back. This journey runs alone:
+    on Linux the theme is the whole test process's.
+- **Screenshots** in `artifacts/test-results/Notebook.EndToEndTests/screenshots/`: `window-title-bar`, `window-find`,
+  `window-page-window`, `window-settings`, `window-dark`.
+- **The first run found both Spar changes' causes:** the title bar journey found no caption buttons, and the find bar
+  opened over the title bar's buttons, because a `--spar-find-top` inside Tailwind's `@layer base` lost to Spar's
+  unlayered default.
+
+Full suites on this tree:
+- **Windows:** SDK check and 449 SDK tests; the Notebook's 31 page tests and 13 command tests; tool 149 (the skills'
+  excerpts updated); app model 11; window tests 164 passed, 111 skipped, 0 failed; `Notebook.EndToEndTests` 38 passed,
+  4 skipped, 0 failed. Both NativeAOT window lanes published with no warning: Spar's 132 tests and the Notebook's 20,
+  none failed.
+- **Linux CI sequence in a fresh container:** the window step 135 and the Notebook's 23, none failed; the NativeAOT
+  lanes 132 and 20, none failed; the black box 85, 7 and 4, none failed.
+
+Not checked: the title bar with real input in the Notebook (WindowHost's was, in step 5), a page window's place
+remembered across a restart (Spar's own window tests cover the rule), the theme on a desktop under a compositor.

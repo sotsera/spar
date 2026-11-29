@@ -8,16 +8,17 @@ Part of the `spar-app` skill: what an app remembers between runs, its installati
 
 <!-- source: samples/Notebook/Program.cs -->
 ```csharp
-    // The view mode and the last open page, remembered between runs in settings.json (docs/app-model.md).
-    spar.Settings(new NotebookSettings(ViewMode.Split, LastPage: null));
+    // The view mode, the theme and the last open page, remembered between runs in settings.json (docs/app-model.md).
+    // A file written before the theme came in has none, and takes the default's: the system's.
+    spar.Settings(new NotebookSettings(ViewMode.Split, LastPage: null, Theme.System));
 ```
 
 <!-- source: samples/Notebook/Pages/Preferences.cs -->
 ```csharp
 /// <summary>What the notebook remembers between runs, in <c>settings.json</c> in the app's data folder.</summary>
-public sealed record NotebookSettings(ViewMode ViewMode, string? LastPage);
+public sealed record NotebookSettings(ViewMode ViewMode, string? LastPage, Theme Theme);
 
-/// <summary>The notebook's remembered choices: the view mode, and the page to open at the next start.</summary>
+/// <summary>The notebook's remembered choices: the view mode, the theme, and the page to open at the next start.</summary>
 [SparContract]
 public sealed class PreferencesService(ISparSettings<NotebookSettings> settings)
 {

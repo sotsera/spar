@@ -434,9 +434,10 @@ internal sealed partial class AppWindow
     }
 
     /// <summary>
-    /// The page's <c>setColorScheme</c> (any thread; the bridge's host command saved it already): the window takes it
-    /// on the loop, as it takes a change of the system's theme, and the task completes once it has. For the system's
-    /// scheme without a portal followed since the start, the portal is read here first, off the loop.
+    /// The page's <c>setColorScheme</c> (any thread; the bridge's host command saved it already). The choice is the
+    /// app's, saved for its next start, so every one of its open windows takes it on the loop, as for a change of the
+    /// system's theme, and the task completes once they have. For the system's scheme without a portal followed since
+    /// the start, the portal is read here first, off the loop.
     /// </summary>
     private async Task ChooseSchemeAsync(bool? dark)
     {
@@ -452,7 +453,15 @@ internal sealed partial class AppWindow
             {
                 try
                 {
-                    ApplyScheme(theme, dark, portal);
+                    // The portal's bus is owned once, by this window's theme; the others keep what they follow.
+                    ApplyScheme(dark, portal);
+                    foreach (var window in Family?.All ?? [])
+                    {
+                        if (window != this)
+                        {
+                            window.ApplyScheme(dark, default);
+                        }
+                    }
                 }
                 finally
                 {
@@ -464,8 +473,13 @@ internal sealed partial class AppWindow
     }
 
     /// <summary>The window's layers and the view's background in the chosen scheme (loop thread).</summary>
-    private void ApplyScheme(WindowTheme theme, bool? dark, (nint Bus, bool? Dark) portal)
+    private void ApplyScheme(bool? dark, (nint Bus, bool? Dark) portal)
     {
+        if (_theme is not { } theme)
+        {
+            return;
+        }
+
         theme.AdoptPortal(portal.Bus, portal.Dark);
         if (_state == State.Closing || _window == 0)
         {

@@ -270,7 +270,7 @@ test("the list is read again after a change made elsewhere", async () => {
 });
 
 test("the view mode and the last page come back from the last run, and a change is remembered", async () => {
-  spar.on(preferences.get).succeed({ viewMode: "Read", lastPage: "welcome" });
+  spar.on(preferences.get).succeed({ viewMode: "Read", lastPage: "welcome", theme: "System" });
   spar.on(preferences.setViewMode).succeed();
   spar.on(preferences.setLastPage).succeed();
   await start();
@@ -285,7 +285,7 @@ test("the view mode and the last page come back from the last run, and a change 
 });
 
 test("a remembered page that is gone opens nothing", async () => {
-  spar.on(preferences.get).succeed({ viewMode: "Split", lastPage: "gone" });
+  spar.on(preferences.get).succeed({ viewMode: "Split", lastPage: "gone", theme: "System" });
   spar.on(pages.get).fail("notFound", { id: "gone" });
   await start();
 

@@ -17,9 +17,10 @@ export interface Remembered {
 /**
  * The view mode, and the last page: `openLast` is called once with the page open at the last exit, and `opened` is the
  * page open now, remembered as it changes. Nothing is written before the remembered choices are read, so a start
- * never replaces the last page with none.
+ * never replaces the last page with none. Without `openLast` (a page's own window) the last page is neither opened
+ * nor written.
  */
-export function useRemembered(opened: string | undefined, openLast: (id: string) => void): Remembered {
+export function useRemembered(opened: string | undefined, openLast: ((id: string) => void) | undefined): Remembered {
   const [viewMode, setMode] = useState<ViewMode>("Split");
   const loaded = useRef(false);
   const written = useRef<string | null | undefined>(undefined);
@@ -29,7 +30,7 @@ export function useRemembered(opened: string | undefined, openLast: (id: string)
       success: remembered => {
         setMode(remembered.viewMode);
         written.current = remembered.lastPage;
-        if (remembered.lastPage !== null) {
+        if (openLast !== undefined && remembered.lastPage !== null) {
           openLast(remembered.lastPage);
         }
       },
@@ -42,13 +43,13 @@ export function useRemembered(opened: string | undefined, openLast: (id: string)
 
   useEffect(() => {
     const page = opened ?? null;
-    if (!loaded.current || written.current === page) {
+    if (openLast === undefined || !loaded.current || written.current === page) {
       return;
     }
 
     written.current = page;
     void preferences.setLastPage(page).match({ success: () => undefined, failure: () => undefined });
-  }, [opened]);
+  }, [opened, openLast]);
 
   const setViewMode = useCallback((mode: ViewMode) => {
     setMode(mode);

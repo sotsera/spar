@@ -63,6 +63,17 @@ describe("the page-drawn title bar", () => {
     expect(captionButtons()[1]!.querySelectorAll("svg[data-spar-icon]")).toHaveLength(2);
   });
 
+  test("a caption element written as JSX writes it, data-spar-caption=\"true\", gets the standard buttons too", async () => {
+    // React renders `<div data-spar-caption />` with the value "true", not an empty one.
+    document.body.innerHTML = "<header data-spar-titlebar><div data-spar-caption=\"true\"></div></header>";
+    const host = connected();
+    titleBarEvent(host, false);
+    fillCaptions();
+
+    await vi.waitFor(() => expect(captionButtons()).toHaveLength(3));
+    expect(captionButtons().map(button => button.getAttribute("aria-label"))).toEqual(["Minimize", "Maximize", "Close"]);
+  });
+
   test("a click on a caption button sends its action: maximize or restore by the window's state, and an app's own", async () => {
     document.body.innerHTML =
       "<header data-spar-titlebar><div data-spar-caption></div><button data-spar-caption=\"close\">X</button></header>";

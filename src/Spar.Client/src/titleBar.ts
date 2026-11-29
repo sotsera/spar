@@ -1,8 +1,8 @@
 // The page-drawn title bar (docs/app-model.md 6.9): a window whose `Program.cs` sets `TitleBar(TitleBar.Custom)` hears
 // the host event `titleBar`, `{ maximized }`, when its document opens and at each change. From the first one the SDK:
-// - fills each empty `data-spar-caption` element with the standard minimize, maximize and close buttons, labelled for
-//   screen readers (the labels come from `data-spar-label-minimize`, `-maximize`, `-restore` and `-close` on it), and
-//   leaves an app's own `<button data-spar-caption="close">` as it is;
+// - fills each empty `data-spar-caption` element (or `"true"`, as JSX writes it) with the standard minimize, maximize
+//   and close buttons, labelled for screen readers (the labels come from `data-spar-label-minimize`, `-maximize`,
+//   `-restore` and `-close` on it), and leaves an app's own `<button data-spar-caption="close">` as it is;
 // - sets `data-spar-window` on `<html>` to `maximized` or `normal`, so CSS can swap the maximize and restore icons;
 // - posts the title bar's layout to the host (`spar.titleBar`) whenever it changes, which the host hit-tests from;
 // - runs a caption button's action when the page gets its click: the keyboard, a screen reader, and on Linux the mouse
@@ -161,7 +161,7 @@ export function measureTitleBar(root: ParentNode = document): TitleBarLayout {
 /** @internal Fills every empty caption element of the document with the SDK's buttons. */
 export function fillCaptions(root: ParentNode = document): void {
   for (const caption of root.querySelectorAll<HTMLElement>(captionSelector)) {
-    if (caption.getAttribute("data-spar-caption") === "" && caption.querySelector(sdkButtonSelector) === null) {
+    if (isStandard(caption) && caption.querySelector(sdkButtonSelector) === null) {
       for (const action of actions) {
         caption.append(standardButton(caption, action));
       }
@@ -169,6 +169,15 @@ export function fillCaptions(root: ParentNode = document): void {
   }
 
   showState();
+}
+
+/**
+ * Whether a caption element asks for the standard buttons: `data-spar-caption` with no value, or `"true"`, which is
+ * what React and other frameworks write for a value-less attribute in JSX (`<div data-spar-caption />`).
+ */
+function isStandard(caption: HTMLElement): boolean {
+  const value = caption.getAttribute("data-spar-caption");
+  return value === "" || value === "true";
 }
 
 /** The title bar's work for this document: its buttons, its layout followed, and the buttons' clicks. */
