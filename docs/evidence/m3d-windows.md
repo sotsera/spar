@@ -294,3 +294,35 @@ real build in `AppModel.Tests`.
 - **The check rejects mistakes:** a throwaway file with `windows.open("queryEditr")` and `find.start(42)` failed it,
   each at its argument, against the generated union of kinds and the real `find`.
 - `AppModel.Tests`: 11 passed.
+
+## The opening-window budget
+
+The budget (decision "The window design, from the windows spike", item 2): a later window's first frame within 150 ms
+of `windows.open` on WebView2 and 300 ms on WebKitGTK, Release, median.
+
+How it is measured (`BudgetTests.A_later_windows_first_frame_comes_after_windows_open`, in `BudgetCollection`, one test
+at a time):
+- In WindowHost's test window, with the main window open, the test clicks "Open a note" 21 times. Each note closes
+  before the next one opens.
+- The opener's page stamps the time just before its `windows.open`, and every page stamps its first frame two
+  animation frames after its script ran, as the spike's probe did and as Spar's readiness waits. Both stamps are
+  `performance.timeOrigin + performance.now()`, one clock across the windows. WebKit gives whole milliseconds.
+- The span is the opener's stamp to the note's first frame. It covers the call over the bridge, the window's creation
+  on the UI thread, its controller or view, the page's load from the app's origin, its script, and two frames.
+
+Results, three runs a lane, each n = 21:
+
+| Host | Lane | Medians | Ranges | p95 |
+|---|---|---|---|---|
+| WebView2 158, Windows 11 | CoreCLR Release | 115.90, 112.20, 112.70 ms | 107.50–135.80 ms | 117.00–121.70 ms |
+| WebView2 158, Windows 11 | NativeAOT | 112.70, 114.70, 112.40 ms | 107.30–138.00 ms | 118.60–128.80 ms |
+| WebKitGTK 2.52, CI image, Xvfb | CoreCLR Release | 99, 96, 97 ms | 92–113 ms | 103–107 ms |
+| WebKitGTK 2.52, CI image, Xvfb | NativeAOT | 95, 96, 97 ms | 91–167 ms | 109–112 ms |
+
+Both budgets are met. Two runs on Windows right after the solution's builds read 135.10 and 130.80 ms medians, on a
+busier machine.
+
+Against the spike: WebKitGTK is faster than the spike's probe (158.5 ms median). WebView2 is about twice the spike's
+59.2 ms. One difference is known: a test's window has an InPrivate controller under a profile name of its own, where
+the spike's windows, like an app's, shared the default profile. The share of that difference was not measured: a kind
+window's host phases do not reach the test. The Production executable on the app's own profile was not measured.

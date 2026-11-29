@@ -8,6 +8,12 @@ import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
 
 const connection = connectSpar(hostChannel(), fingerprint);
+
+// The page's first frame, two animation frames after its script ran (as Spar's readiness waits), on a timer that is
+// one clock across windows. The window budget (BudgetTests) reads it with the time the opener asked for the window.
+const wallNow = () => performance.timeOrigin + performance.now();
+requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset.firstFrame = String(wallNow()); }));
+
 const status = document.getElementById("status");
 const show = text => { status.textContent = text; };
 const on = (id, handler) => document.getElementById(id).addEventListener("click", handler);
@@ -351,7 +357,11 @@ const opened = (label, call) => call.match({
   errors: { notOpened: error => { windowStatus.textContent = `${label}: not opened, ${error.reason}`; } },
   failure: error => { windowStatus.textContent = `${label}: ${error.kind} ${error.code}`; },
 });
-on("open-note", () => { notes += 1; opened(`Note ${notes}`, windows.open("note", { text: "hello", n: notes })); });
+on("open-note", () => {
+  notes += 1;
+  document.documentElement.dataset.openRequested = String(wallNow());
+  opened(`Note ${notes}`, windows.open("note", { text: "hello", n: notes }));
+});
 on("open-panel", () => opened("Panel", windows.open("panel")));
 
 // A modal (decision "M3d's decide-first questions", item 4): the opener waits for its answer, which the modal's own
