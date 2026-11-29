@@ -78,6 +78,8 @@ public sealed class CaptureCommandsTests
 
     private sealed class FakeControl : IWindowControl
     {
+        public Spar.Files.HostWindow? HostWindow => null;
+
         public bool Answer { get; set; }
 
         public List<bool> Asked { get; } = [];

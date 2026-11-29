@@ -5746,3 +5746,15 @@ Decided (the user accepted all eight proposals):
    the engine's own deferral.
 8. **A budget:** a context menu shown within 50 ms of the page's request, median, on both hosts (plan, "Provisional
    budgets").
+
+## The console harness's budget raised to 4 MB (user decision, 2026-11-29)
+
+The NativeAOT console harness (`tests/apps/Spar.Harness`, the core as a Production executable; plan, "Provisional
+budgets") measured 3,510,784 bytes on Windows with M3e step 3 (native dialogs), over its 3,500,000-byte budget; with
+step 2 (context menus) it was 3,495,936 bytes, so step 3's core code (the `showMessage` command and its checks, C#'s
+`IDialogs` with its records, the window's message seam) added 14,848 bytes. Removing a culture-formatted number from
+step 3's messages changed nothing measurable (the image grows in aligned blocks). The rest of M3e (opening things
+outside the app, C# actions, the tray) and M3f add more core code.
+
+Asked, the user chose "Raise to 4 MB" (the recommended option) over raising to 3.6 MB and over finding the bytes
+first. `Spar.BuildTests` asserts 4,000,000 bytes; the size is measured again at each slice exit, as before.

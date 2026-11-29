@@ -15,6 +15,7 @@ import { zoom } from "./zoom.js";
 import { find } from "./find.js";
 import { capture } from "./capture.js";
 import { menus } from "./menus.js";
+import { dialogs } from "./dialogs.js";
 import { fakeMenus, showMenuCodec, shownMenus, type FakeMenu } from "./testingMenus.js";
 
 export type { FakeMenu, FakeMenuItem } from "./testingMenus.js";
@@ -241,6 +242,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(find.stop, findStopCodec);
   commands.set(capture.protect, captureCodec);
   commands.set(menus.show, showMenuCodec);
+  commands.set(dialogs.message, showMessageCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -259,6 +261,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(captureCodec, () => ({ kind: "value", value: false }));
   const menuChoices = fakeMenus();
   host.script(showMenuCodec, request => menuChoices.answer(request));
+  host.script(showMessageCodec, () => ({ kind: "error", code: "dismissed", payload: undefined }));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -310,6 +313,19 @@ const showModalCodec: CommandCodec = {
     code === "dismissed"
       ? JSON.stringify({ code })
       : JSON.stringify({ code, reason: (payload as { readonly reason?: string } | undefined)?.reason ?? "" }),
+};
+
+/**
+ * The host's own `spar.showMessage`, as a host answers it: `{ title, text, kind, buttons, default, cancel }`, the label
+ * chosen, or `dismissed`. It gives `dismissed` until a test scripts it, such as
+ * `spar.on(dialogs.message).succeed("Delete")`; `spar.calls(dialogs.message)` reads the messages back.
+ */
+const showMessageCodec: CommandCodec = {
+  contract: "spar",
+  command: "showMessage",
+  request: json => JSON.parse(json) as unknown,
+  value: value => JSON.stringify({ button: value }),
+  error: code => JSON.stringify({ code }),
 };
 
 /** The host's own `spar.closeWindow`: `{ value }`, no value; `spar.closedWith()` reads the values back. */

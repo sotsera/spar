@@ -286,6 +286,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             Zoom = (Options.ZoomLimits.Enabled, Options.ZoomLimits.Min, Options.ZoomLimits.Max, Placements?.Get(Options)?.Zoom ?? 1),
             ZoomChanged = OnZoomChanged,
             DragRegions = CustomFrame,
+            ScriptDialogs = _source is null ? new ScriptDialogs(ui, _window, _title, _log) : null,
         };
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools
             && Spar.Devtools.DevtoolsHost.EngineScript(_app.Catalog.AppAssembly) is { } engine)
@@ -447,6 +448,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             _log.Step(others == othersClosed ? "the windows closing first are closed" : "the windows closing first are still closing at the limit");
         }
 
+        DismissMessages();
         _view?.Close();
         _log.Step("controller closed");
         _files?.Close();
@@ -581,6 +583,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             Capture = _capture,
             Find = this,
             Menus = _source?.Menus ?? this,
+            Messages = running.Services.GetService<Dialogs.INativeMessages>() ?? this,
             FindBar = Options.FindBar,
             Zoom = _view?.ZoomFactor ?? 1,
         };

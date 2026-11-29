@@ -175,6 +175,7 @@ internal sealed partial class WebView2EventHandler(Action<nint> handle, Action<E
     ICoreWebView2BrowserProcessExitedEventHandler,
     ICoreWebView2NewWindowRequestedEventHandler,
     ICoreWebView2PermissionRequestedEventHandler,
+    ICoreWebView2ScriptDialogOpeningEventHandler,
     ICoreWebView2DownloadStartingEventHandler,
     ICoreWebView2ContextMenuRequestedEventHandler,
     ICoreWebView2AcceleratorKeyPressedEventHandler,

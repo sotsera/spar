@@ -71,6 +71,9 @@ internal sealed class HostWindow(TimeProvider time, INativeFileDialogs? dialogs,
     /// <summary>The window's native context menus; null for a host without them (loopback).</summary>
     public AppWindows.IContextMenus? Menus { get; init; }
 
+    /// <summary>The window's message dialogs (<c>dialogs.message</c>, <c>IDialogs</c>); null for a host that has none.</summary>
+    public Dialogs.INativeMessages? Messages { get; init; }
+
     /// <summary>The window's capture protection, which the page hears at its start; null for a host without windows.</summary>
     public AppWindows.CaptureState? Capture { get; init; }
 

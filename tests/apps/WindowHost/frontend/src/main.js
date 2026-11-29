@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, files, find, hostChannel, menus, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -479,4 +479,35 @@ document.getElementById("menu-area").addEventListener("contextmenu", event => {
 on("menu-button", () => {
   menuStatus.textContent = "Menu: open";
   void showMenu({ x: 40, y: 60 });
+});
+
+// Message dialogs (docs/app-model.md 6.5): one from the page, one from C# (IDialogs), and the browser's own alert,
+// confirm and prompt, which the host shows as native dialogs in an app's window.
+const dialogStatus = document.getElementById("dialog-status");
+const dialogResult = text => { dialogStatus.textContent = `Dialog: ${text}`; };
+on("ask-page", () => {
+  void dialogs.message({
+    title: "Delete the order?",
+    text: "The order and its lines are deleted.",
+    buttons: ["Delete", "Keep"],
+    kind: "warning",
+    default: "Keep",
+    cancel: "Keep",
+  }).match({
+    success: button => dialogResult(button),
+    errors: { dismissed: () => dialogResult("dismissed") },
+    failure: error => dialogResult(`${error.kind} ${error.code}`),
+  });
+});
+on("ask-csharp", () => {
+  void host.ask().match({ success: answer => dialogResult(`C# ${answer}`), failure: error => dialogResult(`${error.kind} ${error.code}`) });
+});
+on("script-alert", () => {
+  alert("The order went out.");
+  dialogResult("alert closed");
+});
+on("script-confirm", () => dialogResult(`confirm ${confirm("Send the order?") ? "OK" : "Cancel"}`));
+on("script-prompt", () => {
+  const answer = prompt("Name the order:", "Order 7");
+  dialogResult(answer === null ? "prompt cancelled" : `prompt "${answer}"`);
 });

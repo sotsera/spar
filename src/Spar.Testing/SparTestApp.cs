@@ -107,9 +107,10 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     private SparWindow? _window;
     private long _nextCallId;
 
-    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log, SparTestFileDialogs dialogs)
+    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log, SparTestFileDialogs dialogs, SparTestDialogs messages)
     {
         FileDialogs = dialogs;
+        Dialogs = messages;
         _session = session;
         _exit = exit;
         _app = app;
@@ -122,7 +123,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
         // The test's own calls come from a window of their own: its grants, and the test's answers to its dialogs.
         var profile = app.Services.GetService<BrowserProfile>();
-        _blobs.Window = new HostWindow(app.Dispatcher.Time, dialogs, profile is null ? null : profile.Contains);
+        _blobs.Window = new HostWindow(app.Dispatcher.Time, dialogs, profile is null ? null : profile.Contains) { Messages = messages };
         app.Dispatcher.Blobs.StartTest();
     }
 
@@ -140,6 +141,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// <c>app.FileDialogs.Choose(path)</c> or <c>Dismiss()</c>.
     /// </summary>
     public SparTestFileDialogs FileDialogs { get; }
+
+    /// <summary>
+    /// The app's message dialogs (<c>IDialogs</c>, <c>dialogs.message</c>), every window's: none reaches the screen, and each
+    /// takes the next answer queued here, as <c>app.Dialogs.Choose("Delete")</c> or <c>Dismiss()</c>.
+    /// </summary>
+    public SparTestDialogs Dialogs { get; }
 
     /// <summary>The app's clipboard: text in memory, never the machine's clipboard.</summary>
     public SparTestClipboard Clipboard { get; private init; } = null!;
@@ -227,6 +234,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         SparTestLog? log = null;
         SparTestApp? started = null;
         var dialogs = new SparTestFileDialogs(problem => started?.ReportProblem(problem));
+        var messages = new SparTestDialogs(problem => started?.ReportProblem(problem));
         var clipboard = new SparTestClipboard();
         var credentials = new SparTestCredentials();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
@@ -237,6 +245,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             {
                 // Spar's fakes first, so a test's own replacement wins.
                 services.AddSingleton<INativeFileDialogs>(dialogs);
+                services.AddSingleton<Dialogs.INativeMessages>(messages);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -264,7 +273,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         }
 
         var running = await session.Started;
-        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs) { Clipboard = clipboard, Credentials = credentials };
+        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages) { Clipboard = clipboard, Credentials = credentials };
         started = testApp;
         try
         {

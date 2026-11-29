@@ -15,8 +15,11 @@ public sealed class HarnessTests(Workspace workspace) : IDisposable
 {
     private const string Harness = "tests/apps/Spar.Harness/Spar.Harness.csproj";
 
-    /// <summary>Plan, "Provisional budgets": the NativeAOT console harness (decision "Console harness built; its budget raised to 3.5 MB; lone surrogates on read").</summary>
-    private const long SizeBudget = 3_500_000;
+    /// <summary>
+    /// Plan, "Provisional budgets": the NativeAOT console harness (decisions "Console harness built; its budget raised to
+    /// 3.5 MB; lone surrogates on read" and "The console harness's budget raised to 4 MB").
+    /// </summary>
+    private const long SizeBudget = 4_000_000;
 
     private static Task<Runs>? s_runs;
 

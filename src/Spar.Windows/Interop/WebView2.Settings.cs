@@ -20,8 +20,8 @@ internal partial interface ICoreWebView2Settings8
     [PreserveSig] int Slot004_PutIsScriptEnabled();
     [PreserveSig] int Slot005_GetIsWebMessageEnabled();
     [PreserveSig] int Slot006_PutIsWebMessageEnabled();
-    [PreserveSig] int Slot007_GetAreDefaultScriptDialogsEnabled();
-    [PreserveSig] int Slot008_PutAreDefaultScriptDialogsEnabled();
+    int GetAreDefaultScriptDialogsEnabled();
+    void PutAreDefaultScriptDialogsEnabled(int value);
     [PreserveSig] int Slot009_GetIsStatusBarEnabled();
     [PreserveSig] int Slot010_PutIsStatusBarEnabled();
     int GetAreDevToolsEnabled();

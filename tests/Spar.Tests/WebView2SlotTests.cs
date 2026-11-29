@@ -43,6 +43,9 @@ public sealed class WebView2SlotTests
         ("ICoreWebView2Settings9", 38, "PutIsNonClientRegionSupportEnabled"),
         ("ICoreWebView2_28", 135, "GetFind"),
         ("ICoreWebView2Environment15", 29, "CreateFindOptions"),
+        ("ICoreWebView2_22", 21, "AddScriptDialogOpening"),
+        ("ICoreWebView2Settings8", 8, "PutAreDefaultScriptDialogsEnabled"),
+        ("ICoreWebView2ScriptDialogOpeningEventArgs", 10, "GetDeferral"),
     ];
 
     /// <summary>

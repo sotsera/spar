@@ -421,8 +421,9 @@ internal sealed class TestPage : IDisposable
             case "Page.javascriptDialogOpening":
                 var accept = _automation.Events.Dialog(Text(data, "type") ?? "alert", Text(data, "message") ?? "");
 
-                // A dialog blocks the page until it is answered; nobody else may answer it in a test window.
-                _ = AnswerAsync(accept);
+                // A dialog blocks the page until it is answered; nobody else may answer it in a test window. An accepted
+                // prompt answers its default text, as on Linux.
+                _ = AnswerAsync(accept, Text(data, "defaultPrompt"));
                 break;
         }
     }
@@ -515,11 +516,18 @@ internal sealed class TestPage : IDisposable
         return Text(remote, "description") ?? Text(remote, "type") ?? "";
     }
 
-    private async Task AnswerAsync(bool accept)
+    private async Task AnswerAsync(bool accept, string? promptText)
     {
         try
         {
-            using var _ = await CallAsync("Page.handleJavaScriptDialog", writer => writer.WriteBoolean("accept", accept));
+            using var _ = await CallAsync("Page.handleJavaScriptDialog", writer =>
+            {
+                writer.WriteBoolean("accept", accept);
+                if (accept && promptText is not null)
+                {
+                    writer.WriteString("promptText", promptText);
+                }
+            });
         }
         catch (Exception exception) when (exception is DevToolsException or SparTestCallException)
         {

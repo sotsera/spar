@@ -47,6 +47,7 @@ internal sealed partial class BrowserView
     private nuint _permissionHandler;
     private nuint _queryHandler;
     private nuint _menuHandler;
+    private nuint _scriptDialogHandler;
     private nuint _chooserHandler;
     private nuint _downloadHandler;
     private nint _input;
@@ -102,6 +103,9 @@ internal sealed partial class BrowserView
     /// the main window, which makes the session.
     /// </summary>
     public nint SharedSession { get; init; }
+
+    /// <summary>The app window's script dialogs; null in a test window, whose page answers its dialogs itself.</summary>
+    public ScriptDialogs? ScriptDialogs { get; init; }
 
     /// <summary>The view's network session, for the app's other windows (loop thread); 0 before <see cref="Create"/>.</summary>
     public nint Session => _session;
@@ -190,6 +194,11 @@ internal sealed partial class BrowserView
             _view, "query-permission-state", (delegate* unmanaged<nint, nint, nint, int>)&OnPermissionQuery, self, 0, 0);
         _menuHandler = Connect(_view, "context-menu", (delegate* unmanaged<nint, nint, nint, nint, int>)&OnContextMenu, self);
         _chooserHandler = Connect(_view, "run-file-chooser", (delegate* unmanaged<nint, nint, nint, int>)&OnFileChooser, self);
+        if (ScriptDialogs is not null)
+        {
+            _scriptDialogHandler = Connect(_view, "script-dialog", (delegate* unmanaged<nint, nint, nint, int>)&OnScriptDialog, self);
+        }
+
         _defaults.Apply(_view);
 
         // Real input on the view, seen before WebKit handles it: only a recent one lets a new window open outside.
@@ -344,6 +353,12 @@ internal sealed partial class BrowserView
             GLib.g_signal_handler_disconnect(_view, _queryHandler);
             GLib.g_signal_handler_disconnect(_view, _menuHandler);
             GLib.g_signal_handler_disconnect(_view, _chooserHandler);
+            if (_scriptDialogHandler != 0)
+            {
+                GLib.g_signal_handler_disconnect(_view, _scriptDialogHandler);
+            }
+
+            ScriptDialogs?.DismissAll();
             GLib.g_signal_handler_disconnect(_input, _inputHandler);
             StopWatchingDrops();
             FindStop();
@@ -663,6 +678,18 @@ internal sealed partial class BrowserView
     [UnmanagedCallersOnly]
     private static int OnContextMenu(nint view, nint menu, nint hitTest, nint data) =>
         Answer(data, "context-menu", browser => browser._defaults.OnContextMenu(menu, hitTest), () => { });
+
+    /// <summary><c>script-dialog</c>: the view, the dialog and the user data; TRUE, the app window answers every one.</summary>
+    [UnmanagedCallersOnly]
+    private static int OnScriptDialog(nint view, nint dialog, nint data) => Answer(
+        data,
+        "script-dialog",
+        browser =>
+        {
+            browser.ScriptDialogs?.OnScriptDialog(dialog);
+            return true;
+        },
+        refuse: () => { });
 
     /// <summary><c>run-file-chooser</c>: TRUE when answered here; a decision that fails cancels the picker.</summary>
     [UnmanagedCallersOnly]

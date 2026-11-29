@@ -193,9 +193,13 @@ internal sealed partial class BrowserView
     /// Teardown step 5 (plan section 3, "Teardown"): no recovery from here on, the events removed, and the controller
     /// closed on the UI thread. The host then exits without waiting for the browser.
     /// </summary>
+    /// <summary>The app window's script dialogs; null in a test window, whose page answers its dialogs itself.</summary>
+    public ScriptDialogs? ScriptDialogs { get; init; }
+
     public void Close()
     {
         _closing = true;
+        ScriptDialogs?.DismissAll();
         Phase("closing");
         WindowState.LogSummary();
         Release(closeController: true);
@@ -456,6 +460,16 @@ internal sealed partial class BrowserView
 
         var permission = Handler(generation, "PermissionRequested", _guard.OnPermissionRequested);
         Subscribe(permission, webView.AddPermissionRequested(permission), webView.RemovePermissionRequested);
+
+        if (ScriptDialogs is { } scriptDialogs)
+        {
+            // The OS's own dialogs instead of the engine's, answered later through a deferral.
+            var settings = Com.Take<ICoreWebView2Settings8>(webView.GetSettings());
+            settings.PutAreDefaultScriptDialogsEnabled(0);
+            Com.Release(settings);
+            var dialog = Handler(generation, "ScriptDialogOpening", scriptDialogs.OnOpening);
+            Subscribe(dialog, webView.AddScriptDialogOpening(dialog), webView.RemoveScriptDialogOpening);
+        }
 
         var loading = Handler(generation, "ContentLoading", args =>
         {

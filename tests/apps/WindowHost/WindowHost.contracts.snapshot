@@ -1,9 +1,10 @@
 # The contracts of WindowHost as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint d9865fa5585d3eef
+fingerprint 0a485f71ff9bbdfd
 
 contract host (WindowHost.HostService)
+  ask() -> string
   burst(int) -> subscription of long
   callerWindow() -> string
   echo(string) -> string

@@ -281,7 +281,9 @@ export interface MessageOptions<B extends string> extends CallOptions {
   readonly title: string;
   readonly text: string;
   readonly buttons: readonly B[];
+  readonly kind?: "info" | "warning" | "error";
   readonly default?: NoInfer<B>;
+  readonly cancel?: NoInfer<B>;
 }
 
 /** Native message dialogs: a task dialog on Windows, GtkAlertDialog on Linux. alert/confirm/prompt are shown natively too. */

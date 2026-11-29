@@ -150,6 +150,8 @@ public sealed class WindowsServiceTests
 
     private sealed class FakeControl : IWindowControl
     {
+        public Spar.Files.HostWindow? HostWindow => null;
+
         public List<string> Calls { get; } = [];
 
         public void Focus() => Calls.Add("focus");

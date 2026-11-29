@@ -114,3 +114,69 @@ user session) lost a typed "x" in 2 of the 3 Sandbox runs of this step; it lost 
 
 Not checked: a menu on a second monitor or at a monitor's edge, a right-to-left layout, a screen reader reading the
 menu, Wayland (GTK's popover on X11 only), touch and pen.
+
+## Native dialogs (step 3)
+
+Built: `dialogs.message` in the SDK (`src/Spar.Client/src/dialogs.ts`) and C#'s `IDialogs` (`src/Spar/Dialogs/`), both
+through the host command `spar.showMessage` or the scoped service to the window's `INativeMessages`; on Windows a task
+dialog on a thread of its own (`src/Spar.Windows/Dialogs/MessageDialog.cs`), the browser's dialogs through
+`ScriptDialogOpening` and a deferral (`ScriptDialogs.cs`) and `prompt` as an input box from an in-memory template
+(`InputBox.cs`); on Linux `GtkAlertDialog` with any default and cancel button, the browser's dialogs through
+`script-dialog` kept and closed later (`src/Spar.Linux/Dialogs/ScriptDialogs.cs`) and `prompt` as a small modal window
+(`PromptWindow.cs`); the test host's `app.Dialogs`, and the page-test fake's `spar.on(dialogs.message)`
+(`docs/app-model.md` 6.5; `docs/design/hosts.md`, "Built in M3e step 3"). WindowHost's page has a Dialogs section and
+a C# command that asks; the bridge probe has a `native-dialogs` step.
+
+Choices made while building (for the M3e record):
+- **`kind` and `cancel`** joined the stand-in's options, as the decision said: `kind` is the icon Windows shows (GTK's
+  alert has none); `cancel` is the button Escape and the close button choose, and without one they dismiss the dialog.
+- **Limits:** 1 to 6 buttons of 1 to 64 characters, each different; a title of at most 256 characters and a text of at
+  most 4,096. The SDK checks them before sending and the host again; a `default` or `cancel` that is not a button fails
+  `tsc` (`NoInfer`). C# options that are not valid throw `ArgumentException`.
+- **`DialogError.Unavailable(Reason)`** joined `Dismissed` in C#: a service's own work, with no call window, shows over
+  the main window, and before any window exists there is nothing to show over. The page sees only `dismissed` (a page in
+  a browser during development, which has no native dialogs, gets it at once).
+- **No one-at-a-time rule** for messages: unlike file dialogs, which share the window's one dialog, a second message
+  stacks over the first.
+- **The app's name is the dialog's window title** on Windows, the message's title its main instruction; on Linux the
+  title is the alert's message and the text its detail.
+- **The browser's dialogs use the OS's own words:** Windows' common OK and Cancel buttons in the task dialog, GTK's
+  translations of "_OK" and "_Cancel" on Linux. The Windows input box's OK and Cancel are English (an in-memory
+  template has no common buttons); localising it is left for later.
+- **`beforeunload` is accepted at once** on both hosts, since closing goes through the two-stage close.
+- **Test windows keep answering the browser's dialogs in their page** (`app.Page.AcceptDialogs`); the host's native
+  routing is only in an app's own windows, checked with real input. The Windows test page now answers an accepted
+  `prompt` with its default text, as the Linux one did (found by the new window test).
+- **Teardown:** the window's open messages, script dialogs and prompt windows are taken down before the window goes,
+  and their calls answer `dismissed`.
+
+Checked:
+- **SDK tests** (`test/dialogs.test.ts`, 14): the request and the typed answer, what is left out, `dismissed`, nine
+  requests refused before sending, `default` and `cancel` outside the buttons failing `tsc`, the page-test fake. The whole
+  SDK: 495 tests, the type check with TypeScript 6 and 7.
+- **Core tests** (`MessageCommandsTests`, 17): the request reaches the dialogs with its kind, default and cancel; the
+  label is the answer; dismissed and a host without dialogs; the default first button and no cancel; twelve malformed
+  requests refused; C# over the call's window, dismissed and unavailable; C# options that throw. The slot test checks
+  `AddScriptDialogOpening`, `PutAreDefaultScriptDialogsEnabled` and the script dialog's args against `WebView2.h`.
+  `Spar.Tests`: 1,069 passed, 9 skipped.
+- **Window tests** (`DialogTests`, 3), both hosts: the page's message answered with a button and a dismissal, read back
+  with its title, kind, buttons, default and cancel; C#'s message over the calling window; the browser's dialogs still
+  the page's to answer in a test window, `prompt` with its default text.
+- **Real dialogs, Windows** (`DialogRealInputTests`, Sandbox user session): the page's message read by UI Automation and
+  answered with a real click; C#'s answered by Escape (its cancel button); `alert` by Enter; `confirm` by Escape and by
+  Enter; `prompt`'s input box with "Order 7" selected, replaced by typing, and cancelled by Escape. The whole Sandbox
+  suite: 40 of 40.
+- **Real dialogs, Linux** (`LinuxMenuTests`, the bridge probe on the private Xvfb): the page's message read and
+  pressed through AT-SPI, `alert`, `confirm` (Cancel and OK), and `prompt` (Return keeps "Order 7", Escape cancels),
+  with the page's script waiting for each. With the menu and window tests: 18 passed, 6 Windows-only skips, twice.
+- **The console harness** grew to 3,510,784 bytes (step 2: 3,495,936), over its 3.5 MB budget; the budget is now
+  4 MB (decision "The console harness's budget raised to 4 MB"). Harness and Notebook build tests, the production
+  boundary included: 7 of 7. The whole Windows window suite: 173 passed and one failure from a button name WindowHost
+  already used ("Confirm"); the page's script-dialog buttons were renamed ("Script confirm" and the others) and the
+  affected tests pass. The Sandbox suite run again with the new names: the dialog, menu and Notebook input tests
+  passed, 39 of 40; `FocusAndDialogTests.Tab_moves_into_the_page_after_the_window_is_activated` failed for the first
+  time in 11 runs, before the app did anything: the test's own plain window did not take the foreground when clicked
+  (run 20261129-235906, `other-window-not-foreground.png`). Not rerun yet.
+
+Not checked: a screen reader reading the dialogs, a message longer than the input box shows (its text area holds about
+four lines), right-to-left layouts, a second monitor, Wayland, the Windows input box at DPIs other than the guest's.

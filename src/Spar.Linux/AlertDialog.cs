@@ -38,19 +38,21 @@ internal sealed class AlertDialog
         Show(parent, owner, message, detail, buttons, buttons.Length - 1).Answer;
 
     /// <summary>
-    /// Shows the dialog (loop thread) over <paramref name="parent"/>, or over no window when it is 0, with the first of
-    /// <paramref name="buttons"/> the default and <paramref name="cancelButton"/> the one Escape and closing choose.
+    /// Shows the dialog (loop thread) over <paramref name="parent"/>, or over no window when it is 0, with
+    /// <paramref name="defaultButton"/> the default and <paramref name="cancelButton"/> the one Escape and closing choose;
+    /// with -1, Escape and closing answer <see cref="Dismissed"/>.
     /// A dialog over a window is one of its <paramref name="owner"/>'s until its answer, so the window is not destroyed
     /// before it (<see cref="WindowDialogs"/>).
     /// </summary>
-    public static unsafe AlertDialog Show(nint parent, WindowDialogs? owner, string message, string detail, string[] buttons, int cancelButton)
+    public static unsafe AlertDialog Show(
+        nint parent, WindowDialogs? owner, string message, string detail, string[] buttons, int cancelButton, int defaultButton = 0)
     {
         var shown = new AlertDialog(cancelButton, owner);
         var dialog = GLib.g_object_new_with_properties(Gtk.gtk_alert_dialog_get_type(), 0, null, null);
         Gtk.gtk_alert_dialog_set_message(dialog, message);
         Gtk.gtk_alert_dialog_set_detail(dialog, detail);
         SetButtons(dialog, buttons);
-        Gtk.gtk_alert_dialog_set_default_button(dialog, 0);
+        Gtk.gtk_alert_dialog_set_default_button(dialog, defaultButton);
         Gtk.gtk_alert_dialog_set_cancel_button(dialog, cancelButton);
 
         shown._cancellable = GLib.g_cancellable_new();

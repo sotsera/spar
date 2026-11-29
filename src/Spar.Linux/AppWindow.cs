@@ -58,6 +58,9 @@ internal sealed partial class AppWindow
     private readonly nint _sharedSession;
     private readonly CancellationTokenSource _stopping = new();
     private readonly WindowDialogs _dialogs = new();
+
+    /// <summary>The window's grants and dialogs, once the bridge made them (<see cref="IWindowControl.HostWindow"/>).</summary>
+    private volatile HostWindow? _host;
     private CloseGuard? _guard;
     private MainLoop? _ui;
     private SchemeServer? _pages;
@@ -215,7 +218,7 @@ internal sealed partial class AppWindow
         }
 
         _ = LogPolicyAsync(_pages);
-        _bridge = new ScriptBridge(ui, _log, built, development, listenerReports ? _violations : null, ChooseSchemeAsync, app => HostWindow(ui, app));
+        _bridge = new ScriptBridge(ui, _log, built, development, listenerReports ? _violations : null, ChooseSchemeAsync, app => _host = HostWindow(ui, app));
         var browser = _app.Builder.BrowserOptions;
         var guard = new PageGuard(_log, security, browser.HistoryNavigation);
         var defaults = new BrowserDefaults(_log, browser, development, _automated);
@@ -229,6 +232,7 @@ internal sealed partial class AppWindow
             TitleBar = TitleBarShared,
             HostEdges = _hostEdges,
             FrameAction = what => _log.Step("title bar: " + what),
+            ScriptDialogs = _source is null ? new ScriptDialogs(ui, () => _window, _dialogs, _title, _log) : null,
         };
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools
             && Spar.Devtools.DevtoolsHost.EngineScript(_app.Catalog.AppAssembly) is { } engine)
@@ -409,6 +413,7 @@ internal sealed partial class AppWindow
             FindBar = Options.FindBar,
             Capture = _capture,
             Menus = _source?.Menus ?? this,
+            Messages = app.Services.GetService<Dialogs.INativeMessages>() ?? this,
             Zoom = ZoomNow,
         };
     }

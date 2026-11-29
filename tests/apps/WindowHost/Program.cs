@@ -140,8 +140,30 @@ namespace WindowHost
 
     /// <summary>The calls the host tests start from the page.</summary>
     [SparContract]
-    public sealed class HostService(Activity activity, ISparCall call)
+    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs)
     {
+        /// <summary>Asks from C# (<c>IDialogs</c>) over the calling window: the button chosen, or why there is none.</summary>
+        [SparCommand]
+        public async Task<string> AskAsync(CancellationToken cancellationToken)
+        {
+            var options = new MessageOptions("Save the report?", "The report has unsaved changes.", ["Save", "Discard", "Cancel"], "Save")
+            {
+                Kind = MessageKind.Warning,
+                Cancel = "Cancel",
+            };
+            var answer = await dialogs.MessageAsync(options, cancellationToken);
+            if (answer.TryGetValue(out var button))
+            {
+                return button;
+            }
+
+            return answer.Error switch
+            {
+                DialogError.Dismissed => "dismissed",
+                DialogError.Unavailable unavailable => "unavailable: " + unavailable.Reason,
+            };
+        }
+
         [SparCommand]
         public Task<string> EchoAsync(string text) => Task.FromResult(text);
 

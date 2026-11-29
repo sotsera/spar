@@ -23,6 +23,9 @@ internal interface IWindowControl
     /// <summary>The page's zoom, kept within the window's limits; nothing while its zoom is off.</summary>
     void SetZoom(double factor);
 
+    /// <summary>The window's grants and dialogs, once its bridge made them; null before.</summary>
+    Files.HostWindow? HostWindow { get; }
+
     /// <summary>Applies or lifts capture protection on the UI thread; true once the OS took it.</summary>
     Task<bool> SetCaptureProtectionAsync(bool protect);
 
@@ -73,6 +76,9 @@ internal sealed class AppWindowHandle(string id, string kind) : IAppWindow
     public Task<bool> SetCaptureProtectionAsync(bool protect) => Live()?.SetCaptureProtectionAsync(protect) ?? Task.FromResult(false);
 
     public Task<bool> CloseAsync() => Live()?.CloseAsync() ?? Task.FromResult(true);
+
+    /// <summary>The window's grants and dialogs (<see cref="Dialogs.SparDialogs"/> shows a service's message over the main window).</summary>
+    internal Files.HostWindow? HostWindow => Live()?.HostWindow;
 
     /// <summary>The page's zoom, for its own <c>zoom.set</c> (<see cref="WindowCommands"/>).</summary>
     internal void SetZoom(double factor) => Live()?.SetZoom(factor);

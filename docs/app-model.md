@@ -1680,7 +1680,7 @@ export function attachGridMenu(grid: HTMLElement): void {
 
 ### 6.5 Native dialogs
 
-**Decided** (2026-11-14).
+**Decided** (2026-11-14); built in M3e step 3.
 - **Browser dialogs:** `alert`, `confirm` and `prompt` from any library are shown as the OS's own message box, owned by the window, with the app's name as title. The host answers them through a deferral, so the window's thread never blocks.
 - **New code** uses `dialogs.message`, a normal `Call` with named buttons.
 
@@ -1701,6 +1701,10 @@ export async function confirmDelete(name: string, remove: () => Promise<void>): 
 - **C#** gets the same through an injectable `IDialogs` (`MessageAsync` returns `Result<string, DialogError>`).
 - **"Leave this page?"** (`beforeunload`) never shows a browser prompt. Closing goes through the app's two-stage close.
 - **`prompt()`** becomes a small native input box. The documentation recommends a page form instead.
+- **The message** (built in M3e step 3): `{ title, text, buttons, kind, default, cancel }`, with 1 to 6 buttons of 1 to 64 characters, each different, a title of at most 256 characters and a text of at most 4,096. `kind` (`info`, `warning`, `error`) is the icon Windows shows; GTK's alert shows none. `default` is the button Enter chooses, the first when absent; `cancel` the one Escape and the close button choose, which otherwise dismiss the dialog. A `default` or `cancel` that is not a button fails `tsc`; anything else that is not valid fails `rejected` / `invalid-request` before anything shows. A page in a browser during development has no native dialogs: its messages are `dismissed` at once.
+- **Owner:** the window the call came from. A C# call without one (a service's own work) shows over the main window; before any window exists `MessageAsync` answers `DialogError.Unavailable`. Cancelling the call, or the window closing, takes the dialog down.
+- **The browser's dialogs** in an app's window: on Windows, `alert` and `confirm` are task dialogs with Windows' own OK and Cancel, and `prompt` an input box with its default text selected; on Linux, `alert` and `confirm` are `GtkAlertDialog`s with GTK's own labels, and `prompt` a small modal window. The page's script waits until the answer; the window's thread does not.
+- **Tests:** a window test shows no native dialog. `app.Dialogs.Choose("Delete")` or `Dismiss()` answers the next message, from the page or from C#, and `app.Dialogs.Shown` reads them back; the browser's own dialogs stay the page's to answer (`app.Page.AcceptDialogs`, `app.Page.Dialogs`). In a page test the fake dismisses every message until `spar.on(dialogs.message).succeed("Delete")` scripts an answer.
 
 ### 6.6 Opening things outside the app
 

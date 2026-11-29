@@ -30,8 +30,8 @@ internal partial interface ICoreWebView2_22
     void RemoveFrameNavigationStarting(EventRegistrationToken token);
     [PreserveSig] int Slot019_AddFrameNavigationCompleted();
     [PreserveSig] int Slot020_RemoveFrameNavigationCompleted();
-    [PreserveSig] int Slot021_AddScriptDialogOpening();
-    [PreserveSig] int Slot022_RemoveScriptDialogOpening();
+    EventRegistrationToken AddScriptDialogOpening(ICoreWebView2ScriptDialogOpeningEventHandler eventHandler);
+    void RemoveScriptDialogOpening(EventRegistrationToken token);
     EventRegistrationToken AddPermissionRequested(ICoreWebView2PermissionRequestedEventHandler eventHandler);
     void RemovePermissionRequested(EventRegistrationToken token);
     EventRegistrationToken AddProcessFailed(ICoreWebView2ProcessFailedEventHandler eventHandler);

@@ -45,6 +45,7 @@ export { find, type FindApi, type FindErrors, type FindLabels, type FindMatches,
 export { capture, type CaptureApi } from "./capture.js";
 export { actions, type Action, type ActionPlatform, type Actions, type ActionSpec, type ActionsApi, type ScopedActions, type Shortcut } from "./actions.js";
 export { menus, type InlineMenuItem, type MenuEntry, type MenuErrors, type MenuItem, type MenuPoint, type MenusApi, type Submenu } from "./menus.js";
+export { dialogs, type DialogsApi, type MessageErrors, type MessageKind, type MessageOptions } from "./dialogs.js";
 export {
   files,
   type DropError,
