@@ -1624,7 +1624,7 @@ export const useDark = () =>
 
 ### 6.4 Actions, context menus and shortcuts
 
-**Decided** (2026-11-14). An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
+**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, menus with step 2. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
 
 File `frontend/src/actions.ts`:
 
@@ -1663,9 +1663,12 @@ export function attachGridMenu(grid: HTMLElement): void {
 - **Per-OS shortcuts** (user, 2026-11-14): a shortcut is a string, the same everywhere, or `{ windows, linux, default }`, because the platforms differ, for example Redo is Ctrl+Y on Windows and Ctrl+Shift+Z on Linux. Menus and tooltips show the one for the current OS. C# actions take the same form.
 - **Scoped actions** (`actions.scoped`, disposed with their view) may shadow app-wide shortcuts while active; Development logs which one won.
 - **Shortcuts:**
-  - They work while the window has focus, on both hosts.
-  - Plain editing keys (Ctrl+C, V, X, Z, A) go to an input while the user types.
+  - They work while the window has focus, on both hosts: one key listener in the page runs the matching action. A key the page already handled (`preventDefault`), a held key's repeats and a disabled action (`enabled: () => false`) run nothing.
+  - In a text field (an input, a text area, an editable element) the plain editing keys (Ctrl+C, V, X, Z, Y, A and Ctrl+Shift+Z) and keys without Ctrl or Alt stay with the field; other Ctrl or Alt shortcuts and function keys still run.
+  - A letter matches the letter typed, or on a layout without Latin letters the key at its place; a digit matches with or without the layout's Shift; modifiers are Ctrl, Shift and Alt.
+  - An app's own action on Ctrl+F comes before Spar's find bar (6.8).
   - The browser's own accelerators stay off.
+  - An action has `label`, `shortcut` (as this OS shows it, "Ctrl+Shift+Z"), `enabled`, `checked` and `run()`; `actions.platform` is the OS shortcuts resolve for.
 - **WebView's default context menu** is off. Text fields keep a minimal native Cut, Copy, Paste and Select all unless the app replaces it.
 - **C# actions,** declared in `SparApplication.Create` with a C# handler, share the same ids with the tray and page menus. A duplicate id fails at startup, and an analyzer reports constant ids at build time.
 - **Not in the first version:** a native menu bar, and system-wide shortcuts.

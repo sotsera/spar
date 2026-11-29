@@ -6,6 +6,7 @@
 // the active match and the count, previous, next and close. Enter and Shift+Enter move through the matches, Escape
 // closes it and gives the focus back. The count is drawn by CSS generated content, which the engine's search does not
 // match, so searching for "of" does not find the bar.
+import { hasActionFor } from "./actions.js";
 import { unknownErrorCase, type Connection, type Decoder } from "./connection.js";
 import { callOf, type Call, type CallOptions, type Outcome } from "./results.js";
 import { invoke, invokeOutcome } from "./sdk.js";
@@ -292,7 +293,8 @@ export function enableFindKey(): void {
 
 function onFindKey(event: KeyboardEvent): void {
   const isFind = event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "f";
-  if (!isFind || event.defaultPrevented) {
+  // An app's own action on Ctrl+F comes first: the actions' listener runs it.
+  if (!isFind || event.defaultPrevented || hasActionFor(event)) {
     return;
   }
 

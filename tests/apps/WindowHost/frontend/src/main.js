@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { capture, connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -434,3 +434,22 @@ on("capture-read", () => {
   captureStatus.textContent = `Capture: available ${capture.isAvailable}, protected ${capture.isProtected()}`;
 });
 on("open-private", () => opened("Private", windows.open("private")));
+
+// Actions (docs/app-model.md 6.4): app-wide shortcuts, a text field that keeps its editing keys, and a scope whose
+// Ctrl+K comes first while it lives.
+const actionStatus = document.getElementById("action-status");
+const ran = name => { actionStatus.textContent = `Action: ${name}`; };
+const hostActions = actions.define({
+  search: { label: "Search", shortcut: "Ctrl+K", run: () => ran("search") },
+  rename: { label: "Rename", shortcut: "F2", run: () => ran("rename") },
+  selectRows: { label: "Select all rows", shortcut: "Ctrl+A", run: () => ran("select all rows") },
+});
+let searchScope;
+on("scope-on", () => {
+  searchScope = actions.scoped({ search: { label: "Search in scope", shortcut: "Ctrl+K", run: () => ran("scoped search") } });
+  ran(`scope on (${hostActions.search.shortcut})`);
+});
+on("scope-off", () => {
+  searchScope?.dispose();
+  ran("scope off");
+});
