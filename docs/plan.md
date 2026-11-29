@@ -701,6 +701,116 @@ Not measured:
 
 **Built** (2026-11-29, on `m3`; decision "M3d: windows (implementation record; choices for review; 2026-11-29)", its 23 choices accepted by the user, decision "M3d's choices accepted"; the windows spike's results in `docs/evidence/windows/`; `docs/evidence/m3d-windows.md`): window kinds with routes, params, single instance and allow-lists; modals with `showModal` and `closeWith`; the close order through each window's guard; `IWindows`, `IAppWindow` and `ISparCall.Window`, and the page's own window actions; placement and zoom remembered in `windows.json`; the page-drawn title bar on both hosts; find in page with the SDK's bar; capture protection; the session end once per app, held once per UI thread on Windows; "Reload page" ending only the hung window's renderer, its dialog naming any window that shares it; `setColorScheme` reaching every window of the app. The Notebook has the title bar, a page in its own window, a settings modal, find and remembered zoom. `docs/app-model.md` 6.7–6.9 build through real Spar, the page blocks too. The window budget is met on both hosts and lanes (Windows about 113 ms of 150, Linux about 97 of 300). Windows Sandbox's user-session lane passed 38 of 38, title bar and capture protection included. Left: the unexplained lost clicks and one start-up stall in full parallel Linux window runs.
 
+#### M3e: menus and dialogs
+
+Plan section 3, "Native services" (`docs/design/hosts.md`), and `docs/app-model.md` 2 (the tray and close to tray in
+`Program.cs`), 3.5, 6.4, 6.5 and 6.6 as decided on 2026-11-14, with M3's decide-first item 8:
+- actions declared once, with their shortcuts, in the page and in C#;
+- native context menus;
+- native dialogs: `dialogs.message`, `IDialogs`, and the browser's `alert`, `confirm` and `prompt` as the OS's own;
+- opening things outside the app: `shell.openExternal`, a grant's `openWithDefaultApp` and `reveal`, `IShell`, and the
+  allow-list of file types;
+- the tray, `ITray`, and close to tray;
+- Windows Sandbox tests for app authors.
+
+Known:
+- **Built already:** the WebView's default context menu is off, and text fields keep Cut, Copy, Paste and Select all
+  (M1b; checked with real input in the Sandbox); a user's click on an `http(s)`, `mailto` or `tel` link opens the system
+  browser (`PageGuard`, M1b); the browser's own accelerators are off.
+- **Native confirmations exist:** the hung-page and close dialogs (a task dialog on a thread of its own on Windows,
+  `GtkAlertDialog` on Linux), which `dialogs.message` can build on.
+- **The Linux tray,** from M0 (`docs/evidence/linux-integration`): StatusNotifierItem plus dbusmenu written on GDBus,
+  checked on a real xfce4-panel (icon, tooltip, left click, menu, updates, a panel restart) and with a fake watcher;
+  with no watcher it reports unavailable. Close to tray restores to the first frame in 18–25 ms with the page's state.
+- **The Windows tray's trap** (pitfall "Every notification-area icon leaves a permanent per-user entry"): an icon is
+  remembered by its executable's path and `uID` (or its GUID), so a test that shows one leaves an entry; tests with a
+  real icon run in Windows Sandbox.
+- **Today the browser's `alert`, `confirm` and `prompt`** show each engine's own dialog, not the OS's.
+
+Not measured:
+- a native popup menu at a point of the page: `TrackPopupMenuEx` on the STA from CSS pixels (DPI and zoom), and GTK 4's
+  `GtkPopoverMenu` on a WebKit view (placement, keyboard, dismissal, with and without a window manager);
+- the Windows tray: `Shell_NotifyIcon` with a `uID` on a message-only window, an icon made from a PNG, left click and
+  the menu, and Explorer's restart (`TaskbarCreated`);
+- the browser's dialogs routed to the OS's: WebView2's `ScriptDialogOpening` with a deferral, and WebKit's
+  `script-dialog` answered later; a native input box for `prompt()`.
+
+**Decide first** (drafted 2026-11-29, for the user):
+1. **A spike first, for what is not measured.** Recommended: one spike, `spikes/menus-tray`, measuring:
+   - the popup menu on both hosts: its position at a page point, keyboard use, dismissal, the time to show it, and that
+     the UI thread keeps serving the page meanwhile;
+   - the Windows tray icon in Windows Sandbox: a PNG icon at the screen's DPI, left click, the menu, Explorer's restart,
+     and the registry entry it leaves (inside the sandbox only);
+   - the browser's dialogs as the OS's on both engines, answered without blocking the UI thread, and an input box for
+     `prompt()`.
+
+   Not taken: building the menus and the tray unmeasured.
+2. **One slice, built in steps, with one exit.** Recommended, in this order:
+   1. page actions and shortcuts;
+   2. native context menus;
+   3. native dialogs, the browser's included;
+   4. opening things outside the app;
+   5. C# actions, the tray and close to tray;
+   6. Sandbox tests for app authors.
+
+   Each step lands with its tests on both hosts. Not taken: splitting off the tray.
+3. **Where shortcuts are handled.** Recommended: in the page, by the SDK: one `keydown` listener runs the action whose
+   shortcut matches, while the window has the focus. The plain editing keys (Ctrl+C, V, X, Z, A) stay with a focused
+   input or text area. A C# action's shortcut works the same way: the SDK asks the host to run it. Not taken: host
+   accelerators (`WM_KEYDOWN`, a GTK shortcut controller), which would take keys from the page and differ by engine.
+4. **C# actions.** Recommended: `spar.Action<TService>(id, label, run, shortcut)` in `Program.cs`, the service from the
+   app's container. The build reads their ids as constants, like window kinds, and generates `@spar/app/actions`, whose
+   objects a page puts in `menus.show` and its shortcuts; the tray's `.Item(id)` names one. A duplicate id, between C#
+   actions or with a page action's, fails at start. Not taken: string ids in page menus.
+5. **What a menu holds.** Recommended: actions, inline items (`{ label, run }`), separators (`"-"`), and one level of
+   submenus; an item may be disabled or checked. `menus.show(event, items)` answers once the menu closes: `dismissed`
+   when nothing was chosen, success once the chosen item's `run` has run. Not taken: icons in menus; deeper submenus.
+6. **Dialogs.** Recommended:
+   - `dialogs.message({ title, text, kind, buttons, default, cancel })`, the buttons typed as a union; `kind` is
+     `info`, `warning` or `error`; `IDialogs.MessageAsync` in C# with `DialogError.Dismissed`.
+   - The browser's `alert` and `confirm` become the same message box, and `prompt` a small native input box: on Windows
+     a dialog from an in-memory template on a thread of its own; on Linux a GTK window with an entry. All three are
+     answered through the engine's deferral, never on a blocked UI thread.
+   - A test answers them as close confirmations are answered now.
+
+   Not taken: dropping `prompt`; the engines' own dialogs.
+7. **Opening files and folders.** Recommended:
+   - `spar.Shell(s => s.AllowOpening(".csv", ".pdf").AllowDangerous(".reg"))`, read at start.
+   - "Dangerous" is the OS's own judgement: `AssocIsDangerous` on Windows; on Linux GIO's
+     `g_content_type_can_be_executable`, `.desktop` files, and files with an executable bit.
+   - Opening runs off the UI thread: `ShellExecuteEx` on Windows, GIO's default handler on Linux.
+   - `reveal` uses `SHOpenFolderAndSelectItems` on Windows and the `org.freedesktop.FileManager1` interface on Linux,
+     falling back to opening the folder.
+   - `shell.openExternal` takes the link schemes the navigation lock takes, only during a user activation (the SDK
+     sends the page's `navigator.userActivation` with the call, a page-level limit as plan 3c's level 3).
+
+   Not taken: a deny-list instead of an allow-list.
+8. **The tray.** Recommended:
+   - **Icon:** `Icon(path)` is a constant the build reads (a PNG of the app's), embedded in the executable; Windows makes
+     an icon at the screen's DPI from it, and Linux sends it as `IconPixmap`.
+   - **Windows:** a `uID` on a message-only window, never `NIF_GUID`; the icon is shown again on `TaskbarCreated`.
+   - **Close to tray:** the close button hides the window; Quit closes through the guards with `CloseReason.App`; a
+     session end still closes; with no tray (`ITray.IsAvailable` false) the window minimizes instead.
+   - **Tests:** the test host has a fake tray (`SparTestTray`: the icon, the tooltip, the menu, a click). Windows'
+     real tray runs only in Windows Sandbox; Linux's runs against a fake watcher on the test's private bus.
+
+   Not taken: a GUID icon; tests that register an icon on the developer's desktop.
+9. **Sandbox tests for app authors.** Recommended, completing M3's item 8: the public trait `[Sandbox(SandboxLane.System)]`
+   or `[Sandbox(SandboxLane.UserSession)]` from `Spar.Testing`, the runner as `dotnet test` of the end-to-end project
+   with `SPAR_SANDBOX=run` (the user-session lane only with `SPAR_SANDBOX_DESKTOP=allow`), each guest test reported as
+   a test, and a guide page (`docs/guide/sandbox-tests.md`) instead of a template change. Not taken: a separate tool.
+10. **Tests and the exit's proof.** Recommended:
+    - window tests on both hosts for actions, shortcuts, menus (a test chooses an item, as it answers a close),
+      dialogs, the browser's dialogs, the shell's allow-list and dangerous types, close to tray and the fake tray;
+    - real input in the Sandbox's user-session lane: a context menu, a message box, the tray icon and its menu;
+    - the Notebook: actions with shortcuts (its existing ones), a context menu on its page list, deleting through
+      `dialogs.message`, and "Show in folder" for an exported page;
+    - the app model: 2, 3.5, 6.4, 6.5 and 6.6 through real Spar, with `PlannedBuilder`, `PlannedWindow` and
+      `tsconfig.real.json`'s four exclusions removed;
+    - a budget for showing a context menu, from the spike.
+
+    Not taken: proof through Spar's own tests only.
+
 ### M4: release qualification
 
 - **Production run:** the Sandbox test level (Windows), and a clean-machine Linux run.
