@@ -278,3 +278,19 @@ Full suites on this tree:
 
 Not checked: the title bar with real input in the Notebook (WindowHost's was, in step 5), a page window's place
 remembered across a restart (Spar's own window tests cover the rule), the theme on a desktop under a compositor.
+
+## The app model's windows through real Spar (6.7–6.9)
+
+The C# side needed nothing more. `QueryEditorWindows.cs` (6.7) and `Program.cs`'s kinds, title bar, zoom, find and
+capture protection built through real Spar since the steps that added each. `Planned/PlannedWindow.cs` keeps only
+`CloseToTray`, which is M3e's.
+
+New: the page blocks through real Spar. `tsconfig.real.json` checks `tests/AppModel/frontend/src` against the real SDK
+and the client that `dotnet build Real` generates, instead of the stand-ins. It runs with TypeScript 7 and 6, after the
+real build in `AppModel.Tests`.
+- **Left out:** the four files of APIs Spar does not have yet: actions and menus, native dialogs, opening things
+  outside the app (M3e), and printing (M3f). With them in, each failed only on its missing API.
+- **Every other block passes**, among them 6.7's `openWindows.ts`, 6.8's `search.ts` and 6.9's `AppTitleBar.tsx`.
+- **The check rejects mistakes:** a throwaway file with `windows.open("queryEditr")` and `find.start(42)` failed it,
+  each at its argument, against the generated union of kinds and the real `find`.
+- `AppModel.Tests`: 11 passed.
