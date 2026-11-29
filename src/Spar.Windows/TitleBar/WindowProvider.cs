@@ -82,13 +82,13 @@ internal static unsafe class DragRegionWindows
 
             count++;
             nuint existing;
-            if (PInvoke.GetWindowSubclass(child, &Subclass, SubclassId, &existing))
+            if (Native.GetWindowSubclass((nint)child.Value, &Subclass, SubclassId, &existing) != 0)
             {
                 continue;
             }
 
             var provider = GCHandle.Alloc(new WindowProvider((nint)child.Value, hidden: true));
-            if (!PInvoke.SetWindowSubclass(child, &Subclass, SubclassId, (nuint)GCHandle.ToIntPtr(provider)))
+            if (Native.SetWindowSubclass((nint)child.Value, &Subclass, SubclassId, (nuint)GCHandle.ToIntPtr(provider)) == 0)
             {
                 provider.Free();
             }
@@ -124,20 +124,20 @@ internal static unsafe class DragRegionWindows
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvStdcall)])]
-    private static LRESULT Subclass(HWND window, uint message, WPARAM wParam, LPARAM lParam, nuint id, nuint data)
+    private static nint Subclass(nint window, uint message, nuint wParam, nint lParam, nuint id, nuint data)
     {
         try
         {
             var provider = GCHandle.FromIntPtr((nint)data);
-            if (message == PInvoke.WM_GETOBJECT && (int)lParam.Value == Automation.RootObjectId && provider.Target is WindowProvider hidden)
+            if (message == PInvoke.WM_GETOBJECT && (int)lParam == Automation.RootObjectId && provider.Target is WindowProvider hidden)
             {
-                return new LRESULT(Automation.UiaReturnRawElementProvider((nint)window.Value, wParam.Value, lParam.Value, hidden));
+                return Automation.UiaReturnRawElementProvider(window, wParam, lParam, hidden);
             }
 
             if (message == PInvoke.WM_NCDESTROY)
             {
-                _ = PInvoke.RemoveWindowSubclass(window, &Subclass, id);
-                _ = Automation.UiaReturnRawElementProvider((nint)window.Value, 0, 0, null);
+                _ = Native.RemoveWindowSubclass(window, &Subclass, id);
+                _ = Automation.UiaReturnRawElementProvider(window, 0, 0, null);
                 provider.Free();
             }
         }
@@ -146,6 +146,6 @@ internal static unsafe class DragRegionWindows
             // Nothing may unwind into WebView2's window procedure; the window goes on as it would without Spar.
         }
 
-        return PInvoke.DefSubclassProc(window, message, wParam, lParam);
+        return Native.DefSubclassProc(window, message, wParam, lParam);
     }
 }

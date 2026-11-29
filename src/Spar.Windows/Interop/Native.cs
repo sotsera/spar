@@ -35,6 +35,29 @@ internal static partial class Native
     [LibraryImport("user32", EntryPoint = "SetWindowLongPtrW")]
     public static partial nint SetWindowLongPtr(nint window, int index, nint value);
 
+    // comctl32's window subclassing, imported by ordinal. A process without the Common Controls 6 manifest (a test
+    // process) loads comctl32 5.82, which exports these four only by ordinal: by name the first call threw
+    // EntryPointNotFoundException on the window's UI thread. Version 6 exports them by both, with the same ordinals.
+
+    /// <summary><c>SetWindowSubclass</c> (ordinal 410); true when the subclass was installed.</summary>
+    [LibraryImport("comctl32", EntryPoint = "#410")]
+    public static unsafe partial int SetWindowSubclass(
+        nint window, delegate* unmanaged[Stdcall]<nint, uint, nuint, nint, nuint, nuint, nint> subclass, nuint id, nuint data);
+
+    /// <summary><c>GetWindowSubclass</c> (ordinal 411); true when the window has that subclass.</summary>
+    [LibraryImport("comctl32", EntryPoint = "#411")]
+    public static unsafe partial int GetWindowSubclass(
+        nint window, delegate* unmanaged[Stdcall]<nint, uint, nuint, nint, nuint, nuint, nint> subclass, nuint id, nuint* data);
+
+    /// <summary><c>RemoveWindowSubclass</c> (ordinal 412).</summary>
+    [LibraryImport("comctl32", EntryPoint = "#412")]
+    public static unsafe partial int RemoveWindowSubclass(
+        nint window, delegate* unmanaged[Stdcall]<nint, uint, nuint, nint, nuint, nuint, nint> subclass, nuint id);
+
+    /// <summary><c>DefSubclassProc</c> (ordinal 413): the next window procedure in the chain.</summary>
+    [LibraryImport("comctl32", EntryPoint = "#413")]
+    public static partial nint DefSubclassProc(nint window, uint message, nuint wParam, nint lParam);
+
     /// <summary>An <c>IStream</c> over a copy of the bytes, with one reference the caller owns, or 0 when out of memory.</summary>
     [LibraryImport("shlwapi", EntryPoint = "SHCreateMemStream")]
     public static unsafe partial nint CreateMemoryStream(byte* initial, uint size);

@@ -100,3 +100,43 @@ Not settled: two Linux failures that showed only in full parallel runs.
 
 Not checked: matches inside iframes or a PDF, a page that changes during a search, IME input in the bar, a screen
 reader hearing the count, a real keyboard (Windows Sandbox).
+
+## Capture protection (step 7)
+
+Built: `ProtectFromCapture()`, `IAppWindow.SetCaptureProtectionAsync`, the host command `spar.setCaptureProtection`, the
+event `capture` and the SDK's `capture` (`docs/design/hosts.md`, "screen-capture protection"; `docs/app-model.md` 6.7).
+WindowHost's kind `private` sets `ProtectFromCapture()`, and `--capture-protected` sets it on the main window.
+
+Checked:
+- **Window tests** (`CaptureTests`): on Windows the `private` window starts with `WDA_EXCLUDEFROMCAPTURE`
+  (`GetWindowDisplayAffinity`) and the main window without it; the page's "Allow capture" lifts it, C#'s
+  `SetCaptureProtectionAsync(true)` sets it again and answers true, the page then reads `available true, protected
+  true`, and the main window's page protects its own. On Linux every answer is false and the page reads `available
+  false`. Windows passed alone and in the window lane; Linux 3 of 3 alone, and in the CI sequence.
+- **Core and SDK:** the command's request and answers, a closed window answering false without asking, the start event;
+  the SDK's state from the event, `protect`, and `fakeSpar`.
+- **Not run yet:** the Sandbox user-session test (`CaptureProtectionTests`) that a screenshot of the guest's screen shows
+  the wallpaper, not the page, where a protected window is (under 5 % white pixels on a grid inside its frame), and the
+  page once capture is allowed (over 30 %). It needs the user's permission for a run.
+
+Found while verifying (pitfalls, "Windows host"):
+- **The title bar's subclass imports by name failed in test processes:** `GetWindowSubclass` threw
+  `EntryPointNotFoundException` on a titled window's UI thread, which closed it, and `TitleBarTests` then waited for
+  good. A process without the Common Controls 6 manifest loads comctl32 5.82, which exports the four subclass functions
+  only by ordinal. They are imported by ordinal now (410 to 413); the window lane passed 2 of 2 after it. Built in step 5;
+  it showed once the order of a full run put a titled window first.
+- **A `find` search the page has replaced moved the newer one's active match:** a full Windows run ended at "2 of 5". A
+  replaced search now sends no move of its own.
+
+Not settled: a secondary window that its page closes can leave its `Closed` never completing, although its log says
+"window destroyed": `WindowControlTests`' note window, reported by xUnit's long-running check for over 9 minutes in the
+NativeAOT window lane, and the cause of the Linux close timeouts recorded under step 6 (`WindowControlTests`,
+`TitleBarTests`). After its 10 s wait fails, disposing the app waits for good on Windows, so a full run hangs. Step 6's
+commit ran clean twice in the same full run, so the order of tests decides when it shows. What never completes is after
+the window is destroyed: the `windows.json` flush, the bridge's stop, or the two log counters' disposal. Next to fix.
+
+Full suites on this tree before that was found: Windows SDK check and 448 SDK tests, `Spar.Tests` 1,016 passed (9
+skipped), generator 156, client step 72, `WireShapes.Tests` 105, app model 11, tool 149, `WireShapes.EndToEndTests` 29;
+the NativeAOT window lane 129 (0 failed) before the close hang showed there; the Notebook's journey test timed out at
+30 s twice in the browser, as in step 5. Linux CI sequence: the NativeAOT window lane 129 (0 failed), the Notebook's 15,
+the black box 85, 7 and 4; the window step failed once, `TitleBarTests`' close (above).

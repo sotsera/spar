@@ -152,10 +152,6 @@ ClientToScreen
 EnumChildWindows
 GetClassName
 GetWindowThreadProcessId
-SetWindowSubclass
-RemoveWindowSubclass
-DefSubclassProc
-GetWindowSubclass
 HWND_TOP
 GetWindowRgn
 PtInRegion
