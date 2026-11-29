@@ -168,6 +168,12 @@ public sealed class SparWindow
     /// <summary>The ids of the renderer processes that render the page now.</summary>
     internal Task<IReadOnlyList<int>> RendererProcessesAsync() => _window.RendererProcessesAsync();
 
+    /// <summary>"Reload page" in the hung-page dialog, without the dialog: the host ends this page's renderer and reloads it.</summary>
+    internal Task ReloadHungPageAsync() => _window.ReloadHungPageAsync();
+
+    /// <summary>The titles of the app's other windows whose pages share this page's renderer.</summary>
+    internal Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => _window.WindowsSharingRendererAsync();
+
     private static async Task<T> Within<T>(Task<T> task, TimeSpan timeout, string what)
     {
         try

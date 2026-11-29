@@ -111,7 +111,9 @@ internal partial interface ICoreWebView2FrameInfo2
 
 /// <summary>
 /// Completes with the ids of the renderer processes that render the frame <c>frameId</c> (a WebView's main frame, from
-/// <c>ICoreWebView2_20.get_FrameId</c>). Reads the collection on the UI thread, inside the callback, where it is valid.
+/// <c>ICoreWebView2_20.get_FrameId</c>), and keeps every frame those processes render in <see cref="Frames"/>, so a
+/// host can tell which other WebViews share them. Reads the collection on the UI thread, inside the callback, where it
+/// is valid.
 /// </summary>
 [GeneratedComClass]
 internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebView2GetProcessExtendedInfosCompletedHandler
@@ -119,6 +121,9 @@ internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebVi
     private readonly TaskCompletionSource<IReadOnlyList<int>> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task<IReadOnlyList<int>> Task => _completion.Task;
+
+    /// <summary>Every frame the found processes render, <c>frameId</c> among them; complete once <see cref="Task"/> is.</summary>
+    public HashSet<uint> Frames { get; } = [];
 
     public void Invoke(int errorCode, nint result)
     {
@@ -150,9 +155,11 @@ internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebVi
                 var process = Com.Take<ICoreWebView2ProcessExtendedInfo>(processes.GetValueAtIndex(index));
                 try
                 {
-                    if (RendersFrame(process))
+                    var frames = FramesOf(process);
+                    if (frames.Contains(frameId))
                     {
                         found.Add(ProcessId(process));
+                        Frames.UnionWith(frames);
                     }
                 }
                 finally
@@ -169,8 +176,9 @@ internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebVi
         return found;
     }
 
-    private bool RendersFrame(ICoreWebView2ProcessExtendedInfo process)
+    private static List<uint> FramesOf(ICoreWebView2ProcessExtendedInfo process)
     {
+        var ids = new List<uint>();
         var frames = Com.Take<ICoreWebView2FrameInfoCollection>(process.GetAssociatedFrameInfos());
         ICoreWebView2FrameInfoCollectionIterator? iterator = null;
         try
@@ -181,10 +189,7 @@ internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebVi
                 var frame = Com.Take<ICoreWebView2FrameInfo2>(iterator.GetCurrent());
                 try
                 {
-                    if (frame.GetFrameId() == frameId)
-                    {
-                        return true;
-                    }
+                    ids.Add(frame.GetFrameId());
                 }
                 finally
                 {
@@ -194,7 +199,7 @@ internal sealed partial class FrameProcessesCompleted(uint frameId) : ICoreWebVi
                 iterator.MoveNext();
             }
 
-            return false;
+            return ids;
         }
         finally
         {

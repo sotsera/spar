@@ -85,4 +85,36 @@ public sealed class AppWindowTests
 
         Assert.Equal(CloseOutcome.Closed, closed.Outcome);
     }
+
+    /// <summary>
+    /// "Reload page" for a hung window ends only that window's renderer (decision "The window design, from the windows
+    /// spike", item 1): every window has a renderer of its own, so the dialog names no other window, the main window's
+    /// page keeps answering, and the note's page loads again in a new renderer.
+    /// </summary>
+    [Fact]
+    public async Task Reload_page_ends_only_the_hung_windows_renderer_and_the_other_pages_keep_answering()
+    {
+        await using var host = await HostPage.OpenAsync();
+        await host.ClickAsync("Open a note");
+        var note = await host.App.WindowAsync("note", cancellationToken: Token);
+        var mainRenderers = await host.App.Window.RendererProcessesAsync();
+        var noteRenderers = await note.Window.RendererProcessesAsync();
+        Assert.NotEmpty(mainRenderers);
+        Assert.NotEmpty(noteRenderers);
+        Assert.Empty(mainRenderers.Intersect(noteRenderers));
+        Assert.Empty(await note.Window.WindowsSharingRendererAsync());
+        Assert.Empty(await host.App.Window.WindowsSharingRendererAsync());
+        var ended = noteRenderers.Select(System.Diagnostics.Process.GetProcessById).ToList();
+        var kept = mainRenderers.Select(System.Diagnostics.Process.GetProcessById).ToList();
+
+        await note.Window.ReloadHungPageAsync();
+        await Waits.UntilAsync(() => ended.All(process => process.HasExited), TimeSpan.FromSeconds(10), "the note's renderer to end");
+
+        await host.ClickAsync("Echo");
+        await Expect(host.Status).ToHaveTextAsync("Echo: hello");
+        Assert.All(kept, process => Assert.False(process.HasExited, $"the main window's renderer {process.Id} ended"));
+        await Expect(note.Page.GetByText("This window: /note")).ToHaveTextAsync("""This window: /note {"text":"hello","n":1}""");
+        await note.Page.GetByRole(SparRole.Button, new() { Name = "Echo", Exact = true }).ClickAsync();
+        await Expect(note.Page.GetByRole(SparRole.Status)).ToHaveTextAsync("Echo: hello");
+    }
 }

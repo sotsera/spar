@@ -156,3 +156,65 @@ skipped), generator 156, client step 72, `WireShapes.Tests` 105, app model 11, t
 the NativeAOT window lane 129 (0 failed) before the close hang showed there; the Notebook's journey test timed out at
 30 s twice in the browser, as in step 5. Linux CI sequence: the NativeAOT window lane 129 (0 failed), the Notebook's 15,
 the black box 85, 7 and 4; the window step failed once, `TitleBarTests`' close (above).
+
+## The session end and the renderer rule (step 8)
+
+Built (`docs/design/hosts.md`, "Built in M3d step 8"; decisions "M3d's decide-first questions", item 4, and "The window
+design, from the windows spike", item 1):
+- **The session end runs once per app.** The main window's session-end close asks every other window's guards (page,
+  then backend, each with its kind) at the same time as its own, from the same start, then its teardown takes them
+  first within the same 4 s. Before, the main window's teardown took the others without asking them.
+- **Windows holds it once per UI thread.** `WM_ENDSESSION` to any of the app's windows starts it through the main
+  window. The first message on the thread holds until every session end on it is done or 4 s have passed. A message that
+  comes while one is held, or once the app's session end runs, returns at once.
+- **The hung-page dialog names the windows that share the hung renderer.** "Reload page" already ended only the
+  window's own renderer (step 1). Before the dialog shows, the Windows host lists the app's other windows whose main
+  frame that renderer also renders (`GetProcessExtendedInfos`, at most 1 s). The Linux host lists none, since every
+  WebKit view has a web process of its own.
+
+Checked, on WebView2 (Runtime 158) and in Spar's Linux CI image (WebKitGTK 2.52, Xvfb):
+- **Three windows' guards in one session end** (`SessionEndHostTests`): main and two notes, each with a page guard that
+  waits 5 s. All three pages noted `sessionEnd`, all three backend requests came with their kinds, and the session end
+  was held once: 2,032 ms on Windows (the message sent to a note first), 2,034–2,046 ms on Linux. Asked one after
+  another, the later pages would have had none of the 2 s left.
+- **A second session end on the thread joins the held one** (Windows; a test process's windows share one UI thread):
+  a second app's `WM_ENDSESSION`, sent 500 ms into the first one's 2 s hold, returned after 0 ms, and the first held
+  2,013 ms for both, with both apps' services disposed. Before, it would have pumped inside the first one's hold, which
+  could not return before it.
+- **"Reload page" on a note** (`AppWindowTests`): the main window and the note had different renderers, neither listed
+  the other as sharing, the note's renderer ended, the main window's renderer kept running and its page answered, and
+  the note's page loaded again with its params and answered. Both hosts.
+- **The dialog's text** (`PageHeartbeatTests`): no names alone; one window named in the singular, three in a list;
+  none for "Close anyway". A real shared renderer was not produced: Chromium gave every window its own renderer up to
+  the spike's nine.
+
+Found while verifying:
+- **A note's page can be driven before its bridge connects** (pitfalls, "Linux host"). The several-window test failed
+  in 2 of 3 Linux class runs: the second note's page guard was chosen, but its `ui-ready` came 1 ms after the session
+  end asked it, so the host rightly found no guard. The test now waits for each note's params, which come through
+  the bridge. Afterwards: 4 of 4 class runs, and the test alone 5 of 5.
+- **Linux's black-box session-end tests read the final line with `[^;]+`,** which spans lines. The backend guard's line
+  ended in "; closing", which by chance stopped an earlier match; the line no longer has that suffix, and the pattern
+  now stays on one line.
+
+Full suites on this tree:
+- **Windows:** SDK check and tests; `Spar.Tests` 1,018 passed (9 skipped); generator 156; client step 72;
+  `WireShapes.Tests` 105; app model 11; tool 149; window tests 164 passed, 111 skipped, 0 failed;
+  `WireShapes.EndToEndTests` 29; `Notebook.EndToEndTests` 32 passed, 4 skipped, 1 failed (the journey's 30 s
+  Playwright wait, as in steps 5 and 7). The NativeAOT window lane published with no warning: 132 tests, 0 failed,
+  5 skipped, 23 not run. The size check: 923 files, no error.
+- **Linux CI sequence in a fresh container of the image:** the window step failed once (`AppWindowTests`: the app opened no note within 30 s, the same kind of lost click or stalled start as below); the NativeAOT window lane 132, 1 failed (`FindTests`, the step 6 wrap flake); the black box failed its three `LinuxSessionEndTests` on the pattern above. After the fix, a fresh container's black-box steps passed 85, 7 and 4, none failed.
+- **Linux, full window steps in the development container:** 10 runs on this tree (3 of them without the two new
+  several-window tests), and 4 on the previous commit, the same way.
+
+  | Tree | Runs | Passed | Failures |
+  |---|---|---|---|
+  | Previous commit | 4 | 2 | `FindTests` twice (the step 6 wrap flake); `CaptureTests` once, a page click that had no effect |
+  | This tree | 10 | 4 | `PageApiTests` four times, each a page click that had no effect; `FindTests` once; once eleven tests that timed out starting their window at 30 s |
+
+  The lost clicks happen on both trees, one of them in a run without the new tests. They are not explained;
+  Linux test windows take slots on a 5 × 5 grid of the shared display, whose numbers wrap past 25, so two windows can
+  share a place when many are open at once, a lead not yet checked. The run where eleven windows timed out starting
+  was one of the three without the new tests. It points at a window that held the first-load turn
+  (`TestWindowProcess.FirstLoads`), which no step 8 change touches. It did not come back in the 4 runs after it, and
+  is not explained either.

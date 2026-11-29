@@ -45,6 +45,12 @@ internal sealed unsafe class UiThread : SynchronizationContext
     private HBRUSH _brush;
     private IUiThreadWatch? _probe;
 
+    /// <summary>
+    /// The session end this thread holds (<c>WM_ENDSESSION</c>), while it pumps inside the message's handler; null
+    /// otherwise. A later session end on the thread joins it instead of holding inside it (UI thread only).
+    /// </summary>
+    public AppWindow.SessionEndHold? SessionEnd { get; set; }
+
     private UiThread(uint background, Action<Exception> report)
     {
         _background = background;

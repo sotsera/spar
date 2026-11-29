@@ -104,7 +104,7 @@ internal sealed partial class AppWindow
         _owner.TeardownStarted();
 
         // The main window's others, or a window's own modals, close with it, before it.
-        var othersClosed = Family?.TearDownFirst(this) ?? Task.CompletedTask;
+        var othersClosed = Family?.TearDownFirst(this, deadline) ?? Task.CompletedTask;
         if (!_failed)
         {
             _exitCode = exitCode;
@@ -287,13 +287,28 @@ internal sealed partial class AppWindow
     }
 
     /// <summary>
-    /// The session-end close: the page's guard with <c>sessionEnd</c> (at most 2 s), the backend's in what is left of
-    /// 3 s, neither able to keep the window or ask, then the teardown, cut short at 4 s from <paramref name="start"/>.
+    /// The session-end close: every window that closes before this one (the main window's others, a window's own
+    /// modals) hears it at the same time, each through its own guards, so every page has the one deadline (decision
+    /// "M3d's decide-first questions", item 4); then the teardown, which takes them first, cut short at 4 s from
+    /// <paramref name="start"/>.
     /// </summary>
     private async Task<CloseReport> SessionEndAsync(long start, bool automated)
     {
-        string? question = null;
         _log.Step("session ending");
+        var others = Family?.AskAtSessionEndAsync(this, start) ?? Task.CompletedTask;
+        var question = await AskGuardsAtSessionEndAsync(start, automated);
+        await others;
+        await TeardownAsync(0, start + (Stopwatch.Frequency * SessionEndMilliseconds / 1_000));
+        return new CloseReport(closed: true, question, false);
+    }
+
+    /// <summary>
+    /// The window's guards at session end: the page's with <c>sessionEnd</c> (at most 2 s), the backend's in what is left
+    /// of 3 s, neither able to keep the window or ask. Returns the question either would have asked.
+    /// </summary>
+    private async Task<string?> AskGuardsAtSessionEndAsync(long start, bool automated)
+    {
+        string? question = null;
         _view?.EndRecovery();
         try
         {
@@ -308,15 +323,14 @@ internal sealed partial class AppWindow
                 ? CloseVerdict.Close
                 : await _guard.DecideAsync(request, _stopping.Token, Remaining(start, SessionEndGuardsMilliseconds));
             question = verdict.Question ?? question;
-            _log.Step($"session end: the backend's guard answered {verdict.Kind}; closing");
+            _log.Step($"session end: the backend's guard answered {verdict.Kind}");
         }
         catch (Exception exception)
         {
             _log.Error("The session-end close failed", exception);
         }
 
-        await TeardownAsync(0, start + (Stopwatch.Frequency * SessionEndMilliseconds / 1_000));
-        return new CloseReport(closed: true, question, false);
+        return question;
     }
 
     /// <summary>The question a page's answer asks: its own, or the failed guard's; null for close and keep.</summary>

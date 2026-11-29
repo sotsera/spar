@@ -291,6 +291,9 @@ internal sealed partial class AppWindow
         _log.Info($"Relaunch with {argumentCount} arguments: the window was presented{(activationToken is null ? "" : " with its activation token")}.");
     }
 
+    /// <summary>"Reload page" in the hung-page dialog, for a window test (loop thread): the view's own web process ends and the page loads again.</summary>
+    public void ReloadHungPage() => _view?.ReloadHungPage();
+
     /// <summary>A single-instance kind opened again: its window is presented (loop thread).</summary>
     public void Focus()
     {

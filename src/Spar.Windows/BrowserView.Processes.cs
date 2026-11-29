@@ -54,6 +54,27 @@ internal sealed partial class BrowserView
         environment.GetProcessExtendedInfos(completed);
         return completed.Task;
     }
+    /// <summary>The view's main frame; null before the view exists (UI thread).</summary>
+    public uint? MainFrameId => _webView?.GetFrameId();
+
+    /// <summary>
+    /// Every frame the renderers of this view's page render (UI thread): its own main frame, and another view's main
+    /// frame when the two share a process, which "Reload page" would then end for both.
+    /// </summary>
+    public async Task<IReadOnlySet<uint>> FramesSharingRendererAsync()
+    {
+        if (_environment is null || _webView is null)
+        {
+            return new HashSet<uint>();
+        }
+
+        var environment = (ICoreWebView2Environment13)(object)_environment;
+        var completed = new FrameProcessesCompleted(_webView.GetFrameId());
+        environment.GetProcessExtendedInfos(completed);
+        await completed.Task;
+        return completed.Frames;
+    }
+
     /// <summary>Ends this view's renderers only; with none found, a user's "Reload page" reloads the page as it is.</summary>
     private async Task TerminateOwnRenderersAsync()
     {

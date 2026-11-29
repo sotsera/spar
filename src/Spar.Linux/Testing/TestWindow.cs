@@ -258,6 +258,15 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         }
     }
 
+    public Task ReloadHungPageAsync() => OnLoopAsync(() =>
+    {
+        _window?.ReloadHungPage();
+        return Task.FromResult(true);
+    });
+
+    /// <summary>None: every WebKit view has a web process of its own.</summary>
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
     public Task PostCloseMessageAsync() => OnLoopAsync(() =>
     {
         _window?.CloseAsUser();

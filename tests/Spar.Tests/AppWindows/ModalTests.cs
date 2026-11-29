@@ -122,6 +122,39 @@ public sealed class ModalTests
         Assert.Equal(["confirm-2", "confirm-1", "panel-1", "panel-1"], asked);
     }
 
+    [Fact]
+    public async Task At_session_end_every_other_window_hears_it_at_once_and_their_teardown_gets_the_deadline()
+    {
+        var asked = new List<string>();
+        var family = new WindowFamily<FakeWindow>();
+        var main = new FakeWindow("main", null, asked);
+        var panel = new FakeWindow("panel-1", Opened("panel", "main", modal: false), asked);
+        var closing = new FakeWindow("panel-2", Opened("panel", "main", modal: false), asked);
+        var modal = new FakeWindow("confirm-1", Opened("confirm", "panel-1", modal: true), asked);
+        foreach (var window in new[] { main, panel, closing, modal })
+        {
+            family.Add(window);
+        }
+
+        await closing.CloseNowAsync(0);
+        var gate = new TaskCompletionSource();
+        panel.SessionEndAnswer = gate.Task;
+        modal.SessionEndAnswer = gate.Task;
+
+        // Both are asked before either answers: the guards run side by side, within the one deadline.
+        var asking = family.AskAtSessionEndAsync(main, start: 42);
+        var bothAskedFirst = panel.SessionEndStart == 42 && modal.SessionEndStart == 42 && !asking.IsCompleted;
+        gate.SetResult();
+        await asking;
+        await family.TearDownFirst(main, deadline: 99);
+
+        Assert.True(bothAskedFirst);
+        Assert.Null(closing.SessionEndStart);
+        Assert.Null(main.SessionEndStart);
+        Assert.Equal(main, family.Main);
+        Assert.Equal((99L, 99L), (panel.Deadline, modal.Deadline));
+    }
+
     private static OpenWindow Opened(string kind, string opener, bool modal)
     {
         var builder = new SparBuilder([]);
@@ -187,9 +220,25 @@ public sealed class ModalTests
             return Task.FromResult(new CloseReport(closed: !Keeps, Keeps ? "keep" : null, unanswered: false));
         }
 
-        public Task CloseNowAsync()
+        /// <summary>When the session end asked it, the start it was given; null until then.</summary>
+        public long? SessionEndStart { get; private set; }
+
+        /// <summary>What its session-end guards wait for before answering.</summary>
+        public Task SessionEndAnswer { get; set; } = Task.CompletedTask;
+
+        /// <summary>The deadline its teardown was given.</summary>
+        public long? Deadline { get; private set; }
+
+        public Task AskAtSessionEndAsync(long start)
+        {
+            SessionEndStart = start;
+            return SessionEndAnswer;
+        }
+
+        public Task CloseNowAsync(long deadline)
         {
             IsClosing = true;
+            Deadline = deadline;
             return Task.CompletedTask;
         }
     }

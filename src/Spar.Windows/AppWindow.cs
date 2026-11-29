@@ -405,7 +405,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         _owner.TeardownStarted();
 
         // The main window's others, or a window's own modals, close with it, before it.
-        var othersClosed = Family?.TearDownFirst(this) ?? Task.CompletedTask;
+        var othersClosed = Family?.TearDownFirst(this, deadline ?? 0) ?? Task.CompletedTask;
         if (!_failed)
         {
             _exitCode = exitCode;
@@ -530,7 +530,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             HostWindow());
         if (_view is { } view && _state != State.Closing)
         {
-            _watch = WindowsPageHost.Watch(ui, _log, _window, _title, bridge, view, _hangHook, _automated, HeartbeatInterval());
+            _watch = WindowsPageHost.Watch(ui, _log, _window, _title, bridge, view, WindowsSharingRendererAsync, _hangHook, _automated, HeartbeatInterval());
             _watch.Start();
             if (SparDevelopment.IsSupported)
             {

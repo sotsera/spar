@@ -200,6 +200,12 @@ internal interface ISparTestWindow
     /// <summary>The ids of the renderer (web) processes that render the page now.</summary>
     Task<IReadOnlyList<int>> RendererProcessesAsync();
 
+    /// <summary>"Reload page" in the hung-page dialog, without the dialog: the host ends the page's renderer and loads the page again.</summary>
+    Task ReloadHungPageAsync();
+
+    /// <summary>The titles of the app's other windows whose pages share this page's renderer, which the hung-page dialog names.</summary>
+    Task<IReadOnlyList<string>> WindowsSharingRendererAsync();
+
     /// <summary>
     /// A close of the window by the user (<c>WM_CLOSE</c> on Windows, GTK's close request on Linux): the close request,
     /// the guards, then the teardown.

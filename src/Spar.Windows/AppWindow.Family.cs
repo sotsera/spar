@@ -29,7 +29,34 @@ internal sealed partial class AppWindow : IFamilyWindow
     /// <summary>Whether the window takes input: false while a modal of its own is open (<c>IsWindowEnabled</c>).</summary>
     public bool TakesInput => !_window.IsNull && PInvoke.IsWindowEnabled(_window);
 
-    Task IFamilyWindow.CloseNowAsync() => TeardownAsync(0);
+    Task IFamilyWindow.CloseNowAsync(long deadline) => TeardownAsync(0, deadline == 0 ? null : deadline);
+
+    Task IFamilyWindow.AskAtSessionEndAsync(long start) => AskGuardsAtSessionEndAsync(start, _automated);
+
+    /// <summary>
+    /// The titles of the app's other windows whose main frame the renderer of this window's page also renders (UI
+    /// thread): "Reload page" ends that renderer, so the hung-page dialog names them (decision "The window design, from
+    /// the windows spike", item 1). Empty below Chromium's process limit, where every window has a renderer of its own.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> WindowsSharingRendererAsync()
+    {
+        if (_view is not { } view || Family is not { Count: > 1 } family)
+        {
+            return [];
+        }
+
+        var frames = await view.FramesSharingRendererAsync();
+        var sharing = new List<string>();
+        foreach (var other in family.All)
+        {
+            if (other != this && !other.IsClosing && other._view?.MainFrameId is { } frame && frames.Contains(frame))
+            {
+                sharing.Add(WindowPlacement.Title(other._window));
+            }
+        }
+
+        return sharing;
+    }
 
     /// <summary>For a modal: the open window that showed it, which owns it; null for any other window.</summary>
     private AppWindow? FindModalOwner()

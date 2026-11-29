@@ -17,8 +17,15 @@ internal interface IFamilyWindow
     /// <summary>Its own two-stage close: its page's guard, then the backend's with its kind in the request.</summary>
     Task<CloseReport> RequestCloseAsync(CloseReason reason, bool automated, ICloseQuestions? questions);
 
-    /// <summary>Its teardown, without asking its guards.</summary>
-    Task CloseNowAsync();
+    /// <summary>
+    /// The session end asks its guards: its page's with <c>sessionEnd</c>, then the backend's, within the session end's
+    /// budgets from <paramref name="start"/> (a stopwatch timestamp); nothing they answer keeps the window. Its teardown
+    /// comes later, with the window it closes before.
+    /// </summary>
+    Task AskAtSessionEndAsync(long start);
+
+    /// <summary>Its teardown, without asking its guards; a <paramref name="deadline"/> (a stopwatch timestamp, 0 for none) cuts its waits short.</summary>
+    Task CloseNowAsync(long deadline);
 }
 
 /// <summary>
@@ -36,6 +43,12 @@ internal sealed class WindowFamily<TWindow>
     public IReadOnlyList<TWindow> Others => [.. _windows.Where(window => window.Opened is not null)];
 
     public int Count => _windows.Count;
+
+    /// <summary>Every open window, the main one first.</summary>
+    public IReadOnlyList<TWindow> All => [.. _windows];
+
+    /// <summary>The main window, while it is open.</summary>
+    public TWindow? Main => _windows.FirstOrDefault(window => window.Opened is null);
 
     public void Add(TWindow window) => _windows.Add(window);
 
@@ -76,6 +89,18 @@ internal sealed class WindowFamily<TWindow>
         return null;
     }
 
-    /// <summary>The teardown of every window that closes before <paramref name="window"/>, without their guards.</summary>
-    public Task TearDownFirst(TWindow window) => Task.WhenAll(ClosesFirst(window).Select(other => other.CloseNowAsync()));
+    /// <summary>
+    /// At session end, every window that closes before <paramref name="window"/> hears it at the same time as
+    /// <paramref name="window"/> does, each through its own guards, so every page has the one deadline from
+    /// <paramref name="start"/> (decision "M3d's decide-first questions", item 4: the session end is handled once).
+    /// </summary>
+    public Task AskAtSessionEndAsync(TWindow window, long start) =>
+        Task.WhenAll(ClosesFirst(window).Where(other => !other.IsClosing).Select(other => other.AskAtSessionEndAsync(start)));
+
+    /// <summary>
+    /// The teardown of every window that closes before <paramref name="window"/>, without their guards, cut short at
+    /// <paramref name="deadline"/> (a stopwatch timestamp, 0 for none) as the session end cuts its own.
+    /// </summary>
+    public Task TearDownFirst(TWindow window, long deadline) =>
+        Task.WhenAll(ClosesFirst(window).Select(other => other.CloseNowAsync(deadline)));
 }

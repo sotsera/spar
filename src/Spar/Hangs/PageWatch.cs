@@ -17,6 +17,9 @@ internal sealed partial class PageWatch
 {
     private const string MainWindow = "main";
 
+    /// <summary>How long the hung-page dialog waits for the host to say which windows share the page's process.</summary>
+    private const int SharingWaitMilliseconds = 1_000;
+
     private readonly IPageWatchHost _host;
     private readonly HostLog _log;
     private readonly string _title;
@@ -245,10 +248,63 @@ internal sealed partial class PageWatch
             return;
         }
 
-        Show(forClose: false, HangDuration());
+        _ = ShowHungAsync();
     }
 
-    private void Show(bool forClose, TimeSpan silentFor)
+    /// <summary>
+    /// "Wait / Reload page", once the host has said which of the app's other windows share the page's process (at most
+    /// 1 s): "Reload page" ends that process, so the dialog names them (decision "The window design, from the windows
+    /// spike", item 1). Shown only if the page is still unresponsive and nothing else asked meanwhile.
+    /// </summary>
+    private async Task ShowHungAsync()
+    {
+        IReadOnlyList<string> sharing = [];
+        try
+        {
+            // Asked on the UI thread, where the host reads its engine's processes.
+            sharing = await _host.WindowsSharingRendererAsync().WaitAsync(TimeSpan.FromMilliseconds(SharingWaitMilliseconds));
+        }
+        catch (Exception exception)
+        {
+            _log.Info($"Which windows share the hung page's process is not known: {exception.Message}");
+        }
+
+        _host.Post(
+            () =>
+            {
+                if (!_stopped && _close is null && _heartbeat.IsUnresponsive)
+                {
+                    Show(forClose: false, HangDuration(), sharing);
+                }
+            },
+            "hung-page dialog");
+    }
+
+    /// <summary>
+    /// The hung-page dialog's text: what waiting and the second button do, and for "Reload page" the other windows whose
+    /// pages run in the same process, which it reloads too.
+    /// </summary>
+    internal static string HungPageContent(int seconds, bool forClose, IReadOnlyList<string> sharing)
+    {
+        if (forClose)
+        {
+            return $"The page has not answered for {seconds} seconds. You can wait for it, or close the window anyway: what the page has not saved is lost.";
+        }
+
+        var content = $"The page has not answered for {seconds} seconds. You can wait for it, or reload it: what the page has not saved is lost, and the app's other data is kept.";
+        if (sharing.Count == 0)
+        {
+            return content;
+        }
+
+        var quoted = sharing.Select(name => $"\"{name}\"").ToList();
+        var names = quoted.Count == 1 ? quoted[0] : $"{string.Join(", ", quoted[..^1])} and {quoted[^1]}";
+        var windows = quoted.Count == 1 ? "window" : "windows";
+        var pages = quoted.Count == 1 ? "page runs" : "pages run";
+        return $"{content} Reloading it also reloads the {windows} {names}, whose {pages} in the same process.";
+    }
+
+    private void Show(bool forClose, TimeSpan silentFor, IReadOnlyList<string>? sharing = null)
     {
         if (_dialog is not null)
         {
@@ -262,9 +318,7 @@ internal sealed partial class PageWatch
 
         var seconds = Math.Max(1, (int)Math.Round(silentFor.TotalSeconds));
         var instruction = $"{_title} is not responding";
-        var content = forClose
-            ? $"The page has not answered for {seconds} seconds. You can wait for it, or close the window anyway: what the page has not saved is lost."
-            : $"The page has not answered for {seconds} seconds. You can wait for it, or reload it: what the page has not saved is lost, and the app's other data is kept.";
+        var content = HungPageContent(seconds, forClose, sharing ?? []);
         var dialog = _host.ShowPrompt(new HostPromptRequest(forClose ? HostPromptKind.HungPageClose : HostPromptKind.HungPage, instruction, content, "Wait", forClose ? "Close anyway" : "Reload page"));
         _dialog = dialog;
         _dialogForClose = forClose;

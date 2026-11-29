@@ -9,7 +9,7 @@ namespace Spar.Linux;
 /// network session with a web context of its own (its <c>spar</c> scheme serves that window); a modal in its opener's
 /// window group, transient for it. The app's <see cref="WindowFamily{TWindow}"/> holds them with the main window:
 /// closing the main window asks the others first, and its teardown takes those still open. The shutdown runs once every
-/// window is gone. The session end with several windows comes with M3d's later steps.
+/// window is gone. The session end runs once for every window, through the main one.
 /// </summary>
 internal sealed partial class LinuxApp
 {

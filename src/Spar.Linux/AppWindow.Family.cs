@@ -34,7 +34,9 @@ internal sealed partial class AppWindow : IFamilyWindow
     /// </summary>
     public bool TakesInput => _window != 0 && !_modals.Any(BlocksInput);
 
-    Task IFamilyWindow.CloseNowAsync() => TeardownAsync(0);
+    Task IFamilyWindow.CloseNowAsync(long deadline) => TeardownAsync(0, deadline);
+
+    Task IFamilyWindow.AskAtSessionEndAsync(long start) => AskGuardsAtSessionEndAsync(start, _automated);
 
     /// <summary>
     /// <see cref="Start"/> failed for a window of the app's kinds: its owner takes input again, and the window it may

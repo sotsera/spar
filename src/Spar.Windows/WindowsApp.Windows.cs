@@ -9,7 +9,7 @@ namespace Spar.Windows;
 /// when a page asks, each an <see cref="AppWindow"/> of its own with its route, params and allow-list, in the app's
 /// browser profile; a modal owned by its opener. The app's <see cref="WindowFamily{TWindow}"/> holds them with the main
 /// window: closing the main window asks the others first, and its teardown takes those still open. The message loop
-/// ends once every window is gone. The session end with several windows comes with M3d's later steps.
+/// ends once every window is gone. The session end runs once for every window, through the main one.
 /// </summary>
 internal sealed partial class WindowsApp
 {

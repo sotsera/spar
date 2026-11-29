@@ -178,6 +178,14 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     public Task<IReadOnlyList<int>> RendererProcessesAsync() =>
         OnUiAsync(() => _window.View?.RendererProcessesAsync() ?? Task.FromResult<IReadOnlyList<int>>([]));
 
+    public Task ReloadHungPageAsync() => OnUiAsync(() =>
+    {
+        _window.View?.ReloadHungPage();
+        return Task.CompletedTask;
+    });
+
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => OnUiAsync(_window.WindowsSharingRendererAsync);
+
     public Task PostCloseMessageAsync() => OnUiAsync(() =>
     {
         PInvoke.PostMessage(_window.Handle, PInvoke.WM_CLOSE, default, default);
