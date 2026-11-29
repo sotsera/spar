@@ -31,6 +31,10 @@ internal static class ProductionBoundary
         // answers seam (ICloseQuestions) are production code.
         "SparTestClose", "SparCloseOptions", "SparCloseResult",
 
+        // Context menus in a window test (M3e step 2): the test's presenter, which answers instead of a native menu, and
+        // the menu a test takes. The native menus and the showMenu command are production code.
+        "TestMenus", "SparTestMenu", "SparMenuItem",
+
         // The black-box fixture (M1b step 8b): the launcher, its handle, its UI Automation client and the tested-app
         // marker the generated Projects class names, which only Spar.Testing carries.
         "SparBlackBox", "SparBlackBoxApp", "SparBlackBoxOptions", "SparNativeDialog", "SparProject", "BlackBoxQuery",

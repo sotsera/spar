@@ -368,10 +368,10 @@ internal sealed class XInput
             switch (pointer.Kind)
             {
                 case SparTestPointerKind.Press:
-                    XTestFakeButtonEvent(_display, 1, 1, 0);
+                    XTestFakeButtonEvent(_display, pointer.Right ? 3u : 1u, 1, 0);
                     break;
                 case SparTestPointerKind.Release:
-                    XTestFakeButtonEvent(_display, 1, 0, 0);
+                    XTestFakeButtonEvent(_display, pointer.Right ? 3u : 1u, 0, 0);
                     break;
                 case SparTestPointerKind.Wheel:
                     Wheel(pointer.DeltaY, down: 5, up: 4);

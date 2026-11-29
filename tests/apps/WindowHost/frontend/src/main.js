@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, files, find, hostChannel, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, files, find, hostChannel, menus, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -452,4 +452,31 @@ on("scope-on", () => {
 on("scope-off", () => {
   searchScope?.dispose();
   ran("scope off");
+});
+
+// Context menus (docs/app-model.md 6.4): the area's right click shows a native menu with two actions, a separator, an
+// inline item that is checked, one that is disabled, and a submenu; the button shows the same menu at a fixed point.
+const menuStatus = document.getElementById("menu-status");
+let wrapLines = true;
+const menuItems = () => [
+  hostActions.search,
+  hostActions.rename,
+  "-",
+  { label: "Wrap lines", checked: wrapLines, run: () => { wrapLines = !wrapLines; menuStatus.textContent = `Menu: wrap ${wrapLines ? "on" : "off"}`; } },
+  { label: "Disabled item", enabled: false, run: () => { menuStatus.textContent = "Menu: disabled item ran"; } },
+  { label: "More", items: [{ label: "Inside", run: () => { menuStatus.textContent = "Menu: inside"; } }] },
+];
+const showMenu = at => menus.show(at, menuItems()).match({
+  success: () => { if (menuStatus.textContent === "Menu: open") menuStatus.textContent = `Menu: chosen ${actionStatus.textContent.replace("Action: ", "")}`; },
+  errors: { dismissed: () => { menuStatus.textContent = "Menu: dismissed"; } },
+  failure: error => { menuStatus.textContent = `Menu: ${error.kind} ${error.code}`; },
+});
+document.getElementById("menu-area").addEventListener("contextmenu", event => {
+  event.preventDefault();
+  menuStatus.textContent = "Menu: open";
+  void showMenu(event);
+});
+on("menu-button", () => {
+  menuStatus.textContent = "Menu: open";
+  void showMenu({ x: 40, y: 60 });
 });

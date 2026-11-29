@@ -320,7 +320,11 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
                 PlacementChanged();
                 return null;
             case PInvoke.WM_SETFOCUS:
-                _view?.WindowState.OnSetFocus();
+                if (!_menuTakesFocus)
+                {
+                    _view?.WindowState.OnSetFocus();
+                }
+
                 return default(LRESULT);
             case PInvoke.WM_GETMINMAXINFO:
                 WindowPlacement.ApplyMinimum(window, Options.Minimum, lParam, CustomFrame);
@@ -576,6 +580,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             TitleBar = TitleBarShared,
             Capture = _capture,
             Find = this,
+            Menus = _source?.Menus ?? this,
             FindBar = Options.FindBar,
             Zoom = _view?.ZoomFactor ?? 1,
         };

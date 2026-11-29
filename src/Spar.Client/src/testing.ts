@@ -14,6 +14,10 @@ import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
 import { find } from "./find.js";
 import { capture } from "./capture.js";
+import { menus } from "./menus.js";
+import { fakeMenus, showMenuCodec, shownMenus, type FakeMenu } from "./testingMenus.js";
+
+export type { FakeMenu, FakeMenuItem } from "./testingMenus.js";
 
 /** @internal One command as the generated testing module describes it: its names and its wire functions. */
 export interface CommandCodec {
@@ -171,6 +175,14 @@ export interface FakeSpar {
    * events, and its claim of the drop is answered with these files.
    */
   drop(area: Element, dropped: readonly PickedFile[]): void;
+  /**
+   * Chooses the item with this label in the next menu the page shows (`menus.show`), in a submenu too, as a click on it
+   * would; the page then runs it. Menus close with nothing chosen, `dismissed`, unless a test arms a choice; an armed
+   * label the menu has no enabled item for dismisses it, with a console error.
+   */
+  chooseMenuItem(label: string): void;
+  /** The menus the page showed, in order, with their points and their items as the user sees them. */
+  menus(): readonly FakeMenu[];
 }
 
 /** A backend update a page test sends: the updated types' full names, none by default. */
@@ -228,6 +240,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(find.previous, findPreviousCodec);
   commands.set(find.stop, findStopCodec);
   commands.set(capture.protect, captureCodec);
+  commands.set(menus.show, showMenuCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -244,6 +257,8 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(findPreviousCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
   host.script(findStopCodec, () => ({ kind: "value", value: undefined }));
   host.script(captureCodec, () => ({ kind: "value", value: false }));
+  const menuChoices = fakeMenus();
+  host.script(showMenuCodec, request => menuChoices.answer(request));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -265,6 +280,8 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     file: (name, contents, access) => fakeFile(store, name, contents ?? "", access ?? "read"),
     contents: file => contentsOf(store, file),
     drop: (area, dropped) => dropOn(store, area, dropped),
+    chooseMenuItem: label => menuChoices.choose(label),
+    menus: () => shownMenus(host.calls(showMenuCodec)),
   };
 }
 

@@ -230,8 +230,11 @@ export interface Action {
   checked?: boolean;
 }
 
-/** A menu item: an action, a separator, or an inline item. */
-export type MenuItem = Action | "-" | { readonly label: string; readonly run: () => void };
+/** An item of a submenu: an action, a separator, or an inline item. */
+export type MenuEntry = Action | "-" | { readonly label: string; readonly run: () => unknown; readonly enabled?: boolean; readonly checked?: boolean };
+
+/** A menu item: an entry, or a submenu one level deep. */
+export type MenuItem = MenuEntry | { readonly label: string; readonly items: readonly MenuEntry[]; readonly enabled?: boolean };
 
 const defined = new Map<string, Action>();
 
@@ -268,8 +271,8 @@ export const actions: {
 };
 
 export const menus: {
-  /** Shows a native context menu at the pointer of `event`. */
-  show(event: MouseEvent, items: readonly MenuItem[], options?: CallOptions): Call<void, { readonly dismissed: undefined }>;
+  /** Shows a native context menu at the pointer of a mouse event, or at a point in CSS pixels. */
+  show(at: MouseEvent | { readonly x: number; readonly y: number }, items: readonly MenuItem[], options?: CallOptions): Call<void, { readonly dismissed: undefined }>;
 } = {
   show: (_event, items, options) => invoke<void, { readonly dismissed: undefined }>("spar.menus.show", items.length, options),
 };

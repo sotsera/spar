@@ -222,6 +222,7 @@ See also "Bridge and loopback" for the bridge's message, id and connection limit
 - **React writes a value-less `data-*` attribute as `"true"`:** `<div data-spar-caption />` renders `data-spar-caption="true"`, not an empty value, so the SDK, which filled only an empty one, drew no caption buttons in the Notebook. WindowHost's static HTML had hidden it. The SDK and its stylesheet now take `"true"` as well. (M3d, the Notebook's windows)
 - **Tailwind 4 puts `@layer base` rules below every unlayered rule:** a `--spar-find-top` set on `:root` inside `@layer base` lost to the default in Spar's unlayered `/spar.css` (whose rules use `:where`, specificity 0), and the find bar opened over the page's title bar. Set Spar's variables outside the layers. (M3d, the Notebook's windows)
 - **A callback typed `() => void | Promise<void>` refuses one that returns a value:** `run: () => list.push(x)` compiles against `() => void` (a value returned there is ignored) but not against the union, and the object literal around it then falls back to the type's constraint, with confusing errors further on. Type such a callback `() => unknown` and check for a promise at run time. (M3e step 1)
+- **The SDK compiled against `Disposable` only because `@types/node` was there:** `vite/client` pulls in `@types/node`, which references `lib.esnext.disposable`, so `actions.scoped`'s `Disposable` type built in the SDK, and its `.d.ts` then failed in an app whose `lib` is `ES2022` or `ES2024` (TS2304), unless `skipLibCheck` hid it. The SDK's source says `/// <reference lib="esnext.disposable" preserve="true" />`: without `preserve`, TypeScript 5.5 and later drop the reference from the emitted declarations. (M3e step 2)
 
 ### npm and Vite: from earlier versions, not rechecked
 
@@ -725,6 +726,7 @@ See also "Bridge and loopback" for the heartbeat, and "Page security (CSP, heade
 - **WebKitFindController moves the page's selection to its match and leaves the DOM's focus where it was:** the bar's field stayed `document.activeElement`, but keys typed after a search went nowhere ("quokka" typed through XTEST arrived as "q"), and with the match selected inside the field itself, the next key replaced it. The SDK's bar keeps the caret the user left (after typing, a click or a navigation key), puts it back after each answer, and puts it back in the keydown of a key typed while a call is out, before the character goes in; a GTK focus grab on the view was not needed. (M3d step 6)
 - **WebKitFindController's `found-text` and `failed-to-find-text` do not say which request they answer,** and it gives no active match's index: the host keeps one request with WebKit at a time, a new search answering those still waiting with no matches, and counts the index itself. (M3d step 6)
 - **A window's page can be driven before its bridge connects,** so a test that opens a window and at once sets its page's close guard can end the session before that guard exists: in a full parallel run the second note's `ui-ready` came 1 ms after the session end asked it, and the host rightly found no guard (2 of 3 class runs). Wait for something the page shows through a bridge call (WindowHost's params) before relying on its guards. (M3d step 8)
+- **GTK and WebKitGTK send the page's `contextmenu` on the button's press, not its release** (Windows sends it on the release), so a popover menu is shown while the button is still down: a test that times the menu from the release, or presses with XTEST's delay, sees the menu before its clock starts. (M3e step 2)
 
 ### Linux host: from other frameworks, not rechecked
 
@@ -910,6 +912,7 @@ See also "Build, MSBuild and packages" for the C# traps found while building the
 - **`foreach` over an `IReadOnlyList<T>` boxes its enumerator:** 64 B per `Note`, 70.8 KB at 2,000 records. Generated code uses indexed loops. (`serializer-bench`)
 - **The compiler does not narrow an indexer:** `list[i] is null ? … : list[i].Value` gives CS8629 for `long?[]` and CS8604 for `IReadOnlyList<Wide?>`. Assign each element to a local first. (`serializer-fuzz`)
 - **NativeAOT words some exception messages differently from CoreCLR.** Tests that compare messages must normalise them. (`serializer-fuzz`)
+- **`JsonElement.TryGetDouble` throws when the element is not a number:** "Try" covers only a number that does not fit; a string or an object throws `InvalidOperationException`, which turned `{"x":"1"}` into a failed command instead of `invalid-request`. Check `ValueKind == JsonValueKind.Number` first, as for every `TryGet…` on a `JsonElement`. (M3e step 2)
 
 ## Observability
 

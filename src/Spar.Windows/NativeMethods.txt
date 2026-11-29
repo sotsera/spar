@@ -157,3 +157,11 @@ GetWindowRgn
 PtInRegion
 SetWindowDisplayAffinity
 GetWindowDisplayAffinity
+AppendMenu
+CreatePopupMenu
+DestroyMenu
+TrackPopupMenuEx
+EndMenu
+SetFocus
+TRACK_POPUP_MENU_FLAGS
+MENU_ITEM_FLAGS

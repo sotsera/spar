@@ -41,3 +41,4 @@ label { display: block; margin-top: 6px; }
 html.titled, html.titled body { height: 100%; overflow: hidden; }
 html.titled body { display: flex; flex-direction: column; }
 html.titled main { flex: 1; overflow: auto; }
+.menu-area { padding: 24px; border: 1px dashed #556; margin: 8px 0; user-select: none; }

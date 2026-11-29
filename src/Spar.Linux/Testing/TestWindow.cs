@@ -53,6 +53,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private readonly TestWindow? _main;
     private readonly List<TestWindow> _others = [];
     private readonly WindowFamily<AppWindow> _family;
+    private readonly TestMenus _menus = new();
     private AppWindow? _window;
     private TestPage? _page;
     private int _holdsFirstLoad;
@@ -267,6 +268,8 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     /// <summary>None: every WebKit view has a web process of its own.</summary>
     public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => Task.FromResult<IReadOnlyList<string>>([]);
 
+    public Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken) => _menus.NextAsync(cancellationToken);
+
     public Task PostCloseMessageAsync() => OnLoopAsync(() =>
     {
         _window?.CloseAsUser();
@@ -423,7 +426,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
             _request.OnPhase?.Invoke("environment");
             _place = _process.RentPlace();
-            var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place };
+            var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place, Menus = _menus };
             var title = _app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
             var profile = new BrowserProfile(_running.Folders.Profile);
             _window = new AppWindow(

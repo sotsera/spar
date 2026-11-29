@@ -201,8 +201,8 @@ internal sealed class TestPage : IDisposable
             }
             else if (pointer.ClickCount > 0)
             {
-                writer.WriteString("button", "left");
-                writer.WriteNumber("buttons", pointer.Kind == SparTestPointerKind.Press ? 1 : 0);
+                writer.WriteString("button", pointer.Right ? "right" : "left");
+                writer.WriteNumber("buttons", pointer.Kind == SparTestPointerKind.Press ? (pointer.Right ? 2 : 1) : 0);
                 writer.WriteNumber("clickCount", pointer.ClickCount);
             }
         });

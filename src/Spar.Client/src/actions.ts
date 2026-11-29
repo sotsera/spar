@@ -1,3 +1,4 @@
+/// <reference lib="esnext.disposable" preserve="true" />
 // Actions (docs/app-model.md 6.4; decision "M3e's decide-first questions", item 3): an action is declared once, with
 // a label, an optional shortcut and what it runs, and menus reference the action object itself, never a string, so a
 // duplicate id (TS1117) or a misspelled action (TS2551) fails `tsc`. The SDK runs an action's shortcut from one
@@ -159,7 +160,13 @@ export const actions: ActionsApi = {
       }
     };
 
-    return Object.assign(byId(made), { dispose, [Symbol.dispose]: dispose }) as ScopedActions<T>;
+    // `using` needs Symbol.dispose, which an older engine may lack: there the scope ends by dispose() alone.
+    const scoped = Object.assign(byId(made), { dispose });
+    if (typeof Symbol.dispose === "symbol") {
+      Object.assign(scoped, { [Symbol.dispose]: dispose });
+    }
+
+    return scoped as ScopedActions<T>;
   },
 
   get platform(): ActionPlatform {

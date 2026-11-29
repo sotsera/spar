@@ -56,7 +56,7 @@ internal static class WindowCommands
 
     public static bool Handles(string command) =>
         command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand or CaptureCommands.Set
-        || FindCommands.Handles(command);
+        || FindCommands.Handles(command) || MenuCommands.Handles(command);
 
     public static async ValueTask<SparOutcome> InvokeAsync(HostWindow? window, string command, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
@@ -68,6 +68,11 @@ internal static class WindowCommands
         if (command == CaptureCommands.Set)
         {
             return await CaptureCommands.InvokeAsync(window, payload);
+        }
+
+        if (MenuCommands.Handles(command))
+        {
+            return await MenuCommands.InvokeAsync(window, payload, cancellationToken);
         }
 
         switch (command)

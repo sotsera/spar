@@ -408,6 +408,7 @@ internal sealed partial class AppWindow
             Find = this,
             FindBar = Options.FindBar,
             Capture = _capture,
+            Menus = _source?.Menus ?? this,
             Zoom = ZoomNow,
         };
     }

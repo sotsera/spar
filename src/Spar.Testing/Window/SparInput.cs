@@ -99,6 +99,14 @@ public sealed class SparKeyboard
         _session.Window.KeyAsync(new SparTestKey(Down: false, key.Name, key.Code, key.VirtualKey, (int)modifiers, null));
 }
 
+/// <summary>A mouse button.</summary>
+public enum SparMouseButton
+{
+    Left,
+
+    Right,
+}
+
 /// <summary>Trusted mouse input into the page, in CSS pixels of its viewport (see <see cref="SparKeyboard"/>).</summary>
 public sealed class SparMouse
 {
@@ -111,15 +119,19 @@ public sealed class SparMouse
 
     public Task MoveAsync(float x, float y) => _session.Window.PointerAsync(new SparTestPointer(SparTestPointerKind.Move, x, y));
 
-    /// <summary>Moves to the point, then presses and releases the left button <paramref name="clickCount"/> times.</summary>
-    public async Task ClickAsync(float x, float y, int clickCount = 1)
+    /// <summary>
+    /// Moves to the point, then presses and releases the button <paramref name="clickCount"/> times: the left one by
+    /// default; the right one opens the page's context menu (its <c>contextmenu</c> event).
+    /// </summary>
+    public async Task ClickAsync(float x, float y, int clickCount = 1, SparMouseButton button = SparMouseButton.Left)
     {
         await _session.BeforeInputAsync(TimeSpan.FromSeconds(5));
         await MoveAsync(x, y);
+        var right = button == SparMouseButton.Right;
         for (var click = 1; click <= clickCount; click++)
         {
-            await _session.Window.PointerAsync(new SparTestPointer(SparTestPointerKind.Press, x, y, click));
-            await _session.Window.PointerAsync(new SparTestPointer(SparTestPointerKind.Release, x, y, click));
+            await _session.Window.PointerAsync(new SparTestPointer(SparTestPointerKind.Press, x, y, click, Right: right));
+            await _session.Window.PointerAsync(new SparTestPointer(SparTestPointerKind.Release, x, y, click, Right: right));
         }
     }
 

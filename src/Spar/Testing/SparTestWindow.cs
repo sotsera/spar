@@ -138,9 +138,11 @@ internal enum SparTestPointerKind
     Wheel,
 }
 
-/// <summary>One trusted pointer event of the left button, at a point of the page's viewport in CSS pixels.</summary>
+/// <summary>One trusted pointer event, at a point of the page's viewport in CSS pixels.</summary>
 /// <param name="ClickCount">The press's or release's place within a multiple click (1, 2…); 0 for a move or the wheel.</param>
-internal readonly record struct SparTestPointer(SparTestPointerKind Kind, float X, float Y, int ClickCount = 0, float DeltaX = 0, float DeltaY = 0);
+/// <param name="Right">Whether a press or release is of the right button, which opens a context menu, rather than the left.</param>
+internal readonly record struct SparTestPointer(
+    SparTestPointerKind Kind, float X, float Y, int ClickCount = 0, float DeltaX = 0, float DeltaY = 0, bool Right = false);
 
 /// <summary>
 /// The app's window in a test process, as the page driver of <c>Spar.Testing</c> uses it: the page engine's requests in
@@ -205,6 +207,9 @@ internal interface ISparTestWindow
 
     /// <summary>The titles of the app's other windows whose pages share this page's renderer, which the hung-page dialog names.</summary>
     Task<IReadOnlyList<string>> WindowsSharingRendererAsync();
+
+    /// <summary>The next context menu the page asks for (<c>menus.show</c>), which the test answers; a test window shows no native menu.</summary>
+    Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// A close of the window by the user (<c>WM_CLOSE</c> on Windows, GTK's close request on Linux): the close request,

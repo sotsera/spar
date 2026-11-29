@@ -1624,7 +1624,7 @@ export const useDark = () =>
 
 ### 6.4 Actions, context menus and shortcuts
 
-**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, menus with step 2. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
+**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, context menus in step 2. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
 
 File `frontend/src/actions.ts`:
 
@@ -1669,6 +1669,11 @@ export function attachGridMenu(grid: HTMLElement): void {
   - An app's own action on Ctrl+F comes before Spar's find bar (6.8).
   - The browser's own accelerators stay off.
   - An action has `label`, `shortcut` (as this OS shows it, "Ctrl+Shift+Z"), `enabled`, `checked` and `run()`; `actions.platform` is the OS shortcuts resolve for.
+- **Context menus** (built in M3e step 2):
+  - `menus.show(at, items, options)` opens the OS's own popup menu at a mouse event's pointer or at a point `{ x, y }` in CSS pixels. Items are actions, inline items `{ label, run, enabled?, checked? }`, separators (`"-"`) and submenus `{ label, items, enabled? }`, one level deep; at most 500 items in all, each label 1 to 256 characters. An action's label, shortcut, `enabled` and `checked` are read as the menu opens.
+  - The call resolves when the menu closes: the chosen item runs and the call succeeds; nothing chosen is `dismissed`. A host without native menus (a browser in development) answers `dismissed` at once. A request the page cannot send fails `rejected` / `invalid-request` before anything leaves. Only labels and states reach the host; what an item runs stays in the page.
+  - Each OS keeps its own menu: on Windows a disabled item takes the highlight but runs nothing, and the click that closes the menu reaches the page; on Linux keys skip a disabled item, and the closing click is kept from the page.
+  - Tests: a window test never shows a native menu. `app.Window.MenuAsync()` takes the next menu the page shows, whose items read as the user sees them, and `Choose("Copy row")` or `Dismiss()` answers it; `Page.Mouse.ClickAsync(x, y, button: SparMouseButton.Right)` is a trusted right click. In a page test the fake dismisses every menu unless `spar.chooseMenuItem("Copy row")` armed a choice, and `spar.menus()` reads the menus back.
 - **WebView's default context menu** is off. Text fields keep a minimal native Cut, Copy, Paste and Select all unless the app replaces it.
 - **C# actions,** declared in `SparApplication.Create` with a C# handler, share the same ids with the tray and page menus. A duplicate id fails at startup, and an analyzer reports constant ids at build time.
 - **Not in the first version:** a native menu bar, and system-wide shortcuts.

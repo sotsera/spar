@@ -49,6 +49,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private readonly TestWindow? _main;
     private readonly List<TestWindow> _others = [];
     private readonly WindowFamily<AppWindow> _family;
+    private readonly TestMenus _menus = new();
     private TestPage? _page;
 
     /// <param name="opened">A window the app's page opened, of one of its kinds; null for the app's main window.</param>
@@ -92,6 +93,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             BeforeFirstNavigation = BeforeFirstNavigationAsync,
             OnPhase = OnPhase,
             ColorSchemeChosen = EmulateSchemeAsync,
+            Menus = _menus,
         };
         var title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         var profile = new BrowserProfile(running.Folders.Profile);
@@ -185,6 +187,8 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     });
 
     public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => OnUiAsync(_window.WindowsSharingRendererAsync);
+
+    public Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken) => _menus.NextAsync(cancellationToken);
 
     public Task PostCloseMessageAsync() => OnUiAsync(() =>
     {
