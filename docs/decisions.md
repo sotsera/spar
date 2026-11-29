@@ -5683,3 +5683,35 @@ The user accepted all 23 choices of decision "M3d: windows (implementation recor
 as they stand. The windows spike's `RESULTS.md` and `results/` moved to `docs/evidence/windows/`, as choice 23 said;
 its probes' code is in git history at commit 556b6ce under `spikes/windows/`. Still open from the record: the lost
 clicks and the one start-up stall in full parallel Linux window runs.
+
+## M3e's decide-first questions (user decision, 2026-11-29)
+
+The user accepted all ten recommendations of the plan's M3e section ("Decide first"), with one requirement the user
+added to the tray before accepting:
+1. **A spike first,** `spikes/menus-tray`: the popup menu at a page point on both hosts; the Windows tray icon in
+   Windows Sandbox; what a Windows icon leaves behind; the browser's dialogs as the OS's on both engines and an input
+   box for `prompt()`.
+2. **One slice in six steps:** page actions and shortcuts; native context menus; native dialogs, the browser's
+   included; opening things outside the app; C# actions, the tray and close to tray; Sandbox tests for app authors.
+3. **Shortcuts are handled in the page by the SDK,** a C# action's through the host; the plain editing keys stay with
+   a focused input.
+4. **C# actions:** `spar.Action<TService>(id, label, run, shortcut)`, their ids read by the build into a generated
+   `@spar/app/actions`; the tray's `.Item(id)` names one; a duplicate id fails at start.
+5. **Menus** hold actions, inline items, separators and one level of submenus, items disabled or checked;
+   `menus.show` answers once the menu closes, `dismissed` when nothing was chosen.
+6. **Dialogs:** `dialogs.message` with typed buttons and `IDialogs.MessageAsync`; `alert` and `confirm` as the same
+   message box and `prompt` as a small native input box, all answered through the engine's deferral.
+7. **Opening files and folders:** `spar.Shell(s => s.AllowOpening(…).AllowDangerous(…))`; "dangerous" is the OS's own
+   judgement; opening runs off the UI thread; `reveal` through the shell or `org.freedesktop.FileManager1`;
+   `shell.openExternal` only during a user activation.
+8. **The tray:** a PNG icon the build embeds; close to tray hides, minimizes where there is no tray; a fake tray in
+   the test host, the real Windows tray only in Windows Sandbox. **No phantom icons and no stray entries** (user): the
+   icon goes on every way out, a start removes a killed run's icon, a Production app keeps one entry under "Other
+   system tray icons" that does not multiply across updates, and Development and Test builds remove their own entry.
+   The icon's identity (a `uID` or a GUID from the app's id and executable path) is chosen from the spike.
+9. **Sandbox tests for app authors:** a public `[Sandbox(SandboxLane.…)]` trait in `Spar.Testing`, run by `dotnet test`
+   of the end-to-end project with `SPAR_SANDBOX=run` (the user-session lane only with `SPAR_SANDBOX_DESKTOP=allow`),
+   and a guide page.
+10. **The exit's proof:** window tests on both hosts, real input in the Sandbox's user-session lane, the Notebook's
+    actions, context menu, delete through `dialogs.message` and "Show in folder", the app model's 2, 3.5, 6.4, 6.5 and
+    6.6 through real Spar with their stand-ins removed, and a budget for showing a context menu from the spike.

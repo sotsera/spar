@@ -735,7 +735,7 @@ Not measured:
 - the browser's dialogs routed to the OS's: WebView2's `ScriptDialogOpening` with a deferral, and WebKit's
   `script-dialog` answered later; a native input box for `prompt()`.
 
-**Decide first** (drafted 2026-11-29, for the user):
+**Decide first** (settled 2026-11-29: the user accepted all ten recommendations, with the tray's cleanup the user added; decision "M3e's decide-first questions"):
 1. **A spike first, for what is not measured.** Recommended: one spike, `spikes/menus-tray`, measuring:
    - the popup menu on both hosts: its position at a page point, keyboard use, dismissal, the time to show it, and that
      the UI thread keeps serving the page meanwhile;
