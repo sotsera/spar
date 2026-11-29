@@ -77,11 +77,11 @@ public sealed class AppWindowTests
         var panel = await host.App.WindowAsync("panel", cancellationToken: Token);
 
         var closed = await note.Window.CloseAsync();
-        await note.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await note.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
         await host.ClickAsync("Echo");
         await Expect(host.Status).ToHaveTextAsync("Echo: hello");
         await host.App.Window.CloseAsync();
-        await panel.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await panel.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
 
         Assert.Equal(CloseOutcome.Closed, closed.Outcome);
     }

@@ -78,7 +78,7 @@ public sealed class TitleBarTests
         }
 
         await Caption(titled.Page, "Close").ClickAsync();
-        await titled.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await titled.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
     }
 
     internal static SparLocator Caption(SparPage page, string name) =>

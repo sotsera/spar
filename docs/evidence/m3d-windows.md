@@ -128,12 +128,18 @@ Found while verifying (pitfalls, "Windows host"):
 - **A `find` search the page has replaced moved the newer one's active match:** a full Windows run ended at "2 of 5". A
   replaced search now sends no move of its own.
 
-Not settled: a secondary window that its page closes can leave its `Closed` never completing, although its log says
-"window destroyed": `WindowControlTests`' note window, reported by xUnit's long-running check for over 9 minutes in the
-NativeAOT window lane, and the cause of the Linux close timeouts recorded under step 6 (`WindowControlTests`,
-`TitleBarTests`). After its 10 s wait fails, disposing the app waits for good on Windows, so a full run hangs. Step 6's
-commit ran clean twice in the same full run, so the order of tests decides when it shows. What never completes is after
-the window is destroyed: the `windows.json` flush, the bridge's stop, or the two log counters' disposal. Next to fix.
+Settled after the step (the next commit): the hang and the Linux close timeouts had two causes, neither in the window's
+own close, which logged every step through to `Closed` (temporary step logs, a caught run).
+- **Windows: a click that closes its own window waited for good.** The click asks the page whether it landed, and a
+  DevTools call still out when the controller closes never completes (WebView2 calls no handler then), so the test
+  never reached its end: the stuck thread was the app's session waiting for a stop that the test's disposal never
+  sent (`dotnet-stack`, in a disposable folder under `artifacts/`). Every DevTools call of a test window now also ends
+  when the window is destroyed, as "window is closed", which the click already takes as having landed. Three full
+  Windows runs, which had hung in 4 of 6, finished; so did the NativeAOT window lane, with no long-running test.
+- **Linux: 10 s was too little for a window's teardown in a full parallel run.** `Closed` waits, by design, for the hang
+  hook's stop (at most 3 s) and the web processes' exit (at most 5 s). The tests now wait `WindowSupport.WindowTeardown`,
+  30 s, as `SparTestApp` allows for the same teardown. Three full Linux window runs passed with no close timeout; one
+  had `HostTests`' twenty open-and-close cycles miss an Echo within 5 s, a different flake seen before.
 
 Full suites on this tree before that was found: Windows SDK check and 448 SDK tests, `Spar.Tests` 1,016 passed (9
 skipped), generator 156, client step 72, `WireShapes.Tests` 105, app model 11, tool 149, `WireShapes.EndToEndTests` 29;

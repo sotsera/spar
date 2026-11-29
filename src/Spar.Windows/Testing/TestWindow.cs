@@ -33,6 +33,12 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private readonly string _profile;
     private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Cancelled when the window is destroyed: a DevTools call still out then never completes (WebView2 calls no handler
+    /// once its controller is closed), so every call also ends here.
+    /// </summary>
+    private readonly CancellationTokenSource _gone = new();
     private readonly HashSet<int> _renderers = [];
     private readonly Task<SparRunningApp> _running;
     private readonly WindowTheme _theme;
@@ -135,13 +141,26 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         : "The app's page is not open: its window is starting.");
 
     /// <summary>Calls a DevTools Protocol method on the page's session; completes with the result object as JSON.</summary>
-    private Task<string> CallDevToolsAsync(string method, string parametersJson) => OnUiAsync(() =>
+    private async Task<string> CallDevToolsAsync(string method, string parametersJson)
     {
-        var webView = WebViewOrThrow();
-        var call = new DevToolsCall(method);
-        webView.CallDevToolsProtocolMethod(method, parametersJson, call);
-        return call.Task;
-    });
+        var call = OnUiAsync(() =>
+        {
+            var webView = WebViewOrThrow();
+            var devtools = new DevToolsCall(method);
+            webView.CallDevToolsProtocolMethod(method, parametersJson, devtools);
+            return devtools.Task;
+        });
+        try
+        {
+            return await call.WaitAsync(_gone.Token);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // A click that closed its own window, say: the page went with the window and will never answer.
+            _ = call.ContinueWith(pending => pending.Exception, TaskScheduler.Default);
+            throw new InvalidOperationException($"The app's window is closed: it went before its page answered {method}, and its page can no longer be driven.");
+        }
+    }
 
     /// <summary>
     /// Receives a DevTools Protocol event of the page's session until the returned object is disposed. The callback
@@ -226,6 +245,8 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     /// <summary>The window is gone: the rest of its stop and the leftover-process check run off the UI thread.</summary>
     void IAppWindowOwner.WindowDestroyed()
     {
+        // Off the UI thread: the cancelled calls' continuations run where they were awaited.
+        _ = Task.Run(_gone.Cancel);
         _family.Remove(_window);
         if (_main is not null && _kindWindow is not null)
         {

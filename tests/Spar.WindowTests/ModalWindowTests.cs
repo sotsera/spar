@@ -44,7 +44,7 @@ public sealed class ModalWindowTests
         }
 
         await modal.Page.GetByRole(SparRole.Button, new() { Name = "Answer yes", Exact = true }).ClickAsync();
-        await modal.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await modal.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
 
         await Expect(host.Page.GetByText("Confirm 1:")).ToHaveTextAsync("""Confirm 1: {"answer":"yes"}""");
         Assert.False(openerTakesInput);
@@ -69,7 +69,7 @@ public sealed class ModalWindowTests
 
         // Closing the first closes its own modal first, which answers the first's page before it goes.
         var closed = await first.Window.CloseAsync();
-        await second.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await second.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
 
         await Expect(host.Page.GetByText("Confirm 1:")).ToHaveTextAsync("Confirm 1: dismissed");
         Assert.Equal((false, false, true), takesInput);
@@ -93,7 +93,7 @@ public sealed class ModalWindowTests
 
         // The panel, opened last, is asked first and closes; the note keeps itself open, so the main window stays.
         var kept = await host.App.Window.CloseAsync();
-        await panel.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await panel.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
         await host.ClickAsync("Echo");
         await Expect(host.Status).ToHaveTextAsync("Echo: hello");
         await Expect(note.Page.GetByText("This window: /note")).ToBeVisibleAsync();

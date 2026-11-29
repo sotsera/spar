@@ -73,7 +73,7 @@ public sealed class TitleBarDragTests
         // window manager's move took its release, needs a window manager's grab; GDK's own move here does not reproduce it.)
         var renderers = await titled.Window.RendererProcessesAsync();
         _ = await host.App.Services.GetRequiredService<IWindows>().All.Single(window => window.Kind == "titled").CloseAsync();
-        await titled.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await titled.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
         var limit = DateTime.UtcNow.AddSeconds(5);
         while (renderers.Any(id => Directory.Exists($"/proc/{id}")) && DateTime.UtcNow < limit)
         {

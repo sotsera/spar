@@ -15,6 +15,13 @@ internal static class WindowSupport
 {
     private static readonly Lazy<Task<string?>> Problem = new(FindProblemAsync);
 
+    /// <summary>
+    /// How long a test waits for a window's <c>Closed</c> after closing it: its teardown settles the page's calls, stops
+    /// the hang hook (at most 3 s) and checks the page's renderer or web processes exited (at most 5 s), so 10 s was too
+    /// little in a full parallel run on Linux. As <c>SparTestApp</c> allows for the same teardown.
+    /// </summary>
+    public static TimeSpan WindowTeardown => TimeSpan.FromSeconds(30);
+
     public static async Task SkipUnlessSupportedAsync()
     {
         if (await Problem.Value is not { } problem)

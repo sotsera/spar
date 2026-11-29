@@ -43,7 +43,7 @@ public sealed class WindowControlTests
         var kept = await note.CloseAsync();
         await page.Page.GetByLabel("Close guard").SelectOptionAsync("none");
         var closed = await note.CloseAsync();
-        await page.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await page.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
         await WaitForAsync(() => { lock (events) { return events.Count == 2; } });
 
         Assert.Equal(["main", "note-1"], all);
@@ -80,7 +80,7 @@ public sealed class WindowControlTests
         }
 
         await Button(note, "Close this window").ClickAsync();
-        await note.Window.Closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await note.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
 
         Assert.Equal(("Retitled", 640, 480), (changed.Title, changed.Width, changed.Height));
         await host.ClickAsync("Echo");
