@@ -699,6 +699,8 @@ Not measured:
 
    Not taken: proof through Spar's own tests only.
 
+**Built** (2026-11-29, on `m3`; decision "M3d: windows (implementation record; choices for review; 2026-11-29)", its 23 choices awaiting the user's review; `docs/evidence/m3d-windows.md`): window kinds with routes, params, single instance and allow-lists; modals with `showModal` and `closeWith`; the close order through each window's guard; `IWindows`, `IAppWindow` and `ISparCall.Window`, and the page's own window actions; placement and zoom remembered in `windows.json`; the page-drawn title bar on both hosts; find in page with the SDK's bar; capture protection; the session end once per app, held once per UI thread on Windows; "Reload page" ending only the hung window's renderer, its dialog naming any window that shares it; `setColorScheme` reaching every window of the app. The Notebook has the title bar, a page in its own window, a settings modal, find and remembered zoom. `docs/app-model.md` 6.7–6.9 build through real Spar, the page blocks too. The window budget is met on both hosts and lanes (Windows about 113 ms of 150, Linux about 97 of 300). Windows Sandbox's user-session lane passed 38 of 38, title bar and capture protection included. Left: the review of the choices; moving `spikes/windows` to `docs/evidence/windows/`; the unexplained lost clicks and one start-up stall in full parallel Linux window runs.
+
 ### M4: release qualification
 
 - **Production run:** the Sandbox test level (Windows), and a clean-machine Linux run.

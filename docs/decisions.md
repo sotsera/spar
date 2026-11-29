@@ -5565,3 +5565,114 @@ Decided (the user accepted all four recommendations):
 2. **A budget for opening a window:** a later window's first frame within 150 ms of `windows.open` on WebView2 and 300 ms on WebKitGTK, Release, median, measured on Spar's own hosts, NativeAOT included (plan, "Provisional budgets").
 3. **Zoom:** the Linux host handles Ctrl+wheel and Ctrl+plus, minus and 0 itself; on Windows the browser zooms, and the host applies the window's limits and saves the zoom from `ZoomFactorChanged`. Window tests set the zoom through the host, since a synthetic Ctrl+wheel does not zoom.
 4. **Modal placement:** on X11 the host centres a modal on its owner itself; on Wayland the compositor places it.
+
+## M3d: windows (implementation record; choices for review; 2026-11-29)
+
+Built after decisions "M3d's decide-first questions" and "The window design, from the windows spike", in eight steps
+and the Notebook's windows (commits 8505052 … d2ebc57 on `m3`; `docs/evidence/m3d-windows.md`; `docs/design/hosts.md`,
+"Built in M3d step 1" to "step 8" and "Built with the Notebook's windows"; `docs/app-model.md` 6.3, 6.7, 6.8 and 6.9).
+Choices made while building, for review:
+1. **One browser per app, a view of its own per window.** On Windows each window is an `AppWindow` with an environment
+   object of its own on the app's profile, so they join one browser. On Linux each window is a view with a web
+   context of its own (the `spar` scheme is a context's) on the main window's network session.
+2. **A kind's route** is served with the frontend's page, an extension-less path falling back to it. **Params** are a
+   JSON object, not any JSON value. A kind name the build cannot read is SPAR107. The generated `ModalKind` union is
+   read from `Modal()`; a kind whose options the build cannot read goes in both unions.
+3. **A browser on loopback opens no window:** `windows.open` and `showModal` end `notOpened` with the reason, as they
+   do while the app closes.
+4. **The allow-list** is `Allow<T>()` or `Allow<T>(commands)`, resolved against the catalog's contract types at start;
+   Spar's own page commands stay allowed.
+5. **Modals:** `showModal` has `notOpened` beside `dismissed`; a single-instance modal already open comes to the front
+   and gives `notOpened`. `closeWith` closes without the guards and also closes a window that is not a modal, whose
+   value then goes nowhere. A result nobody waits for any more is dropped and logged.
+6. **On Linux every window has a GTK window group of its own,** so a modal (in its owner's group, transient for it)
+   blocks only its owner. On X11 the host centres it by `XMoveWindow` once it is realized.
+7. **The close order is the core's `WindowFamily`:** the main window asks every other first, the latest opened first;
+   any window asks its own modals first; one that stays open keeps the request open; a teardown waits at most 4 s
+   for the windows that close before it.
+8. **`IWindows`:** `Opened` and `Closed` are raised on the thread pool; `OpenAsync` throws for a modal kind or an
+   unknown one, and returns a `Result` only for `NotOpened`; `IAppWindow.CloseAsync` closes with `CloseReason.App`;
+   `SetSize` is in CSS pixels. A Windows test window minimizes and restores without activation and never maximizes,
+   which would bring it onto the person's screen; on Linux neither is checked, since the test display has no window
+   manager.
+9. **Placement:** `windows.json` keyed by kind, written 500 ms after the last change through a temporary file, only when
+   it changed. Sizes are the page's, in CSS pixels; positions the frame's corner in physical pixels on Windows and on
+   the X11 root on Linux, none on Wayland. A kind with several windows opens each 32 px from the last one open; a
+   remembered corner on no monitor opens centred.
+10. **Zoom:** on Windows the browser zooms and the host keeps the factor within the limits from `ZoomFactorChanged`,
+    reporting its own sets, which raise none; `Zoom(false)` turns the browser's zoom control off. On Linux the host's
+    capture-phase controllers step through a browser's levels, and the keys go on to the page.
+11. **The title bar on Windows** gives the caption to the client area (`WM_NCCALCSIZE`) and lets WebView2 move the
+    window from CSS `app-region`. `WM_NCHITTEST` answers the top resize band and the page's buttons from the cached
+    layout. One `WS_EX_TRANSPARENT` caption window above the view tracks the buttons itself with the mouse capture,
+    beyond the spike, which only kept the press across `WM_NCMOUSELEAVE`. UI Automation gets a provider with
+    `ProviderOptions_RefuseNonClientSupport`, and WebView2's drag-region windows are subclassed with hidden ones. The
+    subclass functions are imported by ordinal, since comctl32 5.82 exports them only so.
+12. **The title bar on Linux** uses a capture-phase legacy controller on the view: GTK's gestures never saw the motion,
+    since WebKit claims the press. Without a compositor GTK's solid frame took the presses on Close, so the window is
+    undecorated and the view resizes it from 6 px edges, without a resize cursor.
+13. **The SDK's title bar:** its buttons are out of the Tab order, as the system's are; labels come from
+    `data-spar-label-*`; the stylesheet is a linked `/spar.css` asset, every rule inside `:where()`; the bar's buttons
+    appear only after the host's `titleBar` event; `spar.titleBar` is refused for a system title bar. An empty
+    `data-spar-caption` and one of `"true"` (React's rendering) both get the standard buttons. Tests gained a
+    test-only `TitleBarHitAsync` probe and the public `SparMouse.DownAsync` and `UpAsync`.
+14. **Find in page:** the host commands `find`, `findNext`, `findPrevious` and `findStop` answer `{ count, index }`; the
+    event `findBar` turns on the SDK's bar. The bar is the body's first child; its own field's matches are left out of
+    the count and skipped. It clears the page's selection before a move (WebView2 starts from a selection it did not
+    make) and keeps the user's caret (WebKit moves the selection to its match). On Linux one request is with WebKit at
+    a time, the host keeping the active index; on Windows a move waits at most 1 s for `ActiveMatchIndexChanged`.
+15. **Capture protection** is set before a protected kind's window is shown. On Windows it needs build 19041
+    (`WDA_EXCLUDEFROMCAPTURE`); below it nothing is set, since `WDA_MONITOR` only blacks the window out. On Linux it is
+    never available, and a protected kind logs that once.
+16. **The session end runs once per app,** through the main window, which asks every other window's guards at the same
+    time as its own, from the same start, then tears them down within the same 4 s. On Windows the first
+    `WM_ENDSESSION` on a UI thread holds it; a later one, or one sent once the app's session end runs, returns at
+    once and joins the hold. A test process's windows share one thread, so a second test's session end joins the
+    first one's hold.
+17. **"Reload page" ends only the hung window's renderer** (step 1), and the dialog names the app's other windows whose
+    main frame that renderer also renders: on Windows looked up in at most 1 s before the dialog shows, on Linux
+    none, each view having its own web process. No shared renderer was produced to see it.
+18. **`setColorScheme` reaches every open window of the app,** since the choice is the app's and saved for its next
+    start; it had changed only the calling window. On Linux only the calling window's theme takes the portal's bus,
+    which it owns.
+19. **The Windows Sandbox user-session lane** closes a file dialog by `WM_CLOSE` to its window, since
+    `IFileDialog::Close` returned S_OK and left it open; its classes run as one serial collection; its UI Automation
+    dump writes "(gone while read)" for an element that goes while it is read. The user gave standing permission to
+    run the lane (2026-11-29).
+20. **The Notebook** has the page-drawn title bar (find, zoom, settings), a `page` kind any number of times running the
+    notebook's own state hook for one page, a `settings` modal limited to the preferences contract (theme and view
+    mode; its result gives the opener the view mode), `FindInPage()`, and zoom remembered by Spar. `NotebookSettings`
+    gains `Theme` with no migration: a file without it takes the default.
+21. **The app model's page blocks** also type-check against the real SDK and the client real Spar generates
+    (`tsconfig.real.json`, TypeScript 7 and 6), all but those of APIs from M3e and M3f.
+22. **The window budget** is measured in WindowHost's test window, where a window on Windows has an InPrivate
+    controller of its own: Windows 112.20–115.90 ms CoreCLR and 112.40–114.70 ms NativeAOT, Linux 95–99 ms (medians,
+    three runs a lane, n = 21), against 150 and 300 ms. The Production executable on the app's profile is not
+    measured.
+23. **`spikes/windows` is still open:** its `RESULTS.md` and `results/` move to `docs/evidence/windows/` when M3d is
+    accepted.
+
+- **Tests:** see the evidence file and the hosts design's step bullets. Every step has window tests on both hosts, in
+  the window and NativeAOT lanes, and core and SDK tests; the title bar and capture protection also passed with real
+  input and real screenshots in Windows Sandbox's user-session lane (38 of 38). The Notebook has 7 new page tests, a
+  command test and five window journeys on both hosts.
+- **Found and fixed while building:**
+  - A click that closes its window hung the test: WebView2 never completes a DevTools call pending when its controller
+    closes.
+  - Linux window teardowns needed more than 10 s in full parallel runs.
+  - comctl32 5.82's subclass exports exist only by ordinal.
+  - The engines' find quirks above.
+  - React's `"true"` caption.
+  - A `--spar-find-top` inside Tailwind's `@layer base`.
+  - Several test races: a note's page driven before its bridge connected, a capture status line below the fold, a
+    fragile log pattern.
+- **Not verified:**
+  - The title bar: Snap Layouts beyond a screenshot, other scales than 100 %, Narrator, a real window manager's move on
+    Linux, Wayland.
+  - Find: matches in iframes or a PDF, IME input, screen readers hearing the count.
+  - Capture protection against screen sharing by another app.
+  - A real sign-out with several windows open.
+  - A renderer shared by two windows.
+  - The window budget on the Production executable.
+- **Open:** in full parallel Linux window runs a page click sometimes has no effect (on the previous commits too), and
+  once eleven windows timed out starting; neither is explained (`docs/evidence/m3d-windows.md`, step 8).
