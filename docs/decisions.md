@@ -5676,3 +5676,10 @@ Choices made while building, for review:
   - The window budget on the Production executable.
 - **Open:** in full parallel Linux window runs a page click sometimes has no effect (on the previous commits too), and
   once eleven windows timed out starting; neither is explained (`docs/evidence/m3d-windows.md`, step 8).
+
+## M3d's choices accepted (user decision, 2026-11-29)
+
+The user accepted all 23 choices of decision "M3d: windows (implementation record; choices for review; 2026-11-29)"
+as they stand. The windows spike's `RESULTS.md` and `results/` moved to `docs/evidence/windows/`, as choice 23 said;
+its probes' code is in git history at commit 556b6ce under `spikes/windows/`. Still open from the record: the lost
+clicks and the one start-up stall in full parallel Linux window runs.

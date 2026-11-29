@@ -1,6 +1,8 @@
 # Spike: several windows of one app, on WebView2 and WebKitGTK
 
-Run 2026-11-27 (decision "M3d's decide-first questions", item 1). Questions:
+Run 2026-11-27 (decision "M3d's decide-first questions", item 1). Moved here from `spikes/windows/` when M3d's choices
+were accepted (decision "M3d's choices accepted"); the probes' code (`Windows/`, `Linux/`) is in git history at commit
+556b6ce under `spikes/windows/`. Questions:
 - What does a second window cost: the time from asking for it to its page's first frame, and memory?
 - How many renderers do 1, 2, 4 and 8 windows of one app on one origin get, with the app's own profile (not test windows), and what does ending one window's renderer do to the others?
 - Does a modal GTK 4 window keep input from its owner, with and without a window manager?
