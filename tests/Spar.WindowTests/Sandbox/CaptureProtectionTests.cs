@@ -28,9 +28,15 @@ public sealed class CaptureProtectionTests
         await SandboxLane.EvidenceAsync(app, "capture-protected");
         var protectedShare = WhiteShare("capture-protected", bounds);
         await app.Window.GetByRole(SparRole.Button, new() { Name = "Allow capture", Exact = true }).InvokeAsync();
-        await app.Window.GetByText("Capture: allow took effect", new() { Exact = true }).WaitForAsync();
-        await SandboxLane.EvidenceAsync(app, "capture-allowed");
-        var allowedShare = WhiteShare("capture-allowed", bounds);
+        // The page's status line is below the window's fold, where text is not visible to wait for: the screenshot is
+        // read again until the page shows, at most 5 s.
+        var allowedShare = 0.0;
+        for (var attempt = 0; attempt < 10 && allowedShare < 0.3; attempt++)
+        {
+            await Task.Delay(500, Token);
+            await SandboxLane.EvidenceAsync(app, "capture-allowed");
+            allowedShare = WhiteShare("capture-allowed", bounds);
+        }
 
         SandboxLane.Note($"Capture protection: white share inside the window {protectedShare:P0} protected, {allowedShare:P0} allowed");
         Assert.InRange(protectedShare, 0, 0.05);

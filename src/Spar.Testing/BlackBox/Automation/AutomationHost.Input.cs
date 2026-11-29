@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Spar.Testing.BlackBox.Interop;
 using Windows.Win32;
@@ -140,11 +141,22 @@ internal sealed partial class AutomationHost
             cancellationToken);
 
     /// <summary>One element as a dump line: control type, ARIA role, name, rectangle, and its state.</summary>
+    /// <summary>
+    /// One element's line of the dump; an element that went while it was read (a page that changed meanwhile) is
+    /// written as gone rather than failing the evidence, as a UI Automation call on it throws.
+    /// </summary>
     private static string Line(UiaElement element)
     {
-        var role = element.AriaRole is { Length: > 0 } aria ? $" role={aria}" : "";
-        var state = (element.IsEnabled ? "" : " disabled") + (element.IsOffscreen ? " offscreen" : "");
-        return $"{element.LocalizedControlType} ({element.ControlType}){role} \"{element.Name}\" {Screen(element.Bounds)}{state}";
+        try
+        {
+            var role = element.AriaRole is { Length: > 0 } aria ? $" role={aria}" : "";
+            var state = (element.IsEnabled ? "" : " disabled") + (element.IsOffscreen ? " offscreen" : "");
+            return $"{element.LocalizedControlType} ({element.ControlType}){role} \"{element.Name}\" {Screen(element.Bounds)}{state}";
+        }
+        catch (COMException exception)
+        {
+            return $"(gone while read: 0x{exception.HResult:X8})";
+        }
     }
 
     private static ScreenRect Screen(UiaRect rect) => new(rect.Left, rect.Top, rect.Right, rect.Bottom);

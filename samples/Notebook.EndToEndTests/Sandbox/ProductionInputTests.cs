@@ -39,7 +39,7 @@ public sealed class ProductionInputTests
         await using var app = await SparBlackBox.LaunchAsync(Projects.Notebook, cancellationToken: Token);
         var title = await OpenNewPageDialogAsync(app);
         await title.TypeAsync("Draft");
-        await WaitForValueAsync(title, "Draft");
+        await WaitForValueAsync(app, title, "Draft");
         var heading = app.Window.GetByRole(SparRole.Heading, new() { Name = "New page", Exact = true });
         var baseline = await SnapshotAsync(app, heading, title);
         var baselineDump = await SandboxLane.EvidenceAsync(app, "input-baseline");
@@ -60,7 +60,7 @@ public sealed class ProductionInputTests
 
         // The keyboard still reaches the page: whatever was pressed above, typing still types.
         await title.TypeAsync("x");
-        await WaitForValueAsync(title, "Draftx");
+        await WaitForValueAsync(app, title, "Draftx");
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         SandboxLane.Note($"{BrowserKeys.Length} browser keys and 2 mouse buttons did nothing");
     }
@@ -98,13 +98,23 @@ public sealed class ProductionInputTests
         return app.Window.GetByRole(SparRole.Textbox, new() { Name = "Title", Exact = true });
     }
 
-    private static async Task WaitForValueAsync(SparBlackBoxLocator field, string value)
+    /// <summary>
+    /// Waits for typed text to reach the field. When it does not, saves the screen and the tree first, and says whether
+    /// the window had the foreground: real keys go to the foreground window, wherever UI Automation put the focus.
+    /// </summary>
+    private static async Task WaitForValueAsync(SparBlackBoxApp app, SparBlackBoxLocator field, string value)
     {
         var limit = DateTime.UtcNow.AddSeconds(5);
         string current;
         while ((current = await field.InputValueAsync()) != value)
         {
-            Assert.True(DateTime.UtcNow < limit, $"The field reads '{current}', not '{value}'.");
+            if (DateTime.UtcNow >= limit)
+            {
+                var foreground = await app.Window.IsForegroundAsync();
+                await SandboxLane.EvidenceAsync(app, $"typed-{value}");
+                Assert.Fail($"The field reads '{current}', not '{value}'; the window is the foreground window: {foreground}.");
+            }
+
             await Task.Delay(50, Token);
         }
     }

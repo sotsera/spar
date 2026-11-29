@@ -115,9 +115,19 @@ Checked:
   false`. Windows passed alone and in the window lane; Linux 3 of 3 alone, and in the CI sequence.
 - **Core and SDK:** the command's request and answers, a closed window answering false without asking, the start event;
   the SDK's state from the event, `protect`, and `fakeSpar`.
-- **Not run yet:** the Sandbox user-session test (`CaptureProtectionTests`) that a screenshot of the guest's screen shows
-  the wallpaper, not the page, where a protected window is (under 5 % white pixels on a grid inside its frame), and the
-  page once capture is allowed (over 30 %). It needs the user's permission for a run.
+- **Windows Sandbox** (`CaptureProtectionTests`, user-session lane, WindowHost's Production NativeAOT executable with
+  `--capture-protected`): a screenshot of the guest's screen shows the wallpaper where the protected window is, while the
+  taskbar shows the app running: 0 % white pixels on a grid inside its frame (the test asks for under 5 %). After the
+  page's "Allow capture" the same frame shows the page: 90 % white (the test asks for over 30 %). Screenshots
+  `capture-protected.png` and `capture-allowed.png` in the run's `j04-*/test-results/Spar.WindowTests/sandbox/`.
+
+The lane's runs after step 7 (the user's permission, then standing permission for later runs):
+
+| Run | Result | What failed, and why |
+|---|---|---|
+| 7 | 36 of 38 | The capture test's protected half passed; after "Allow capture" it waited for the page's status line, which sits below the window's fold, where the black box reads no text. The title bar test's evidence dump threw `COMException` reading a UI Automation element that went while it was read (as in step 5's run 1). |
+| 8 | 37 of 38 | Both passed: the capture test now re-reads the screenshot until the page shows (at most 5 s), and the dump writes "(gone while read: 0x…)" for an element that goes. Notebook's `ProductionInputTests` typed "Draft" into the "New page" dialog's field and read '' after 5 s: its first failure in 12 recorded runs, with the same test order passing in four of them, on a path no step 7 change touches. The test now saves the screen and the tree and says whether the window had the foreground when typed text does not arrive. |
+| 9 | **38 of 38** | All passed; the capture test again read 0 % protected and 90 % allowed. |
 
 Found while verifying (pitfalls, "Windows host"):
 - **The title bar's subclass imports by name failed in test processes:** `GetWindowSubclass` threw
