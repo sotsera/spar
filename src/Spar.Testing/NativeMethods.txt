@@ -28,6 +28,7 @@ GetDC
 GetDIBits
 GetExitCodeProcess
 GetForegroundWindow
+GetGUIThreadInfo
 GetMessage
 GetModuleHandle
 GetSystemMetrics
@@ -37,6 +38,7 @@ GetUserObjectInformation
 GetWindow
 GetWindowText
 GetWindowThreadProcessId
+GUITHREADINFO
 HANDLE_FLAGS
 InitializeProcThreadAttributeList
 INPUT

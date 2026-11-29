@@ -5758,3 +5758,43 @@ outside the app, C# actions, the tray) and M3f add more core code.
 
 Asked, the user chose "Raise to 4 MB" (the recommended option) over raising to 3.6 MB and over finding the bytes
 first. `Spar.BuildTests` asserts 4,000,000 bytes; the size is measured again at each slice exit, as before.
+
+## Black-box focus through the element's provider (implementation record; choices for review; 2026-11-30)
+
+`ProductionInputTests.Devtools_and_browser_keys_and_the_mouse_history_buttons_do_nothing` lost real keystrokes in the
+Sandbox's user-session lane in 3 of about 12 suite runs (2026-11-29: "Draft" lost at the first typing once, the last
+"x" lost twice; the window was the foreground each time). Measured in Windows Sandbox with the fixture reading the
+keyboard focus of the app's input state (`GetGUIThreadInfo`) after each step:
+- **The cause is the fixture's focus, not the host or the page.** The fixture gave a page element the focus with
+  `IUIAutomationElement::SetFocus`, then sent keys with `SendInput`. Normally the keyboard focus is then on the
+  browser's `Chrome_WidgetWin_1`; in 35 of about 900 calls it was on `Chrome_RenderWidgetHostHWND`, the browser's
+  accessibility window, on a fresh guest and after the window tests alike. Every key sent in that state was lost (7 of
+  7, the whole "Draft" of the original failure among them, reproduced with the same message) and the page showed no
+  focus, while UI Automation reported the field focused; with the focus on `Chrome_WidgetWin_1`, 374 of 374 typed
+  characters arrived. The host's `WM_SETFOCUS` forwarding never ran: the focus stayed inside the browser's windows. Why
+  UI Automation's `SetFocus` sometimes ends there was not found; the browser's process is not ours to trace.
+- **The test failed only when the focus before a typing landed there:** the 25 keys between are checked by what they
+  must not change, so a lost one passed unseen (once Ctrl+F was lost that way). Looped 25 times (15 on a fresh
+  guest, 10 after the window tests), the test passed although 28 of its 675 focus calls had landed on the
+  accessibility window.
+- **The element's provider gives the focus correctly:** `IUIAutomationLegacyIAccessiblePattern::Select` with
+  `SELFLAG_TAKEFOCUS` (the provider's `accSelect`) left the focus on `Chrome_WidgetWin_1` in 160 of 160 calls, every
+  character typed after them arriving.
+
+The fixture now (choices 1–2 are for review):
+1. **Focus goes through the element's provider:** `FocusAsync` (and with it the locator's `PressAsync` and `TypeAsync`)
+   calls `LegacyIAccessible.Select(SELFLAG_TAKEFOCUS)`, and UI Automation's `SetFocus` only for an element without that
+   pattern. New interop: `IUIAutomationLegacyIAccessiblePattern`'s slot 3; the slot test counts 9 interfaces.
+2. **Keys are not sent into the accessibility window:** before `PressAsync` and `TypeAsync` send keys, the
+   fixture reads the keyboard focus of the app's window and throws, sending nothing, when it is on
+   `Chrome_RenderWidgetHostHWND`, so a lost focus fails at once with the window named instead of later as a field that
+   did not change. The test's own failure message also names the window that had the keyboard focus. Not taken:
+   focusing again until the focus is right, which would hide a regression.
+
+- **Verified:** the suite `tests/Spar.SandboxTests` with `SPAR_SANDBOX_DESKTOP=allow`, 5 runs in a row, 39 of
+  39 tests each, `ProductionInputTests` both passing in all 5 (before the fix, 3 failures in about 12 runs); the UI
+  Automation slot test (9 interfaces); `eng/check-size.cs`.
+- **Not verified:** CI (the lane runs only on a developer's machine); whether a screen reader that calls UI
+  Automation's `SetFocus` leaves a real user's keyboard on that window too (not a test fixture matter, and not tried);
+  the find bar: in one failure the Notebook's Ctrl+F had opened the SDK's find bar behind the modal "New page" dialog,
+  which the test's "nothing happened" check does not see (it is not in the dump the dialog leaves), a separate question.

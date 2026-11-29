@@ -15,6 +15,9 @@ internal sealed partial class AutomationHost
 {
     private const int MenuItemType = 50011;
 
+    /// <summary><c>SELFLAG_TAKEFOCUS</c>, for <c>IUIAutomationLegacyIAccessiblePattern::Select</c>.</summary>
+    private const int TakeFocus = 0x1;
+
     public Task<ElementOutcome> BoundsAsync(int processId, ElementTarget target, CancellationToken cancellationToken = default) =>
         RunAsync(
             uia => OnOne(uia, processId, target, element =>
@@ -40,7 +43,18 @@ internal sealed partial class AutomationHost
                     return new ElementOutcome(ElementStatus.Disabled);
                 }
 
-                element.Com.SetFocus();
+                // The element's own provider takes the focus (accSelect with SELFLAG_TAKEFOCUS). UI Automation's SetFocus
+                // also moves the window focus itself, and on a page it left it on the browser's accessibility window in
+                // 35 of about 900 calls, where every real key sent next was lost (pitfalls, "Windows host").
+                if (uia.Pattern<IUIAutomationLegacyIAccessiblePattern>(element, Uia.LegacyIAccessiblePattern) is { } legacy)
+                {
+                    legacy.Select(TakeFocus);
+                }
+                else
+                {
+                    element.Com.SetFocus();
+                }
+
                 return new ElementOutcome(ElementStatus.Done);
             }),
             cancellationToken);

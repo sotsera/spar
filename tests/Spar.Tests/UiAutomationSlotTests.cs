@@ -15,7 +15,7 @@ public sealed class UiAutomationSlotTests
 
         var problems = ComSlots.Problems(header, "Spar.Testing", out var declared);
 
-        Assert.Equal(8, declared);
+        Assert.Equal(9, declared);
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
