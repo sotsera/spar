@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>menus spike</title>
+  <style>
+    body { font: 14px sans-serif; margin: 24px; background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Menus and dialogs</h1>
+  <p>Right-click anywhere: the host shows a native menu at that point.</p>
+  <script>
+    const post = (message) => window.webkit.messageHandlers.probe.postMessage(JSON.stringify(message));
+
+    // The page's own menu off, the point to the host, as menus.show would send it.
+    addEventListener("contextmenu", (e) => { e.preventDefault(); post({ type: "contextmenu", x: e.clientX, y: e.clientY }); });
+    addEventListener("mousedown", (e) => post({ type: "mousedown", button: e.button, x: e.clientX, y: e.clientY }), true);
+
+    // The page's heartbeat: a blocked script sends none.
+    setInterval(() => post({ type: "tick" }), 20);
+
+    // The browser's dialogs, as any library calls them; the answer and how long the script waited.
+    window.runDialog = (kind) => setTimeout(() => {
+      const started = performance.now();
+      const value = kind === "alert" ? alert("Saved.") : kind === "confirm" ? confirm("Delete it?") : prompt("Your name?", "Ada");
+      post({ type: "dialog-result", kind, value: value === undefined ? "(undefined)" : value, blockedMs: performance.now() - started });
+    }, 0);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => post({ type: "frame" })));
+  </script>
+</body>
+</html>

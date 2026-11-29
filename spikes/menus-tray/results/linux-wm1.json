@@ -1,0 +1,221 @@
+{
+  "windowManager": "openbox",
+  "frameMs": 617.6646,
+  "menus": [
+    {
+      "run": "keys-0",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 11.714199999999892,
+      "clickToShowMs": 141.33770000000004,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 229.3,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-1",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.085899999999583,
+      "clickToShowMs": 132.67369999999983,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 61.9,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-2",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.127899999999954,
+      "clickToShowMs": 130.1877999999997,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 14.3,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-3",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.149100000000544,
+      "clickToShowMs": 133.54899999999998,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 19.3,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-4",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.451399999999921,
+      "clickToShowMs": 133.13569999999982,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 22.8,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-5",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.27390000000014,
+      "clickToShowMs": 133.47850000000017,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 26.4,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-6",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 7.908100000000559,
+      "clickToShowMs": 129.95880000000034,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 26.8,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-7",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.261599999999817,
+      "clickToShowMs": 133.53870000000097,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 28.3,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-8",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 7.985000000000582,
+      "clickToShowMs": 130.1870999999992,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 24.1,
+      "pageTicksWhileOpen400ms": 16,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "keys-9",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.643899999999121,
+      "clickToShowMs": 133.32040000000052,
+      "chosen": "refresh",
+      "loopLargestGapWhileOpenMs": 19.6,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "escape",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.504800000000614,
+      "clickToShowMs": 132.45840000000135,
+      "chosen": null,
+      "loopLargestGapWhileOpenMs": 20,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "click-outside",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.150400000000445,
+      "clickToShowMs": 130.52599999999984,
+      "chosen": null,
+      "loopLargestGapWhileOpenMs": 15.2,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "first-item",
+      "pagePoint": "400,300",
+      "rootPointRequested": "910,497",
+      "menuRootTopLeft": "844,496",
+      "showMs": 8.445200000000114,
+      "clickToShowMs": 130.5668000000005,
+      "chosen": "copy",
+      "loopLargestGapWhileOpenMs": 14,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    },
+    {
+      "run": "near-corner",
+      "pagePoint": "860,660",
+      "rootPointRequested": "1370,857",
+      "menuRootTopLeft": "1304,856",
+      "showMs": 8.59100000000035,
+      "clickToShowMs": 131.1916000000001,
+      "chosen": null,
+      "loopLargestGapWhileOpenMs": 13.6,
+      "pageTicksWhileOpen400ms": 17,
+      "leftClicksReachingPageAfterClose": 0
+    }
+  ],
+  "dialogs": [
+    {
+      "kind": "alert",
+      "answered": "return",
+      "signalMs": 9.569499999997788,
+      "pageValue": "(undefined)",
+      "pageBlockedMs": 616,
+      "loopLargestGapWhileOpenMs": 10.3,
+      "pageTicksWhileOpen600ms": 0
+    },
+    {
+      "kind": "confirm",
+      "answered": "return",
+      "signalMs": 9.336100000000442,
+      "pageValue": true,
+      "pageBlockedMs": 613.0000000000036,
+      "loopLargestGapWhileOpenMs": 11,
+      "pageTicksWhileOpen600ms": 0
+    },
+    {
+      "kind": "confirm",
+      "answered": "escape",
+      "signalMs": 8.412000000000262,
+      "pageValue": false,
+      "pageBlockedMs": 615,
+      "loopLargestGapWhileOpenMs": 10.8,
+      "pageTicksWhileOpen600ms": 0
+    },
+    {
+      "kind": "prompt",
+      "answered": "typed abc",
+      "signalMs": 9.926500000001397,
+      "pageValue": "abc",
+      "pageBlockedMs": 980,
+      "loopLargestGapWhileOpenMs": 11.4,
+      "pageTicksWhileOpen600ms": 0
+    },
+    {
+      "kind": "prompt",
+      "answered": "escape",
+      "signalMs": 8.508200000000215,
+      "pageValue": null,
+      "pageBlockedMs": 613,
+      "loopLargestGapWhileOpenMs": 24.4,
+      "pageTicksWhileOpen600ms": 0
+    }
+  ]
+}

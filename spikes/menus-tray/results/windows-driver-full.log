@@ -1,0 +1,31 @@
+22:05:07.727 exit 0 {   "Id": "ae9d2b91-51d9-48d7-bd1d-b333bfba12ca" } 
+22:05:08.056 ready as System after 328 ms
+22:05:08.425 exit 0 {   "ExitCode": 0 } 
+22:05:11.552 ready as ExistingLogin after 3108 ms
+22:05:18.045 registry C:\spar\out\reg0.json: 1488 ms exit 0 {   "ExitCode": 0 } 
+22:05:19.114 tray C:\spar\out\t1-uid-kill.json uid - kill Spike uid kill: 1068 ms exit 0 {   "ExitCode": -1 } 
+22:05:20.374 rect C:\spar\out\t1-rect.json 131450 1: 1249 ms exit 0 {   "ExitCode": 0 } 
+22:05:21.896 tray C:\spar\out\t2-uid-clean.json uid - clean Spike uid clean: 1521 ms exit 0 {   "ExitCode": 0 } 
+22:05:23.112 rect C:\spar\out\t2-old-rect.json 131450 1: 1215 ms exit 0 {   "ExitCode": 0 } 
+22:05:23.967 delete C:\spar\out\t2-old-delete.json 131450 1: 854 ms exit 0 {   "ExitCode": 0 } 
+22:05:25.332 registry C:\spar\out\reg1.json: 1364 ms exit 0 {   "ExitCode": 0 } 
+22:05:26.802 tray C:\spar\out\t3-guid-kill.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930 kill Spike guid kill: 1470 ms exit 0 {   "ExitCode": -1 } 
+22:05:28.316 rect C:\spar\out\t3-rect.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930: 1514 ms exit 0 {   "ExitCode": 0 } 
+22:05:29.595 delete C:\spar\out\t3-delete.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930: 1279 ms exit 0 {   "ExitCode": 0 } 
+22:05:31.210 rect C:\spar\out\t3-rect-after.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930: 1614 ms exit 0 {   "ExitCode": 0 } 
+22:05:32.720 tray C:\spar\out\t4-guid-again.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930 clean Spike guid again: 1510 ms exit 0 {   "ExitCode": 0 } 
+22:05:37.921 exit 0 {   "ExitCode": 0 } 
+22:05:38.550 tray C:\spar\out\t5-copy-same-guid.json guid 93479c19-5488-4a2b-8a64-b87ed2fec930 clean Spike moved, same guid: 629 ms exit 0 {   "ExitCode": 0 } 
+22:05:38.917 tray C:\spar\out\t6-copy-uid.json uid - clean Spike moved, uid: 366 ms exit 0 {   "ExitCode": 0 } 
+22:05:40.066 registry C:\spar\out\reg2.json: 1148 ms exit 0 {   "ExitCode": 0 } 
+22:05:41.731 registry-delete C:\spar\out\reg-delete.json C:\spar\: 1665 ms exit 0 {   "ExitCode": 0 } 
+22:05:45.803 explorer C:\spar\out\explorer1.json: 4071 ms exit 0 {   "ExitCode": 0 } 
+22:05:46.626 tray C:\spar\out\t7-after-delete.json uid - clean Spike after delete: 822 ms exit 0 {   "ExitCode": 0 } 
+22:05:47.730 registry C:\spar\out\reg3.json: 1103 ms exit 0 {   "ExitCode": 0 } 
+22:05:48.678 promote C:\spar\out\promote.json C:\spar\in\: 947 ms exit 0 {   "ExitCode": 0 } 
+22:05:51.939 explorer C:\spar\out\explorer2.json: 3261 ms exit 0 {   "ExitCode": 0 } 
+22:06:01.137 tray C:\spar\out\t8-interact-hidden.json uid - interact Spike interact hidden: 9197 ms exit 0 {   "ExitCode": 0 } 
+22:06:10.285 tray C:\spar\out\t9-interact-message.json uid - interact Spike interact message message: 9147 ms exit 0 {   "ExitCode": 0 } 
+22:06:11.208 registry C:\spar\out\reg4.json: 922 ms exit 0 {   "ExitCode": 0 } 
+22:06:25.588 menus C:\spar\out\menus.json: 14379 ms exit 0 {   "ExitCode": 0 } 
+22:06:26.500 exit 0  
