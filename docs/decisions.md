@@ -5715,3 +5715,34 @@ added to the tray before accepting:
 10. **The exit's proof:** window tests on both hosts, real input in the Sandbox's user-session lane, the Notebook's
     actions, context menu, delete through `dialogs.message` and "Show in folder", the app model's 2, 3.5, 6.4, 6.5 and
     6.6 through real Spar with their stand-ins removed, and a budget for showing a context menu from the spike.
+
+## The menus and tray design, from the menus-tray spike (user decision, 2026-11-29)
+
+The spike `spikes/menus-tray` (its `RESULTS.md`) ran on WebKitGTK 2.52 in Spar's Linux CI image (with and without
+openbox) and on WebView2 158 in Windows Sandbox (Windows 11 build 26100, 96 DPI), nothing on the host's desktop. What
+it measured:
+- **The popup menu:** on Linux a `GtkPopoverMenu` mapped 7.4–12.1 ms after the page's point reached the host (median
+  about 8 ms). On Windows `TrackPopupMenuEx` showed in 6–16 ms or 160–481 ms: slow in 7 of 10 runs as is (median
+  427.4 ms), in 2 of 10 with `SetFocus` on the host window first (median 14.7 ms). Windows highlights a disabled item
+  and passes the closing click to the page; GTK skips the item and swallows the click.
+- **The browser's dialogs:** answered later on both engines (WebView2's deferral; `webkit_script_dialog_ref` and a
+  later close), the page's script waiting and the window's thread free; a native input box for `prompt` on both.
+- **The notification-area icon:** no phantom after a kill on this build, either identity; a GUID's entry follows a
+  moved executable (Windows rewrites its path), a `uID` adds one per path; a deleted entry stays deleted after
+  Explorer restarts; a message-only window gets no `TaskbarCreated`; a PNG makes the icon at `SM_CXSMICON`.
+
+Decided (the user accepted all eight proposals):
+1. **The tray's identity is a GUID:** from the app's id alone in a Production build; from the app's id and the
+   executable's path in a Development or Test build, which removes its own entry once its icon is gone. A start
+   deletes its GUID's icon before adding it.
+2. **The icon's owner is a hidden top-level window,** never a message-only one.
+3. **The icon** is the app's PNG made into an icon at `SM_CXSMICON` for the DPI, made again when the DPI changes.
+4. **The Windows popup menu** is `TrackPopupMenuEx` from a posted call, with `SetFocus` on the host window first; the
+   slow cases left are chased while building.
+5. **The Linux popup menu** is a `GtkPopoverMenu` from a `GMenu`, its start at the point, without an arrow.
+6. **Each OS keeps its own menu behaviour** for disabled items and the closing click.
+7. **The browser's dialogs:** on Windows a task dialog on a thread of its own for `alert` and `confirm` and a dialog
+   from an in-memory template for `prompt`; on Linux `GtkAlertDialog` and a small modal window; both answered through
+   the engine's own deferral.
+8. **A budget:** a context menu shown within 50 ms of the page's request, median, on both hosts (plan, "Provisional
+   budgets").
