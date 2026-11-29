@@ -22,8 +22,9 @@ internal static class ProductionBoundary
         "UiStallProbe", "PageSecurityMismatch", "CspAdvice", "DevelopmentInput", "DevelopmentConsole",
 
         // The Window surface (M1b step 8a): the host's test-only part, the test host's interfaces to it, and the page
-        // engine and its isolated world, which only Spar.Testing carries.
-        "TestWindowProcess", "ISparTestWindow", "SparTestWindowRequest", "FrameProcessesCompleted",
+        // engine and its isolated world, which only Spar.Testing carries. Not "FrameProcessesCompleted" since M3d step 8:
+        // the hung-page dialog names the other windows that share the page's renderer, which a Production app finds with it.
+        "TestWindowProcess", "ISparTestWindow", "SparTestWindowRequest",
         "SparDevToolsException", "__sparAutomation",
 
         // Closing from a window test (decision "Window tests: closing, session-end budget, test theme and any-character
