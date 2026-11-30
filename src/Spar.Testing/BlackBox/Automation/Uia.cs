@@ -23,6 +23,7 @@ internal sealed class Uia
     public const int InvokePattern = 10000;
     public const int ValuePattern = 10002;
     public const int WindowPattern = 10009;
+    public const int LegacyIAccessiblePattern = 10018;
 
     public const int MatchIgnoreCase = 0x1;
     public const int MatchSubstring = 0x2;

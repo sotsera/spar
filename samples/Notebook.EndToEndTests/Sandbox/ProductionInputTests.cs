@@ -100,7 +100,8 @@ public sealed class ProductionInputTests
 
     /// <summary>
     /// Waits for typed text to reach the field. When it does not, saves the screen and the tree first, and says whether
-    /// the window had the foreground: real keys go to the foreground window, wherever UI Automation put the focus.
+    /// the window had the foreground and which window had its keyboard focus: real keys go there, wherever UI Automation
+    /// put the focus.
     /// </summary>
     private static async Task WaitForValueAsync(SparBlackBoxApp app, SparBlackBoxLocator field, string value)
     {
@@ -111,8 +112,10 @@ public sealed class ProductionInputTests
             if (DateTime.UtcNow >= limit)
             {
                 var foreground = await app.Window.IsForegroundAsync();
+                var keyboard = await app.Window.KeyboardFocusAsync();
                 await SandboxLane.EvidenceAsync(app, $"typed-{value}");
-                Assert.Fail($"The field reads '{current}', not '{value}'; the window is the foreground window: {foreground}.");
+                Assert.Fail(
+                    $"The field reads '{current}', not '{value}'; the window is the foreground window: {foreground}; keyboard {keyboard}.");
             }
 
             await Task.Delay(50, Token);
