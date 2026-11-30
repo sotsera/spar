@@ -832,6 +832,164 @@ Not measured:
 
 **Built** (2026-11-30, on `m3`; decision "M3e: menus and dialogs (implementation record; choices for review; 2026-11-30)", its 35 choices accepted by the user, decision "M3e's choices accepted"; the menus-tray spike's results in `docs/evidence/menus-tray/`; `docs/evidence/m3e-menus-dialogs.md`): page actions with shortcuts, scopes and per-OS keys; C# actions in `Program.cs`, read by the build into `@spar/app/actions`; native context menus with actions, inline items, separators and one level of submenus; `dialogs.message` and `IDialogs`, and the browser's `alert`, `confirm` and `prompt` as the OS's own; `shell.openExternal`, a grant's `openWithDefaultApp` and `reveal`, and `IShell`, with the allow-list of file types and the OS's judgement of dangerous ones; the tray on both hosts with `ITray` and close to tray, its Windows icon under a GUID that leaves no phantom and no stray entry; Windows Sandbox tests for app authors (`[Trait(SparSandbox.Lane, …)]`, `SPAR_SANDBOX=run`, `docs/guide/sandbox-tests.md`). The Notebook has actions with shortcuts, a context menu on its page list, deleting through `dialogs.message` and "Show in folder" for an exported page, checked with real input in Windows Sandbox. `docs/app-model.md` 2, 3.5, 6.4, 6.5 and 6.6 build through real Spar. The context-menu budget is met on both hosts (Windows about 36 ms of 50, Linux about 8). Spar's Sandbox suite passed 44 of 44, twice. Left: single tests failing under load in full parallel Linux window runs, as in M3d.
 
+#### M3f: system and diagnostics
+
+Plan section 3, "Native services" (`docs/design/hosts.md`), and `docs/app-model.md` 3.8 to 3.13 as decided on
+2026-11-14:
+- printing and print to PDF: `print.show()`, `print.toPdf()`, `window.print()`, `IPrinting`;
+- taskbar progress and badges: `ITaskbar` and `taskbar`;
+- power and session events: `ISystemEvents`, `system.on`, and `IPower.KeepAwake`;
+- network status: `INetworkStatus` in C#, the web's own `navigator.onLine` on the page;
+- resource usage: `IResourceUsage`;
+- log rotation, crash records, `IAppHealth` and `diagnostics.collect()`, on the log file M1b added.
+
+Known:
+- **Built already:** `app.log` with its bounded queue, levels and `logging.json` (M1b), moved aside to `app.1.log` at
+  start when over 5 MB (`LogFile.RolloverBytes`); the UI-thread stall probe and `KeepStallProbe()`; page errors in the
+  log; the session-end close once per app (M3d step 8); a hidden top-level window that hears `TaskbarCreated` (the
+  tray, M3e); the page's `online` and `offline` events on Linux, checked in a network namespace switched off and on
+  (`eng/linux-ci/network-switch.sh`, M1c).
+- **Measured:** resource usage (`docs/evidence/resource-usage`: the processes, "private memory" on both OSes, 0 bytes
+  per sample with kept handles, the intervals and threshold); Linux print to PDF with no dialog in 82 ms and the
+  Unity `LauncherEntry` signal sent and received (`docs/evidence/linux-integration`).
+- **Declared but unused:** WebView2's `PrintToPdf`, `Print`, `ShowPrintUI` and `PrintToPdfStream` slots.
+- **The stand-ins** in `tests/AppModel/Spar.Stubs` hold the decided shapes; `spar.Folders(…).Crashes(…)` is not built.
+
+Not measured:
+- **printing with the system dialog on Windows:** `ShowPrintUI` reports nothing back, so `print.show()` could not tell
+  `dismissed` from printed; Spar's own print dialog followed by `Print` with the chosen printer and settings would;
+- **the Linux print dialog:** `webkit_print_operation_run_dialog` in GTK 4, whether it holds the main loop, and the
+  view's `print` signal for `window.print()`;
+- **the taskbar on Windows:** `ITaskbarList3` progress and an overlay badge drawn at the DPI, after
+  `TaskbarButtonCreated`;
+- **power and session events:** what reaches a hidden top-level window (`WM_POWERBROADCAST`,
+  `RegisterSuspendResumeNotification`, `WTSRegisterSessionNotification`), on a machine with Modern Standby too; logind
+  on Linux (`PrepareForSleep`, the session's `LockedHint`, delay inhibitors);
+- **network status:** whether .NET's `NetworkChange` sees a lost network on a machine with virtual adapters (Hyper-V,
+  WSL), against `GetNetworkConnectivityHint` on Windows and GIO's network monitor on Linux; the page's events on
+  Windows, never checked (the Sandbox guest had no adapter to switch);
+- **crashes under NativeAOT:** which failures `AppDomain.UnhandledException` sees (the main thread, a pool thread, a
+  native callback on the UI thread) and which end the process with nothing written (a stack overflow,
+  `Environment.FailFast`, a native fault).
+
+**Decide first** (settled 2026-11-30: the user accepted all eleven recommendations; decision "M3f's decide-first questions"):
+1. **A spike first, for what is not measured.** Recommended: one spike, `spikes/system-services`, on both hosts,
+   measuring the list above:
+   - printing: Windows' print dialog with `Print` against `ShowPrintUI`, the outcome each reports, and the UI thread
+     while a dialog is open; GTK 4's print dialog on a WebKit view; `window.print()` on both engines; print to PDF on
+     Windows with options;
+   - the taskbar in Windows Sandbox: progress states and a drawn badge at 100 % and 150 %;
+   - power and session events: lock and unlock in Windows Sandbox, the messages a hidden top-level window gets, logind
+     signals and inhibitors against a fake logind on a private bus; real sleep and wake only as a check that needs
+     the user at the PC;
+   - network: losing the network in Windows Sandbox (`netsh` in a networked guest) and in the Linux namespace, as the
+     page, `NetworkChange` and each OS's own monitor see it;
+   - crashes: each failure above in a NativeAOT executable, and what a start can tell about the run before it.
+
+   Not taken: building the services unmeasured.
+2. **One slice, built in steps, with one exit.** Recommended, in this order:
+   1. log rotation, crash records, `IAppHealth` and `diagnostics.collect()` (every later step logs into them);
+   2. power and session events, `KeepAwake`, and network status;
+   3. taskbar progress and badges;
+   4. resource usage;
+   5. printing and print to PDF;
+   6. the Notebook and the exit's proof.
+
+   Each step lands with its tests on both hosts. Not taken: one slice per service.
+3. **Which window a per-window service acts on** (`ITaskbar`, `IPrinting`). Recommended: in a command's scope, the
+   calling window (`ISparCall.Window`); anywhere else, the main window; and `IAppWindow.Taskbar` and
+   `IAppWindow.Printing` for a chosen window. Not taken: a window argument on every call; the main window only.
+4. **Printing.** Recommended:
+   - `print.show()` answers once the job is handed to the printer or the dialog is closed: success, or `dismissed`,
+     `noPrinter`, `unavailable`, `failed`. On Windows Spar shows the system's print dialog itself, on a thread of its
+     own, then prints with WebView2's `Print` and the chosen printer, copies, pages and orientation, if the spike
+     shows `ShowPrintUI` cannot report the outcome; on Linux WebKit's print operation with its dialog.
+   - `window.print()` does the same as `print.show()` on both hosts.
+   - `print.toPdf(options)` asks where to save through the save dialog and writes with a safe write;
+     `IPrinting.ToPdfAsync(options, folderGrant, name, ct)` writes into a grant with no dialog. Options: paper (`A4`,
+     `Letter`), landscape, margins and background, as in 3.8.
+   - Printing only the page as it is, styled by `@media print` (3.8); a document in a hidden window stays for later.
+
+   Not taken: the browser's own print preview; printing without asking from the page.
+5. **Taskbar progress and badges.** Recommended:
+   - Windows: `ITaskbarList3` progress and an overlay icon, set again after `TaskbarButtonCreated`; the badge a count
+     Spar draws in the theme's accent colours at the DPI, "99+" above 99, or the app's own PNG; the overlay's
+     description says the count, for screen readers.
+   - Linux: the `com.canonical.Unity.LauncherEntry` signal for the desktop file named by the app id, which docks and
+     panels that support it show; `IsAvailable` is true only when a desktop file with that id is installed, so before
+     M4's installer it is false.
+   - Tests: a fake `app.Taskbar` records the calls; the real one runs in Windows Sandbox.
+
+   Not taken: a badge in the tray icon; `IsAvailable` true on Linux whatever is installed.
+6. **Power and session events.** Recommended:
+   - one source per app, on the main UI thread's hidden top-level window (a message-only one gets no broadcasts):
+     `WM_POWERBROADCAST` and `RegisterSuspendResumeNotification` for sleep and wake, `WTSRegisterSessionNotification`
+     for lock and unlock; on Linux logind's `PrepareForSleep` and the session's `LockedHint`.
+   - `SessionEnding(Deadline)` comes from the session-end close M3d built, before the guards are asked, its deadline
+     the end of that close.
+   - The page's `system.on("suspending" | "resumed" | "locked" | "unlocked" | "sessionEnding", handler)`, returning
+     a function that removes it.
+   - `Suspending` waits for nobody: on Windows the system gives about 2 s; on Linux Spar holds a delay inhibitor
+     only until its handlers have been called, within logind's limit.
+   - `IPower.KeepAwake(reason)`: on Windows `PowerCreateRequest` and `PowerSetRequest` with the reason (it shows in
+     `powercfg /requests`) rather than `SetThreadExecutionState`, which belongs to a thread and would end on another
+     thread after an `await`. Like the Windows request, it stops the machine sleeping when idle but not a sleep the
+     user asks for, and never keeps the display on; on Linux the spike picks between logind's `idle` inhibitor and
+     the desktop portal's `Inhibit` by which one does that on GNOME and KDE.
+   - Tests: fakes in the test host (`app.SystemEvents.Raise(…)`, `app.Power.Holds`); the real sources in window
+     tests through posted messages on Windows and a fake logind on Linux; real sleep is a check that needs the user.
+
+   Not taken: a cancellable sleep; a per-window source.
+7. **Network status.** Recommended: `INetworkStatus` on each OS's own monitor rather than `NetworkChange`, if the
+   spike shows `NetworkChange` misses a lost network behind virtual adapters: `GetNetworkConnectivityHint` and
+   `NotifyNetworkConnectivityHintChange` on Windows, GIO's network monitor on Linux (the one WebKit follows). Then
+   `IsMetered` is reported on both OSes, not only on Windows. `Watch()` stays debounced to about 1 s, and the page
+   keeps `navigator.onLine` with no SDK API. Not taken: an SDK API for the page.
+8. **Log rotation.** Recommended:
+   - the file rotates during the run as well as at start: over 10 MB, `app.log` becomes `app.1.log`, the others
+     move up, and the oldest of 5 is deleted;
+   - `spar.Logging(l => l.Rotation(files: 5, megabytes: 10))` changes the numbers;
+   - every process opens the file so it can be renamed while open (`FILE_SHARE_DELETE` on Windows), and only the
+     instance that holds the single-instance lock rotates; another process writing at that moment finishes in the
+     renamed file;
+   - the rotation runs on the writer's task, never on a caller's thread.
+
+   Not taken: a file per day; rotation only at start.
+9. **Crash records.** Recommended:
+   - an unhandled .NET exception writes one JSON file in the crashes folder (`spar.Folders(f => f.Crashes(…))`) with
+     the time, the app's and Spar's versions, the OS and engine versions, the exception's type, message and stack
+     with inner exceptions, and the thread; then the log line, then the process ends as .NET ends it;
+   - a run that ends without a clean exit and without a record (a native fault, a stack overflow, `FailFast`, a kill)
+     is found by the next start from a mark left by the run, and becomes a record with no exception: "ended
+     unexpectedly";
+   - a crash of the web engine's processes is logged, as now, and is not a crash record;
+   - `IAppHealth.LastCrash` is the newest record written since the previous start, or none; the 10 newest are kept;
+   - no memory dumps: their size and the data in them would need a decision of their own.
+
+   Not taken: Windows Error Reporting's local dumps, which need a per-machine registration; dumps by default.
+10. **`diagnostics.collect()`.** Recommended:
+    - the zip holds the log files, the crash records, `logging.json` and a short `about.json` (versions, the OS, the
+      engine, the folders' sizes); never settings, `windows.json`, credentials or the browser profile;
+    - on the page it asks where to save through the save dialog, the suggested name `<app id>-diagnostics-<UTC
+      date>.zip`, and answers with the file's name; it needs a user activation, as `openExternal` does;
+    - `IAppHealth.CollectAsync(folderGrant, name, ct)` writes it with no dialog; both write with a safe write, off
+      the UI thread;
+    - the zip is written by .NET's `System.IO.Compression`, and its cost to the executable is measured against the
+      harness budget.
+
+    Not taken: an upload; a page API without a user activation.
+11. **Tests and the exit's proof.** Recommended:
+    - window tests on both hosts for each service, with the fakes above for what reaches the system;
+    - in Windows Sandbox: the taskbar, printing to the "Microsoft Print to PDF" printer through Spar's dialog, lock
+      and unlock, losing the network, a crash and the next start's record;
+    - the Notebook: print a page and save it as PDF, "Send diagnostics" in its settings, and the export's progress on
+      the taskbar;
+    - the app model: 3.8 to 3.13 through real Spar, with their stand-ins removed from `Planned`;
+    - checks that need the user at the PC: real sleep and wake, a real printer, a Linux dock showing the badge;
+    - budgets from the spike where a number matters (a print to PDF, the resource sampler's cost).
+
+    Not taken: proof through Spar's own tests only.
+
 ### M4: release qualification
 
 - **Production run:** the Sandbox test level (Windows), and a clean-machine Linux run.

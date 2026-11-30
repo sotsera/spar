@@ -5969,3 +5969,49 @@ answered from general knowledge, not measured). The menus-tray spike's `RESULTS.
 `docs/evidence/menus-tray/`, as choice 35 said; its probes' code is in git history at commit 9d7680b under
 `spikes/menus-tray/`. Still open from the record: single tests failing under load in full parallel Linux window
 runs.
+
+## M3f's decide-first questions (user decision, 2026-11-30)
+
+The user accepted all eleven recommendations of the plan's M3f section ("Decide first"), after asking why the tray
+uses a hidden window (it is a top-level window because a message-only one misses `TaskbarCreated`, and the icon
+belongs to the app rather than to a page window; power broadcasts reach top-level windows only, so the same window
+serves them):
+1. **A spike first,** `spikes/system-services`, on both hosts: printing with the system dialog and `window.print()`;
+   the Windows taskbar in Windows Sandbox; power and session events (lock and unlock in the Sandbox, a fake logind on
+   Linux; real sleep as a check that needs the user); losing the network as the page, `NetworkChange` and each OS's
+   monitor see it; which crashes a NativeAOT executable can record, and what the next start can tell.
+2. **One slice in six steps:** log rotation, crash records, `IAppHealth` and `diagnostics.collect()`; power and
+   session events, `KeepAwake` and network status; taskbar progress and badges; resource usage; printing and print to
+   PDF; the Notebook and the exit's proof.
+3. **Per-window services** (`ITaskbar`, `IPrinting`) act on the calling window in a command's scope, on the main
+   window elsewhere, and on a chosen window through `IAppWindow.Taskbar` and `IAppWindow.Printing`.
+4. **Printing:** `print.show()` answers once the job is handed over or the dialog is closed; on Windows Spar shows the
+   print dialog itself and prints with WebView2's `Print`, if the spike shows `ShowPrintUI` cannot report the
+   outcome; `window.print()` does the same as `print.show()`; `print.toPdf` through the save dialog and
+   `IPrinting.ToPdfAsync` into a grant, with paper, landscape, margins and background.
+5. **Taskbar:** `ITaskbarList3` progress and a Spar-drawn count overlay ("99+" above 99) or the app's PNG on Windows,
+   set again after `TaskbarButtonCreated`; the Unity `LauncherEntry` signal on Linux, `IsAvailable` only when a
+   desktop file with the app id is installed; a fake `app.Taskbar` in tests.
+6. **Power and session events:** one source per app on the main UI thread's hidden top-level window
+   (`WM_POWERBROADCAST`, `RegisterSuspendResumeNotification`, `WTSRegisterSessionNotification`); logind's
+   `PrepareForSleep` and `LockedHint` on Linux; `SessionEnding` from M3d's session-end close; the page's
+   `system.on(…)`; `KeepAwake` through `PowerCreateRequest`/`PowerSetRequest` on Windows, and on Linux logind's `idle`
+   inhibitor or the portal's `Inhibit`, chosen by the spike; idle sleep held off, never a sleep the user asks for or
+   the display.
+7. **Network status:** `INetworkStatus` on each OS's own monitor (`GetNetworkConnectivityHint` on Windows, GIO's
+   network monitor on Linux) if the spike shows `NetworkChange` misses a lost network behind virtual adapters, with
+   `IsMetered` on both; the page keeps `navigator.onLine`.
+8. **Log rotation** during the run too: 5 files of 10 MB by default, `spar.Logging(l => l.Rotation(files, megabytes))`;
+   files opened so they can be renamed while open; only the single-instance holder rotates, on the writer's task.
+9. **Crash records:** a JSON record per unhandled .NET exception in the crashes folder (`spar.Folders(f =>
+   f.Crashes(…))`); a run that ends without a clean exit or a record is found by the next start from a mark and
+   recorded as "ended unexpectedly"; engine crashes stay log lines; `LastCrash` is the newest since the previous
+   start; the 10 newest kept; no memory dumps.
+10. **`diagnostics.collect()`:** logs, crash records, `logging.json` and an `about.json`, never settings,
+    `windows.json`, credentials or the profile; the page's call needs a user activation and asks where to save;
+    `IAppHealth.CollectAsync` writes into a grant; `System.IO.Compression`'s cost measured against the harness budget.
+11. **The exit's proof:** window tests on both hosts with fakes for what reaches the system; Windows Sandbox for the
+    taskbar, printing to "Microsoft Print to PDF", lock and unlock, losing the network, a crash and its record; the
+    Notebook prints, saves as PDF, sends diagnostics and shows its export's progress on the taskbar; the app model's
+    3.8 to 3.13 through real Spar with their stand-ins removed; real sleep, a real printer and a Linux dock's badge in
+    the table of checks that need the user; budgets from the spike.
