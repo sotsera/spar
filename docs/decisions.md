@@ -6015,3 +6015,62 @@ serves them):
     Notebook prints, saves as PDF, sends diagnostics and shows its export's progress on the taskbar; the app model's
     3.8 to 3.13 through real Spar with their stand-ins removed; real sleep, a real printer and a Linux dock's badge in
     the table of checks that need the user; budgets from the spike.
+
+## M3f: the system-services spike's proposals (user decision, 2026-11-30)
+
+The user accepted all eleven proposals of `spikes/system-services/RESULTS.md` ("What it means for M3f"). The spike
+ran on 2026-11-30 in Windows Sandbox (guest build 26100) and in the Linux CI image (GTK 4.14.5, WebKitGTK 2.52) with a
+fake logind on a private bus. Two of the proposals change choices of decision "M3f's decide-first questions": Linux
+printing (its item 4) and the badge's largest count (its item 5).
+1. **Crash records come from `AppDomain.UnhandledException`,** written synchronously in the handler. It saw every
+   managed failure that ends the process, on the main thread, a thread of its own, a pool thread and inside a native
+   callback (`EnumWindows`, `qsort`), in 0–2 ms. A faulted task nobody awaits is logged, not recorded. Spar does not
+   use `SetUnhandledExceptionHandler`: it was not called for the main thread or a native callback, and answering true
+   kept a process alive in an unknown state.
+2. **A run mark for the rest:** a stack overflow, `FailFast`, a native fault and `abort` wrote nothing in process on
+   either OS, so a mark written at start and removed at a clean exit tells the next start ("ended unexpectedly", with
+   no exception). Windows Error Reporting keeps its own report (22 of 24 failing runs; each failing run took 3.3–4.9 s
+   to end); Spar does not read it.
+3. **Network status on each OS's own monitor:** .NET was wrong in both places. In the Linux namespace
+   `NetworkInterface.GetIsNetworkAvailable` was false before, during and after, and `NetworkAvailabilityChanged`
+   reported false when the network came back; on the developer's Windows machine virtual adapters without a gateway
+   are up. Windows uses the connectivity hint (`NotifyNetworkConnectivityHintChange`, `GetNetworkConnectivityHint`):
+   available when the level is local or internet access, metered when the cost is fixed or variable. Linux uses
+   GIO's network monitor (1–2 ms), metered where NetworkManager reports it. The page's own events came 3.45 s later
+   on Linux; the documentation says they may lag by a few seconds.
+4. **Power and session events on Windows** through `RegisterSuspendResumeNotification`, `RegisterPowerSettingNotification`
+   and `WTSRegisterSessionNotification` on the app's hidden top-level window; lock, disconnect, reconnect and unlock
+   all arrived in the Sandbox. `KeepAwake` through `PowerCreateRequest`/`PowerSetRequest` with the reason, which
+   `powercfg /requests` showed and cleared. Real sleep and wake are a check that needs the user at the PC (the Sandbox
+   has no sleep state).
+5. **Power and session events on Linux** through logind on the system bus: the inhibitor's `GUnixFDList` freed as soon
+   as the descriptor is taken (pitfall "logind's inhibitor"), the delay inhibitor released once the handlers have run
+   (0.1 ms) and taken again on wake (0.9 ms), the lock state from the session's `LockedHint` (0.5–1.2 ms). Window tests
+   use a fake logind on a private bus named by `DBUS_SYSTEM_BUS_ADDRESS`. **Still open:** which idle inhibitor GNOME and
+   KDE honour for `KeepAwake` (logind's `idle` or the portal's `Inhibit`), a check that needs the user; decision "M3f's
+   decide-first questions" item 6 left it to the spike, and the image had no desktop session to answer it.
+6. **The taskbar:** Spar keeps each window's progress and badge and sets them again on every `TaskbarButtonCreated`
+   (an Explorer restart lost both; the message came again after 1.1 s). The drawn badge shows 1 to 9, then **"9+"** at
+   16 px, where "99+" was unreadable; larger sizes keep two digits and "99+". This replaces "99+ above 99" at every
+   size. Test windows have no taskbar button, so tests use the fake.
+7. **The zip** for `diagnostics.collect()` is written by Spar around `DeflateStream` with its own CRC-32: 95,232 bytes
+   of NativeAOT executable against 1,121,280 for `ZipArchive`, whose own code is the cost.
+8. **Printing on Windows:** `ShowPrintUI` tells the host nothing, so Spar shows the system's print dialog itself
+   (`PrintDlgEx` on an STA thread of its own, owned by the window) and prints with WebView2's `PrintAsync` and the
+   chosen printer, copies, pages and orientation: `dismissed` from the dialog, `noPrinter` when it reports none,
+   `PrinterUnavailable` and `OtherError` mapped to `unavailable` and `failed`. Its answer after a real choice is a
+   check that needs the user (the Sandbox has no printer; adding one failed in three runs).
+9. **Printing on Linux:** the view's `print` signal is taken (returning TRUE: `window.print()` returned in 0.3 ms with
+   no dialog), so `window.print()` becomes `print.show()` and the page never waits. The dialog is GTK's asynchronous
+   `GtkPrintDialog` (1.7 ms to return, no nested loop) where a print portal is on the bus, and `unavailable` with the
+   reason where none is, as the file dialogs are (M3c). WebKit's `webkit_print_operation_run_dialog`, which item 4 of
+   decision "M3f's decide-first questions" named, is not used: it runs a nested main loop until the dialog closes.
+   Accepting the dialog is a check that needs the user.
+10. **`window.print()` on Windows** is replaced by Spar's host-injected script, so it does what `print.show()` does and
+    the page never waits in the browser's preview (a document-creation script rerouted it in the spike).
+11. **Print to PDF** as decided on both hosts: 48–200 ms and 21 KB for one page on Windows, 53–59 ms on Linux, where
+    one page is 1.12 MB because the fonts are embedded whole; documented, not worked around.
+
+Not measured, and in the plan's table of checks that need the user where a person can run them: real sleep and wake,
+Modern Standby, a display turned off, a real printer on either OS, the Linux print dialog accepted, a real logind and a
+desktop's idle handling, the badge at scales other than 100 %, a metered connection, Windows 10.

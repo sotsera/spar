@@ -123,6 +123,10 @@ Agents run nothing here unattended: each check needs the user present, real hard
 | Windows Sandbox's user-session lane: `SPAR_SANDBOX_DESKTOP=allow dotnet test --project tests/Spar.SandboxTests` (the Production input checks, focus and the close dialogs with real input, the clean offline first run, the sign-out; built in M1b step 8c, about 2.5 minutes, three `wsb connect`s). Run five times on 2026-11-19 (30 of 32 in the last two); **next: one run for the sign-out after the session-end fixes and the close confirmation after its change, and M3c's clipboard and file-dialog tests (`Sandbox/NativeServicesTests.cs`); its SYSTEM lane gained the Credential Manager test** | The Sandbox client window took this desktop's foreground 3–7 times per run before the runner minimized it, and keys typed then go to the guest; the user allows each run | decision "Step 8c's shape: the Windows Sandbox runner", `docs/evidence/m1b-sandbox.md` |
 | What the M1d exit's checks left of the page side of start-up (decision "The checks at the PC at the M1d exit": the warm starts, the splash around a held first render, `setColorScheme` and, after decision "The IDE and theme checks after the M1d follow-ups", the other Windows theme passed; after decision "The cold start after a reboot", the first start after a reboot was too fast for the mark): on a real Linux machine with a GPU and a native driver (WSLg cannot give WebKit one: decision "The splash on WSLg's display; a GPU needs a real Linux machine") whether WebKitGTK animates the mark through a long task (open; it does not block M1d, decision "The Linux GPU check does not block M1d") | A real Linux machine | decisions "The page side of start-up (implementation record; choices for review; 2026-11-22)", "The checks at the PC at the M1d exit", `docs/evidence/m1d-page-startup.md` |
 | `spar dev` on the user's own desktop (not `--private`): after `spar reload` the new window opens in the previous one's place and size and does not take the focus from the window being typed in; a maximized window; Ctrl+C in `spar dev`'s terminal ending the app without a dialog; the IDE building the project while `spar dev` runs | Windows and the focus on the user's desktop; the smoke runs used a private desktop | `docs/evidence/m2b-spar-dev.md`; run with the user 2026-11-26, all four passed after two fixes (decision "M2b: the checks at the PC"); a maximized window comes back maximized without the focus (decision "A restarted maximized window comes back maximized, without the focus") |
+| M3f's power events on the user's own Windows machine: real sleep and wake (`Suspending` and `Resumed` with the page open, `KeepAwake` holding off idle sleep but not a sleep the user asks for), and Modern Standby if the machine has it | Puts the user's machine to sleep; the Sandbox has no sleep state | decision "M3f: the system-services spike's proposals", `spikes/system-services/RESULTS.md` |
+| M3f's printing on Windows: `print.show()` and `window.print()` with a real printer or "Microsoft Print to PDF", the answer after printing and after Cancel, and the printed page against the screen | A printer and the user's own choice in the dialog; the Sandbox has no printer | decision "M3f: the system-services spike's proposals" |
+| On a real Linux desktop: M3f's print dialog through the portal (accepted and cancelled), which idle inhibitor (logind's `idle` or the portal's `Inhibit`) GNOME and KDE honour for `KeepAwake`, real sleep and lock through logind, and a dock's badge and progress (the Unity `LauncherEntry` signal) | A desktop session with a portal, logind and a dock, not reachable from the CI image or WSL | decision "M3f: the system-services spike's proposals" |
+| M3f's drawn taskbar badge at 125 %, 150 % and 200 %, and a metered connection reported as metered | Needs the user's display scaling and a connection the user marks metered | decision "M3f: the system-services spike's proposals" |
 
 ### Definition of done
 
@@ -855,22 +859,26 @@ Known:
 - **Declared but unused:** WebView2's `PrintToPdf`, `Print`, `ShowPrintUI` and `PrintToPdfStream` slots.
 - **The stand-ins** in `tests/AppModel/Spar.Stubs` hold the decided shapes; `spar.Folders(…).Crashes(…)` is not built.
 
-Not measured:
-- **printing with the system dialog on Windows:** `ShowPrintUI` reports nothing back, so `print.show()` could not tell
-  `dismissed` from printed; Spar's own print dialog followed by `Print` with the chosen printer and settings would;
-- **the Linux print dialog:** `webkit_print_operation_run_dialog` in GTK 4, whether it holds the main loop, and the
-  view's `print` signal for `window.print()`;
-- **the taskbar on Windows:** `ITaskbarList3` progress and an overlay badge drawn at the DPI, after
-  `TaskbarButtonCreated`;
-- **power and session events:** what reaches a hidden top-level window (`WM_POWERBROADCAST`,
-  `RegisterSuspendResumeNotification`, `WTSRegisterSessionNotification`), on a machine with Modern Standby too; logind
-  on Linux (`PrepareForSleep`, the session's `LockedHint`, delay inhibitors);
-- **network status:** whether .NET's `NetworkChange` sees a lost network on a machine with virtual adapters (Hyper-V,
-  WSL), against `GetNetworkConnectivityHint` on Windows and GIO's network monitor on Linux; the page's events on
-  Windows, never checked (the Sandbox guest had no adapter to switch);
-- **crashes under NativeAOT:** which failures `AppDomain.UnhandledException` sees (the main thread, a pool thread, a
-  native callback on the UI thread) and which end the process with nothing written (a stack overflow,
-  `Environment.FailFast`, a native fault).
+Measured by the spike (`spikes/system-services/RESULTS.md`, 2026-11-30; decision "M3f: the system-services spike's
+proposals", which the user accepted and which changes items 4 and 5 below):
+- **printing:** `ShowPrintUI` reports nothing back, so Spar shows `PrintDlgEx` itself and prints with `PrintAsync`; on
+  Linux the view's `print` signal is taken and the dialog is GTK's asynchronous `GtkPrintDialog` through the portal
+  (`unavailable` without one), not WebKit's `run_dialog` with its nested loop; print to PDF 48–200 ms on Windows,
+  53–59 ms on Linux;
+- **the taskbar:** progress and the overlay lost by an Explorer restart and set again on `TaskbarButtonCreated`; the
+  badge "9+" at 16 px, where "99+" was unreadable;
+- **power and session events:** lock, disconnect, reconnect and unlock reach the hidden top-level window in the
+  Sandbox; `PowerCreateRequest` shows in `powercfg /requests`; logind's `PrepareForSleep`, delay inhibitor and
+  `LockedHint` against a fake logind, with the `GUnixFDList` pitfall;
+- **network status:** .NET wrong in the Linux namespace and by inference behind virtual adapters; the connectivity
+  hint on Windows and GIO's monitor on Linux in 1–2 ms; the page's events about 1 s later on Windows, 3.45 s on Linux;
+- **crashes under NativeAOT:** `UnhandledException` on every managed failure, native callbacks included; nothing in
+  process for a stack overflow, `FailFast`, a native fault or `abort`, hence the run mark;
+- **the zip:** `DeflateStream` with Spar's own zip writing, about 95 KB, against 1.1 MB for `ZipArchive`.
+
+Still not measured (rows in "Checks that need the user at the PC"): real sleep and wake, Modern Standby, a real
+printer, the Linux print dialog accepted, the idle inhibitor GNOME and KDE honour for `KeepAwake` on Linux, the badge
+at other scales, a metered connection, Windows 10.
 
 **Decide first** (settled 2026-11-30: the user accepted all eleven recommendations; decision "M3f's decide-first questions"):
 1. **A spike first, for what is not measured.** Recommended: one spike, `spikes/system-services`, on both hosts,
@@ -903,7 +911,10 @@ Not measured:
    - `print.show()` answers once the job is handed to the printer or the dialog is closed: success, or `dismissed`,
      `noPrinter`, `unavailable`, `failed`. On Windows Spar shows the system's print dialog itself, on a thread of its
      own, then prints with WebView2's `Print` and the chosen printer, copies, pages and orientation, if the spike
-     shows `ShowPrintUI` cannot report the outcome; on Linux WebKit's print operation with its dialog.
+     shows `ShowPrintUI` cannot report the outcome (it showed that); on Linux GTK's asynchronous `GtkPrintDialog`
+     through the portal, `unavailable` without one, and WebKit's print operation without its dialog (changed by
+     decision "M3f: the system-services spike's proposals"; first recommended: WebKit's print operation with its
+     dialog).
    - `window.print()` does the same as `print.show()` on both hosts.
    - `print.toPdf(options)` asks where to save through the save dialog and writes with a safe write;
      `IPrinting.ToPdfAsync(options, folderGrant, name, ct)` writes into a grant with no dialog. Options: paper (`A4`,
@@ -913,7 +924,8 @@ Not measured:
    Not taken: the browser's own print preview; printing without asking from the page.
 5. **Taskbar progress and badges.** Recommended:
    - Windows: `ITaskbarList3` progress and an overlay icon, set again after `TaskbarButtonCreated`; the badge a count
-     Spar draws in the theme's accent colours at the DPI, "99+" above 99, or the app's own PNG; the overlay's
+     Spar draws in the theme's accent colours at the DPI, "9+" above 9 at 16 px and "99+" above 99 at larger
+     sizes (decision "M3f: the system-services spike's proposals"), or the app's own PNG; the overlay's
      description says the count, for screen readers.
    - Linux: the `com.canonical.Unity.LauncherEntry` signal for the desktop file named by the app id, which docks and
      panels that support it show; `IsAvailable` is true only when a desktop file with that id is installed, so before
@@ -935,7 +947,8 @@ Not measured:
      `powercfg /requests`) rather than `SetThreadExecutionState`, which belongs to a thread and would end on another
      thread after an `await`. Like the Windows request, it stops the machine sleeping when idle but not a sleep the
      user asks for, and never keeps the display on; on Linux the spike picks between logind's `idle` inhibitor and
-     the desktop portal's `Inhibit` by which one does that on GNOME and KDE.
+     the desktop portal's `Inhibit` by which one does that on GNOME and KDE (the spike could not tell without a
+     desktop session; it is a check that needs the user at the PC).
    - Tests: fakes in the test host (`app.SystemEvents.Raise(…)`, `app.Power.Holds`); the real sources in window
      tests through posted messages on Windows and a fake logind on Linux; real sleep is a check that needs the user.
 
