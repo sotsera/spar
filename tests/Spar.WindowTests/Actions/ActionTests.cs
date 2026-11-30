@@ -64,4 +64,33 @@ public sealed class ActionTests
         await Expect(status).ToHaveTextAsync("Action: search");
         host.AssertClean();
     }
+
+    [Fact]
+    public async Task A_CSharp_action_runs_from_its_shortcut_and_from_a_menu()
+    {
+        await using var host = await HostPage.OpenAsync();
+
+        await host.Page.GetByRole(SparRole.Heading, new() { Name = "Actions" }).ClickAsync();
+        await host.Page.Keyboard.PressAsync("Control+Shift+H");
+        await Until(() => host.Activity.Events.Count(e => e == "note ping") == 1, "the shortcut ran the C# action");
+
+        await host.ClickAsync("Show the C# menu");
+        var menu = await host.App.Window.MenuAsync();
+        Assert.Equal([("Ping the host", "Ctrl+Shift+H")], menu.Items.Select(item => (item.Label, item.Shortcut)));
+        menu.Choose("Ping the host");
+        await Expect(host.Page.GetByText("Menu:")).ToHaveTextAsync("Menu: chosen Ping the host (Ctrl+Shift+H)");
+
+        Assert.Equal(2, host.Activity.Events.Count(e => e == "note ping"));
+        host.AssertClean();
+    }
+
+    private static async Task Until(Func<bool> done, string what)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"Timed out waiting until {what}.");
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
 }

@@ -54,6 +54,11 @@ internal sealed partial class AppWindow
             return Task.FromResult(new CloseReport(closed: true, null, false));
         }
 
+        if (reason == CloseReason.User && HidesToTray())
+        {
+            return Task.FromResult(new CloseReport(closed: false, null, false));
+        }
+
         if (_closeRequest is { IsCompleted: false } open)
         {
             _log.Step("close requested again: it joins the open request");

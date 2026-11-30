@@ -31,6 +31,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     private readonly SparApp _app;
     private readonly HostLog _log = new();
     private readonly WindowsShell _shell = new();
+    private WindowsTray? _tray;
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly SparFolders _folders;
@@ -293,6 +294,13 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             _devtools = Spar.Devtools.DevtoolsHost.Prepare(builder.Services, "windows");
         }
 
+        if (builder.TrayOptions is not null)
+        {
+            // A Development build's icon is its own, by the executable's path: it never takes the installed app's entry.
+            var executable = SparDevelopment.IsSupported || SparTestSession.IsSupported ? Environment.ProcessPath : null;
+            _tray = new WindowsTray(builder.AppId, executable, _log);
+        }
+
         var built = Task.Run(() => Build(_folders));
         _built = built;
         _windowSet = new AppWindowSet(builder, this, message => _log.Warn(message))
@@ -376,6 +384,11 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton<ICredentialStore>(new WindowsCredentials(builder.AppId, builder.CredentialOptions.IsRoaming));
         builder.Services.TryAddSingleton<External.INativeShell>(_shell);
         builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
+        if (_tray is not null)
+        {
+            builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
+        }
+
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -412,7 +425,13 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             _log.Info("UI-thread stall probe on.");
         }
 
+        _tray?.Attach(ui);
         _window!.Start(ui, theme, built);
+
+        // The icon once the services exist; a failed build leaves the window's own report to the user.
+        _ = built.ContinueWith(
+            task => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         _instance?.Listen(OnRelaunch, _log);
     }
 
@@ -452,6 +471,9 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         {
             return;
         }
+
+        // The icon first, on every way out: a close, Quit, the session's end and Ctrl+C all end here.
+        _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
 
         try
         {

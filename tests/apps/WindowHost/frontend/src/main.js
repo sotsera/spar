@@ -6,6 +6,7 @@ import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
+import { backendActions } from "@spar/app/actions";
 
 const connection = connectSpar(hostChannel(), fingerprint);
 
@@ -479,6 +480,15 @@ document.getElementById("menu-area").addEventListener("contextmenu", event => {
 on("menu-button", () => {
   menuStatus.textContent = "Menu: open";
   void showMenu({ x: 40, y: 60 });
+});
+
+// A C# action in a menu: choosing it asks the host to run it, as its shortcut, Ctrl+Shift+H, does.
+on("csharp-menu-button", () => {
+  menuStatus.textContent = "Menu: open";
+  void menus.show({ x: 40, y: 60 }, [backendActions.hostPing]).match({
+    success: () => { menuStatus.textContent = `Menu: chosen ${backendActions.hostPing.label} (${backendActions.hostPing.shortcut})`; },
+    errors: { dismissed: () => { menuStatus.textContent = "Menu: dismissed"; } },
+  });
 });
 
 // Message dialogs (docs/app-model.md 6.5): one from the page, one from C# (IDialogs), and the browser's own alert,

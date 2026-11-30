@@ -19,14 +19,19 @@ var app = SparApplication.Create(args, spar =>
         .RememberPlacement()
         .CloseToTray());
 
-    // A tray icon for the monitoring the tool keeps running (3.5). Decided.
+    // A C# action: the tray's menu names it, the page puts it in its menus as backendActions.pause, and its shortcut
+    // runs it while a window has the focus (6.4). Built in M3e step 5.
+    spar.Action<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause(), "Ctrl+Shift+P");
+
+    // A tray icon for the monitoring the tool keeps running (3.5). Built in M3e step 5.
     spar.Tray(t => t
         .Icon("assets/tray.png")
         .Tooltip("SQL Tool")
         .OnActivate(TrayAction.ShowWindow)
         .Menu(m => m
             .Item("Open", TrayAction.ShowWindow)
-            .Item<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause())
+            .Item("pause")
+            .Item<RecipeQueue>("clearQueue", "Clear queued recipes", queue => queue.Clear())
             .Separator()
             .Item("Quit", TrayAction.Quit)));
 

@@ -74,6 +74,10 @@ public sealed record SparFailure(string Kind, string Code, string Execution, str
     internal static SparFailure ForbiddenCommand(string window, string contract, string command) =>
         new("rejected", "forbidden-command", "notStarted", $"window '{window}' may not call {contract}.{command}");
 
+    /// <summary>A C# action outside the calling window's allow-list.</summary>
+    internal static SparFailure ForbiddenAction(string window, string id) =>
+        new("rejected", "forbidden-command", "notStarted", $"window '{window}' may not run the action '{id}'");
+
     internal static SparFailure TooLarge(int bytes, int limit) =>
         new("rejected", "too-large", "notStarted", $"the message is {bytes} bytes; the limit is {limit}");
 

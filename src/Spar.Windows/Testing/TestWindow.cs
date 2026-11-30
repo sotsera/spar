@@ -214,7 +214,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     public Task<SparTestWindowState> NativeStateAsync() => OnUiAsync(() =>
     {
         var (title, width, height, minimized, maximized, zoom, left, top) = _window.NativeState();
-        return Task.FromResult(new SparTestWindowState(title, width, height, minimized, maximized, zoom, left, top, _window.CaptureExcluded));
+        return Task.FromResult(new SparTestWindowState(title, width, height, minimized, maximized, zoom, left, top, _window.CaptureExcluded, _window.IsHidden));
     });
 
     public Task<string> TitleBarHitAsync(float x, float y) => OnUiAsync(() => Task.FromResult(_window.TitleBarProbe(x, y)));

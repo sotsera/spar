@@ -64,6 +64,9 @@ public sealed class SparTestOptions
     /// <summary>Keep the app's data root after the test (it is deleted by default).</summary>
     public bool KeepData { get; set; }
 
+    /// <summary>The command-line arguments <c>Program.cs</c> gets as <c>args</c>; none by default.</summary>
+    public List<string> Arguments { get; } = [];
+
     /// <summary>Changes the app's services. Runs after the app's registrations and Spar's defaults.</summary>
     public SparTestOptions Services(Action<IServiceCollection> configure)
     {
@@ -105,13 +108,15 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     private readonly BlobOwner _blobs;
     private SparPage? _page;
     private SparWindow? _window;
+    private TrayIcons.SparTray? _tray;
     private long _nextCallId;
 
-    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log, SparTestFileDialogs dialogs, SparTestDialogs messages, SparTestShell shell)
+    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log, SparTestFileDialogs dialogs, SparTestDialogs messages, SparTestShell shell, SparTestTray tray)
     {
         FileDialogs = dialogs;
         Dialogs = messages;
         Shell = shell;
+        Tray = tray;
         _session = session;
         _exit = exit;
         _app = app;
@@ -154,6 +159,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// folder): nothing opens under the test host; each opening the app's rules let through is recorded here.
     /// </summary>
     public SparTestShell Shell { get; }
+
+    /// <summary>
+    /// The app's notification-area icon, when <c>Program.cs</c> declares one: shown in no notification area, read and
+    /// clicked here, as <c>app.Tray.Click()</c> or <c>app.Tray.Choose("Quit")</c>.
+    /// </summary>
+    public SparTestTray Tray { get; }
 
     /// <summary>The app's clipboard: text in memory, never the machine's clipboard.</summary>
     public SparTestClipboard Clipboard { get; private init; } = null!;
@@ -243,6 +254,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var dialogs = new SparTestFileDialogs(problem => started?.ReportProblem(problem));
         var messages = new SparTestDialogs(problem => started?.ReportProblem(problem));
         var shell = new SparTestShell();
+        var tray = new SparTestTray();
         var clipboard = new SparTestClipboard();
         var credentials = new SparTestCredentials();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
@@ -255,6 +267,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<INativeFileDialogs>(dialogs);
                 services.AddSingleton<Dialogs.INativeMessages>(messages);
                 services.AddSingleton<External.INativeShell>(shell);
+                services.AddSingleton<TrayIcons.INativeTray>(tray);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -267,7 +280,8 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
         var exit = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         SparTestSession.Current = session;
-        var thread = new Thread(() => RunEntryPoint<TApp>(exit)) { Name = "Spar app (test)", IsBackground = true };
+        var arguments = options.Arguments.ToArray();
+        var thread = new Thread(() => RunEntryPoint<TApp>(arguments, exit)) { Name = "Spar app (test)", IsBackground = true };
         thread.Start(); // The thread captures the execution context, so it sees this session and no other.
         SparTestSession.Current = null;
 
@@ -282,8 +296,13 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         }
 
         var running = await session.Started;
-        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell) { Clipboard = clipboard, Credentials = credentials };
+        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell, tray) { Clipboard = clipboard, Credentials = credentials };
         started = testApp;
+
+        // The tray shows from the start, as a host shows it once its main window exists; the fake reaches no desktop. It is
+        // kept here: an app that ended itself has disposed its services by the time the test disposes it.
+        testApp._tray = running.Services.GetRequiredService<TrayIcons.SparTray>();
+        testApp._tray.Start();
         try
         {
             if (options.Surface == SparTestSurface.Browser)
@@ -350,6 +369,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         var failures = new List<Exception>();
+        _tray?.Stop();
         if (Surface is not null)
         {
             await Step(failures, async () => await Surface.DisposeAsync());
@@ -444,12 +464,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             + $"their own invocation and --filter-not-trait \"{trait}={name}\" keeps it out of the fast tests.");
     }
 
-    private static void RunEntryPoint<TApp>(TaskCompletionSource<int> exit)
+    private static void RunEntryPoint<TApp>(string[] arguments, TaskCompletionSource<int> exit)
         where TApp : ISparEntryPoint
     {
         try
         {
-            exit.TrySetResult(TApp.Run([]));
+            exit.TrySetResult(TApp.Run(arguments));
         }
         catch (Exception exception)
         {

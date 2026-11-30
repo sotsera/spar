@@ -209,6 +209,18 @@ internal static class Descriptors
         "{0}. The build reads the window kinds of spar.Window(kind, w => …) from Program.cs without running the app, for the page's WindowKind union in @spar/app/windows.",
         PageSecurity);
 
+    /// <summary>{0}: what the build cannot read, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor BackendActions = Error(
+        "SPAR108", "C# actions must be declared with constants the build can read",
+        "{0}. The build reads the id, the label and the shortcut of spar.Action(id, label, run, shortcut) from Program.cs without running the app, for the page's backendActions in @spar/app/actions.",
+        PageSecurity);
+
+    /// <summary>{0}: what the build cannot read, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor TrayIcon = Error(
+        "SPAR109", "The tray icon must be a constant the build can read",
+        "{0}. The build reads the path of spar.Tray(t => t.Icon(path)) from Program.cs without running the app, to embed the PNG in the app.",
+        PageSecurity);
+
     /// <summary>{0}: the method; {1}: what is wrong with it.</summary>
     public static readonly DiagnosticDescriptor SceneShape = Error(
         "SPAR110", "A scene is a static method that takes a SparScene and returns Task",

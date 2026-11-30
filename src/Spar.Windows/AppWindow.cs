@@ -386,7 +386,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         }
         else if (!PInvoke.IsWindowVisible(_window))
         {
-            PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOW);
+            PInvoke.ShowWindow(_window, _offscreen ? SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE : SHOW_WINDOW_CMD.SW_SHOW);
         }
 
         return PInvoke.SetForegroundWindow(_window);

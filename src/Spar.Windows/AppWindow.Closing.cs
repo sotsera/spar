@@ -35,6 +35,9 @@ internal sealed partial class AppWindow
     /// <summary>The open close request, which a second one joins.</summary>
     private Task<CloseReport>? _closeRequest;
 
+    /// <summary>1 while a Ctrl+C's <c>WM_CLOSE</c> is on its way: it closes as the app's own close, never to the tray.</summary>
+    private int _consoleClose;
+
     /// <summary>
     /// A close request (UI thread): <see cref="CloseReason.User"/> for the close button and Alt+F4, or a window test's
     /// request with its reason and mode. <paramref name="questions"/> answers what would otherwise be a native dialog.
@@ -45,6 +48,11 @@ internal sealed partial class AppWindow
         if (_state == State.Closing)
         {
             return Task.FromResult(new CloseReport(closed: true, null, false));
+        }
+
+        if (reason == CloseReason.User && HidesToTray())
+        {
+            return Task.FromResult(new CloseReport(closed: false, null, false));
         }
 
         if (_closeRequest is { IsCompleted: false } open)
@@ -72,7 +80,9 @@ internal sealed partial class AppWindow
             return false;
         }
 
-        // PostMessage may be called from any thread; the request itself runs on the UI thread.
+        // PostMessage may be called from any thread; the request itself runs on the UI thread, as the app's own close: a
+        // main window that closes to the tray still closes for Ctrl+C.
+        Interlocked.Exchange(ref _consoleClose, 1);
         PInvoke.PostMessage(window, PInvoke.WM_CLOSE, default, default);
         return true;
     }
@@ -82,7 +92,8 @@ internal sealed partial class AppWindow
     {
         if (_state != State.Closing)
         {
-            _ = RequestCloseAsync(CloseReason.User, _automated, questions: null);
+            var reason = Interlocked.Exchange(ref _consoleClose, 0) == 1 ? CloseReason.App : CloseReason.User;
+            _ = RequestCloseAsync(reason, _automated, questions: null);
         }
     }
 

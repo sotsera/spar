@@ -14,9 +14,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="PlannedBuilder.cs" />
-    <Compile Include="PlannedWindow.cs" />
-    <Compile Include="..\Spar.Stubs\Tray.cs" Link="Stubs\Tray.cs" />
     <Compile Include="..\Spar.Stubs\Taskbar.cs" Link="Stubs\Taskbar.cs" />
     <Compile Include="..\Spar.Stubs\SystemEvents.cs" Link="Stubs\SystemEvents.cs" />
     <Compile Include="..\Spar.Stubs\Network.cs" Link="Stubs\Network.cs" />

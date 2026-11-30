@@ -40,6 +40,7 @@ public sealed class SparApplication
         Console.WriteLine($"log file {logging.WritesFile}, level {logging.DefaultLevel?.ToString() ?? "the build's"}, categories {string.Join(", ", logging.Categories.Select(c => $"{c.Category} {c.Level}"))}");
         Console.WriteLine($"folders resolved early: {_builder.ResolvedFolders?.ToString() ?? "no"}");
         Console.WriteLine($"tray: {_builder.TrayOptions?.TooltipText} [{string.Join(" | ", _builder.TrayOptions?.MenuItems.Items ?? [])}], close to tray {window.HidesToTray}");
+        Console.WriteLine($"actions: {string.Join(" | ", _builder.Actions)}");
 
         foreach (var service in _builder.Services)
         {
@@ -50,7 +51,7 @@ public sealed class SparApplication
     }
 }
 
-public sealed class SparBuilder
+public sealed partial class SparBuilder
 {
     internal SparBuilder()
     {

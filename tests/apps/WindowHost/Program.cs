@@ -14,6 +14,11 @@ var app = SparApplication.Create(args, spar =>
         {
             w.ProtectFromCapture();
         }
+
+        if (args.Contains("--tray"))
+        {
+            w.CloseToTray();
+        }
     });
 
     // Window kinds the page opens (decision "M3d's decide-first questions", item 3): notes, any number; one panel, which
@@ -45,6 +50,25 @@ var app = SparApplication.Create(args, spar =>
 
         return activity.BackendAnswer;
     });
+
+    // --tray gives the app a tray icon, which its close button hides the main window to (docs/app-model.md 3.5): only on
+    // request, since its Production executable also runs on a developer's desktop, where an icon would leave an entry.
+    if (args.Contains("--tray"))
+    {
+        spar.Tray(t => t
+            .Icon("assets/tray.png")
+            .Tooltip("Window host")
+            .OnActivate(TrayAction.ShowWindow)
+            .Menu(m => m
+                .Item("Open", TrayAction.ShowWindow)
+                .Item("hostPing")
+                .Item<Activity>("trayNote", "Note from the tray", activity => activity.Noted("tray"))
+                .Separator()
+                .Item("Quit", TrayAction.Quit)));
+    }
+
+    // A C# action (docs/app-model.md 6.4): the page shows it in a menu, and its shortcut runs it while the window has the focus.
+    spar.Action<Activity>("hostPing", "Ping the host", activity => activity.Noted("ping"), "Ctrl+Shift+H");
 
     spar.Services.AddSingleton<Activity>();
 });

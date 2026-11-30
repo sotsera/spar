@@ -62,6 +62,7 @@ internal sealed partial class AppWindow
     /// <summary>The window's grants and dialogs, once the bridge made them (<see cref="IWindowControl.HostWindow"/>).</summary>
     private volatile HostWindow? _host;
     private CloseGuard? _guard;
+    private ITray? _tray;
     private MainLoop? _ui;
     private SchemeServer? _pages;
     private ScriptBridge? _bridge;
@@ -367,6 +368,7 @@ internal sealed partial class AppWindow
             }
 
             _guard = new CloseGuard(_app.Builder.CloseGuard, running.Services, _log.Logger);
+            _tray = running.Services.GetService<ITray>();
             _hangHook.Start(running.Services);
         }
         catch (Exception exception)

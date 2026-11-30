@@ -329,6 +329,9 @@ internal static unsafe partial class Gtk
     [LibraryImport(Library)]
     public static partial void gtk_widget_set_visible(nint widget, int visible);
 
+    [LibraryImport(Library)]
+    public static partial int gtk_widget_get_visible(nint widget);
+
     /// <summary>A box with no children (orientation 0, horizontal), owned by the container it is given to.</summary>
     [LibraryImport(Library)]
     public static partial nint gtk_box_new(int orientation, int spacing);

@@ -34,6 +34,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
     private readonly SparApp _app;
     private readonly HostLog _log = new();
     private readonly LinuxShell _shell = new();
+    private LinuxTray? _tray;
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly string _identity;
@@ -333,6 +334,11 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         {
             using var scope = ui.Enter("window start");
             _window!.Start(ui, theme, built);
+
+            // The icon once the services exist, set up on the loop, whose context its bus callbacks then run in.
+            _ = built.ContinueWith(
+                task => ui.Post(() => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(), "tray"),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         }
         catch (Exception exception)
         {
@@ -490,6 +496,12 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton<ICredentialStore>(new LinuxCredentials(builder.AppId));
         builder.Services.TryAddSingleton<External.INativeShell>(_shell);
         builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
+        if (builder.TrayOptions is not null)
+        {
+            _tray = new LinuxTray(builder.AppId, _log);
+            builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
+        }
+
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -533,6 +545,9 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         {
             return;
         }
+
+        // The icon first, on every way out: a close, Quit and the session's end all end here.
+        _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
 
         try
         {

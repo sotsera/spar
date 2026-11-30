@@ -104,7 +104,7 @@ internal sealed partial class AppWindow : IContextMenus
     /// A popup menu with the items, each command numbered by its place in <paramref name="ids"/> plus one (0 is the
     /// answer for nothing chosen). Destroying the menu destroys its submenus.
     /// </summary>
-    private static unsafe HMENU BuildMenu(IReadOnlyList<MenuItem> items, List<string> ids)
+    internal static unsafe HMENU BuildMenu(IReadOnlyList<MenuItem> items, List<string> ids)
     {
         var menu = PInvoke.CreatePopupMenu();
         foreach (var item in items)

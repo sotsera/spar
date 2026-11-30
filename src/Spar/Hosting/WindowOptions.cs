@@ -58,6 +58,9 @@ public sealed class WindowOptions
     /// <summary>Whether the kind named its route (a kind needs one).</summary>
     internal bool HasRoute { get; private set; }
 
+    /// <summary>Whether the close button hides the main window to the tray instead of closing it.</summary>
+    internal bool HidesToTray { get; private set; }
+
     /// <summary>The allow-list resolved against the app's contracts when the app starts; null when the window may call every one.</summary>
     internal WindowAccess? Access { get; set; }
 
@@ -180,6 +183,19 @@ public sealed class WindowOptions
     public WindowOptions RememberPlacement(bool remember = true)
     {
         RemembersPlacement = remember;
+        return this;
+    }
+
+    /// <summary>
+    /// The close button, Alt+F4 and the taskbar's Close hide the main window instead of closing it (<c>docs/app-model.md</c>
+    /// 3.5); the tray's <see cref="TrayAction.ShowWindow"/> shows it again with the page as it was. Quit, the app's own
+    /// <c>CloseAsync</c> and the session's end still close it, through its guards. Where the desktop has no tray
+    /// (<see cref="ITray.IsAvailable"/> false) the window minimizes instead, so it stays reachable. Needs
+    /// <c>spar.Tray(…)</c>, and only the main window takes it: the start fails otherwise.
+    /// </summary>
+    public WindowOptions CloseToTray()
+    {
+        HidesToTray = true;
         return this;
     }
 

@@ -72,6 +72,13 @@ public sealed class TrayMenu
         return this;
     }
 
+    /// <summary>A C# action declared with spar.Action, by its id.</summary>
+    public TrayMenu Item(string actionId)
+    {
+        _items.Add($"[{actionId}]");
+        return this;
+    }
+
     /// <summary>An item whose handler gets a service from the app's container. <paramref name="id"/> lets <see cref="ITray"/> change it later.</summary>
     public TrayMenu Item<TService>(string id, string label, Action<TService> handler)
         where TService : notnull

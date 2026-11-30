@@ -89,6 +89,8 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
   - the CSP (plan 3b);
   - the permissions (plan 3b);
   - the window kinds, whose names become a TypeScript union in `@spar/app/windows` (6.7);
+  - the C# actions' ids, labels and shortcuts, which become `backendActions` in `@spar/app/actions` (6.4);
+  - the tray's icon, a PNG the build embeds in the app (3.5);
   - the window colours (plan 3d).
 - **Run at start-up, so ordinary values are fine:** every other configuration call runs when the app starts and may use run-time values. The example does so with `spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")))` and with the tray menu's lambda. `spar.ResolveFolders()` gives the configuration the folders the app's services will get, for what it builds itself (3.13).
 
@@ -116,14 +118,19 @@ var app = SparApplication.Create(args, spar =>
         .RememberPlacement()
         .CloseToTray());
 
-    // A tray icon for the monitoring the tool keeps running (3.5). Decided.
+    // A C# action: the tray's menu names it, the page puts it in its menus as backendActions.pause, and its shortcut
+    // runs it while a window has the focus (6.4). Built in M3e step 5.
+    spar.Action<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause(), "Ctrl+Shift+P");
+
+    // A tray icon for the monitoring the tool keeps running (3.5). Built in M3e step 5.
     spar.Tray(t => t
         .Icon("assets/tray.png")
         .Tooltip("SQL Tool")
         .OnActivate(TrayAction.ShowWindow)
         .Menu(m => m
             .Item("Open", TrayAction.ShowWindow)
-            .Item<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause())
+            .Item("pause")
+            .Item<RecipeQueue>("clearQueue", "Clear queued recipes", queue => queue.Clear())
             .Separator()
             .Item("Quit", TrayAction.Quit)));
 
@@ -453,7 +460,7 @@ public interface IConnections
 
 ### 3.5 Native services: the tray
 
-**Decided** (2026-11-14). The tray is declared in `Program.cs` (section 2). App services change it at run time through the injectable `ITray`. The page reaches the tray only through the app's own contracts.
+**Decided** (2026-11-14); built in M3e step 5. The tray is declared in `Program.cs` (section 2). App services change it at run time through the injectable `ITray`, from any thread. The page reaches the tray only through the app's own contracts.
 
 File `SqlTool/Monitoring/InstanceMonitor.cs`:
 
@@ -482,11 +489,20 @@ public sealed class InstanceMonitor(ITray tray) : IMonitor
 ```
 
 - **Window placement** (decided 2026-11-14): `Size` sets the first start, centred. `RememberPlacement()`, the default for the main window, saves size, position, maximized state and screen in the app's data folder and restores them on a visible screen; Wayland restores size and maximized state only. App services change windows through the injectable `IWindows`.
-- **Built-in actions:** `ShowWindow` and `Quit` need no app code, and `Quit` goes through the normal shutdown.
-- **Items with a handler** get a service from the app's container, and an id that `ITray` uses to change them later.
+- **The icon** is a PNG in the project, which the build embeds in the app: give `Icon` its path as a constant (SPAR109 otherwise); a missing file or one that is not a PNG fails the build. Windows makes the small icon of the screen's scale from it; Linux sends its pixels to the panel, which scales them. A square of 32 or 64 pixels reads well everywhere. The tooltip has at most 127 characters, Windows' limit.
+- **The menu's items:**
+  - built-in actions: `ShowWindow` shows the main window, hidden or minimized, and brings it to the front; `Quit` closes it through its guards, as the app's own close (`CloseReason.App`), so the app ends as it does from its close button;
+  - C# actions by id, `.Item("pause")`, with their label (6.4);
+  - items of the tray only, `.Item<TService>(id, label, handler)`, whose handler gets a service from the app's container;
+  - separators.
+
+  An item with an id (a C# action's or the tray's own) can be checked and disabled through `ITray`; ids are shared with the C# actions, so one declared twice fails the start. What an item runs, and a C# action, runs on the thread pool in a scope of its own; an exception is logged.
+- **Close to tray:** `CloseToTray()` on the main window makes the close button, Alt+F4 and the taskbar's Close hide the window, its page kept as it was, without asking the guards; a click on the icon or `ShowWindow` brings it back. Quit, the app's own `CloseAsync`, Ctrl+C in a terminal and the session's end still close it. Only the main window takes it, and only with a tray: the start fails otherwise.
+- **No phantom icons and no stray entries:** the icon goes on every way out (a close, Quit, the session's end, Ctrl+C, an unhandled exception), and a start removes the icon a killed run left. On Windows a Production build keeps one entry under "Other system tray icons" across updates, where the user chooses whether it shows; a Development or Test build has an icon of its own, by its executable's path, and removes its entry when its icon goes. On Linux the icon goes with the process.
 - **Linux safety:**
-  - Some Linux hosts send no clicks, so a diagnostic warns when the `OnActivate` action is not also in the menu.
-  - Where no tray exists (`ITray.IsAvailable` is false), `CloseToTray` minimises instead of hiding, so the window stays reachable.
+  - Some Linux panels send no clicks, so the start logs a warning when the `OnActivate` action is not also in the menu.
+  - Where no tray exists (`ITray.IsAvailable` is false: GNOME without its AppIndicator extension, a session without a panel), `CloseToTray` minimises instead of hiding, so the window stays reachable.
+- **Tests:** the test host's tray, `app.Tray`, reaches no desktop: it shows the icon, tooltip and menu as the user would see them, and a test clicks it or chooses an item, as `app.Tray.Click()` and `app.Tray.Choose("Quit")`; `app.Tray.Unavailable()` stands for a desktop without a tray. `SparTestOptions.Arguments` passes `Program.cs` its `args`, for an app that declares its tray only on request.
 
 ### 3.6 Native services: file dialogs
 
@@ -968,6 +984,9 @@ public sealed class RecipeQueue
     }
 
     public bool TryTake([NotNullWhen(true)] out string? path) => _files.TryDequeue(out path);
+
+    /// <summary>Forgets the recipes not started yet: the tray's "Clear queued recipes" (3.5).</summary>
+    public void Clear() => _files.Clear();
 }
 ```
 
@@ -1624,11 +1643,12 @@ export const useDark = () =>
 
 ### 6.4 Actions, context menus and shortcuts
 
-**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, context menus in step 2. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
+**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, context menus in step 2, C# actions in step 5. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
 
 File `frontend/src/actions.ts`:
 
 ```ts
+import { backendActions } from "@spar/app/actions";
 import { actions, menus } from "@spar/app/sdk";
 
 declare function copySelectedRow(): void;
@@ -1646,8 +1666,9 @@ export const appActions = actions.define({
 export function attachGridMenu(grid: HTMLElement): void {
   grid.addEventListener("contextmenu", async e => {
     e.preventDefault();
-    // A native popup at the pointer: actions, a separator, and an inline item.
-    await menus.show(e, [appActions.copyRow, appActions.findTable, "-", { label: "Refresh", run: refresh }]).match({
+    // A native popup at the pointer: actions, a C# action declared in Program.cs, a separator, and an inline item.
+    const pause = backendActions.pause;
+    await menus.show(e, [appActions.copyRow, appActions.findTable, pause, "-", { label: "Refresh", run: refresh }]).match({
       success: () => {},
       errors: { dismissed: () => {} },
     });
@@ -1675,7 +1696,12 @@ export function attachGridMenu(grid: HTMLElement): void {
   - Each OS keeps its own menu: on Windows a disabled item takes the highlight but runs nothing, and the click that closes the menu reaches the page; on Linux keys skip a disabled item, and the closing click is kept from the page.
   - Tests: a window test never shows a native menu. `app.Window.MenuAsync()` takes the next menu the page shows, whose items read as the user sees them, and `Choose("Copy row")` or `Dismiss()` answers it; `Page.Mouse.ClickAsync(x, y, button: SparMouseButton.Right)` is a trusted right click. In a page test the fake dismisses every menu unless `spar.chooseMenuItem("Copy row")` armed a choice, and `spar.menus()` reads the menus back.
 - **WebView's default context menu** is off. Text fields keep a minimal native Cut, Copy, Paste and Select all unless the app replaces it.
-- **C# actions,** declared in `SparApplication.Create` with a C# handler, share the same ids with the tray and page menus. A duplicate id fails at startup, and an analyzer reports constant ids at build time.
+- **C# actions** (built in M3e step 5): `spar.Action<TService>(id, label, run, shortcut)` in `SparApplication.Create` (section 2), `run` taking the service, or the service and a cancellation token for async work.
+  - The build reads the id, the label and the shortcut, so give them as constants, each call a statement of its own directly in `Create` (SPAR108 otherwise). An id is camelCase ASCII; the shortcut is a string, or `new Shortcut(Windows: "Ctrl+Y", Linux: "Ctrl+Shift+Z")` per OS.
+  - The page gets them as `backendActions` from `@spar/app/actions`, one action per id: a menu takes them like the page's own, and importing the module makes their shortcuts work, as the page's do. Running one asks the host to run it on the thread pool, in a scope of its own; a failure reaches `configureSpar`'s `onFailure`. They are always enabled and unchecked in the page; the tray shows their state as `ITray` sets it.
+  - Ids are shared with the tray's menu and the page's actions: a C# action declared twice, or with a tray item's id, fails the start, and a page action with a C# action's id throws, naming both.
+  - A window with an allow-list (6.7) runs only the C# actions it names with `AllowActions("pause")`.
+  - Tests: a window test presses the shortcut or chooses the item, and the C# side runs; in a page test the fake answers every C# action and `spar.ranActions()` reads the ids the page ran.
 - **Not in the first version:** a native menu bar, and system-wide shortcuts.
 
 ### 6.5 Native dialogs

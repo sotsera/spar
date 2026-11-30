@@ -30,12 +30,13 @@ public static class SparApplication
         var builder = new SparBuilder(args, SparApp.AppIdOf(catalog), testDataRoot);
         configure(builder);
         builder.ResolveWindows(catalog);
+        builder.ResolveTray(catalog);
         return new SparApp(builder, catalog, session);
     }
 }
 
 /// <summary>What <c>Program.cs</c> configures.</summary>
-public sealed class SparBuilder
+public sealed partial class SparBuilder
 {
     /// <summary>The test host's data root when <c>Program.cs</c> runs under it, else null.</summary>
     private readonly string? _testDataRoot;
@@ -54,6 +55,7 @@ public sealed class SparBuilder
         AppId = appId;
         _testDataRoot = testDataRoot;
         Services.AddSingleton(ShellOptions);
+        Services.AddSingleton(Actions);
     }
 
     public string[] Args { get; }
@@ -169,7 +171,7 @@ public sealed class SparBuilder
         {
             if (options.AllowList is { } list)
             {
-                options.Access = AppWindows.WindowAccess.Resolve(options.Kind ?? AppWindows.WindowRoutes.Main, list, catalog);
+                options.Access = AppWindows.WindowAccess.Resolve(options.Kind ?? AppWindows.WindowRoutes.Main, list, catalog, Actions);
             }
         }
     }

@@ -20,7 +20,7 @@ internal static class ClientNames
     /// <summary>Subpaths the package uses itself; contract names become subpaths and folders, so case is ignored.</summary>
     public static readonly HashSet<string> ReservedSubpaths = new(StringComparer.OrdinalIgnoreCase)
     {
-        "sdk", "vite", "windows", "telemetry", "shared", "spar", "testing",
+        "sdk", "vite", "windows", "telemetry", "shared", "spar", "testing", "actions",
     };
 
     /// <summary>The names every contract module declares besides its contract object, its readers, writers and decoders.</summary>

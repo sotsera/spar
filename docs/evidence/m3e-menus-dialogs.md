@@ -247,3 +247,89 @@ Checked:
 Not checked: a portal-only Linux desktop (Flatpak's OpenURI and file manager), Wayland, a link in a browser that is not
 the default, opening on a second monitor, Windows 10, a file on a network share or with the mark of the web (Windows asks
 before running such a file only for types it reports as dangerous, which Spar refuses unless declared).
+
+## C# actions, the tray and close to tray (step 5)
+
+Built: C# actions, `spar.Action<TService>(id, label, run, shortcut)` with `Shortcut` (`src/Spar/Actions/`), read by the
+build (`ActionsAnalysis`, SPAR108) into the generated `@spar/app/actions`, whose `backendActions` the SDK makes page
+actions (`src/Spar.Client/src/backendActions.ts`) that run through the host command `spar.runAction`; the tray,
+`spar.Tray(…)`, `ITray` and `CloseToTray()` (`src/Spar/Tray/`), its icon's path read by the build (`TrayIconAnalysis`,
+SPAR109) and the PNG embedded (`SparEmbedTrayIcon`); Windows' tray (`src/Spar.Windows/Menus/WindowsTray.cs`,
+`Interop/NotifyIcon.cs`) and Linux's (`src/Spar.Linux/Menus/LinuxTray.cs`, `LinuxTray.Menu.cs`, `Interop/GDBus.cs`);
+close to tray in both hosts' close paths (`Menus/AppWindow.Tray.cs`); the test host's `app.Tray` and
+`SparTestOptions.Arguments`; the page-test fake's `spar.ranActions()` (`docs/app-model.md` 2, 3.5 and 6.4;
+`docs/design/hosts.md`, "Built in M3e step 5"). WindowHost declares a C# action, `hostPing` (Ctrl+Shift+H), with a
+"Show the C# menu" button, and with `--tray` a tray (Open, the C# action, a tray item, Quit) and `CloseToTray()`.
+
+Choices made while building (for the M3e record):
+- **C# actions in the page are always enabled and unchecked:** their state lives in C#, and the page reads an action's
+  state synchronously as a menu opens. The tray shows the state `ITray` gives its items.
+- **The generated module registers the shortcuts when imported,** so the package's `sideEffects` names `actions.js`,
+  and only it; `actions` is a reserved contract name.
+- **A window with an allow-list runs no C# action unless its list names it** (`AllowActions("pause")`), checked at
+  start against `Program.cs`'s actions, so the allow-list's default stays "nothing beyond what is named".
+- **Three kinds of tray item:** built-in (`Item("Open", TrayAction.ShowWindow)`), a C# action by id (`Item("pause")`,
+  the action's label), and a tray-only item with a handler (`Item<TService>(id, label, handler)`); ids are shared with
+  the C# actions, so a clash fails at start. At most 64 items; a tooltip of at most 127 characters (Windows' limit).
+- **The icon's path is read wherever `Icon(…)` is called,** not only directly in `Create`: an app may declare its tray
+  only on request (WindowHost's `--tray`, since its Production executable runs on developers' desktops), and the build
+  still embeds the one file every call names. A second, different path is SPAR109.
+- **The tray starts once the services exist** and stops first on every way out the host has; on Windows also from
+  `ProcessExit` and `UnhandledException`.
+- **Windows' GUID** is a name-based GUID (RFC 9562 version 5, SHA-1) of the app's id in Production, of the id and the
+  executable's full path in upper case otherwise. The owner is a hidden top-level tool window of the UI thread.
+- **Linux builds the D-Bus values from GVariant's text format** (`g_variant_parse`), the pixmap from constructors; a
+  checked item is a `checkmark` toggle only while checked, so an unchecked item shows no empty box. `Activate` runs the
+  click; `SecondaryActivate`, `ContextMenu` and `Scroll` do nothing (the panel draws the menu).
+- **Close to tray skips the guards:** hiding loses nothing, so the page's and the backend's guards are asked only when
+  the window really closes. Windows' Ctrl+C in a terminal (a Development build's) closes as the app's own close.
+- **Linux safety's diagnostic is a warning in the log at start,** not an analyzer: whether the click's action is in
+  the menu is known only at run time.
+
+Checked:
+- **SDK tests** (`test/backendActions.test.ts`, 5): each C# action a page action with its label and this OS's shortcut;
+  its shortcut sends `spar.runAction`; a page action with its id throws, naming both; a failure reaches `onFailure`;
+  the page-test fake records the ids. The whole SDK: 505 tests, the type check with TypeScript 6 and 7.
+- **Build tests:** the generator (`BackendActionsTests`, `TrayIconTests`): constants in every readable shape, named
+  arguments and both shortcut forms, SPAR108 for a label, an id, a shortcut or a call the build cannot read, SPAR109 for
+  an icon path that is not a constant, a conditional tray accepted; 161 of 161. The client step (`BackendActionsFileTests`,
+  `TrayIconFileTests`): `actions.js` and `actions.d.ts` with labels, quoting and per-OS shortcuts, an empty module, the
+  package's `sideEffects` and export, the icon's path and two paths refused; 77 of 77.
+- **Core tests** (`BackendActionTests`, `TrayCoreTests`): an action runs with its service from a scope of its own; an
+  unknown id or a malformed request refused; the exception `failed`, its own cancellation `cancelled`; allow-lists; a
+  duplicate id with an action or a tray item; the tray's menu as declared, a choice running its item, a disabled or
+  unknown one nothing, `ITray`'s changes reaching the icon only while shown, the start's checks (no icon, an icon not
+  embedded, an undeclared action, close to tray without a tray or on a kind, a second tray); Windows' identities and the
+  976-byte structure; Linux's pixels and GVariant text. `Spar.Tests` 1,122 passed (17 skipped), the static state
+  reviewed.
+- **Window tests**, both hosts: `ActionTests` (a C# action's shortcut and the C# menu, 4 of 4 with the page actions) and
+  `TrayTests` (the fake tray's menu, its items run and `ITray`'s changes; the close button hiding the window and a click
+  showing it with the typed text kept; without a tray a minimize, and Quit closing through the guards with
+  `CloseReason.App`). Windows: the whole window suite, 181 passed (120 skipped). Linux, with `MenuTests`, `OutsideTests`
+  and the real tray: 16 of 16, twice. On Linux the test display has no window manager, so the minimize is checked on
+  Windows only.
+- **The real Linux tray** (`LinuxTrayTests`, the test session's private bus): a fake `StatusNotifierWatcher` takes the
+  item's registration; `GetAll` gives the id, the tooltip, a 32 × 32 `IconPixmap` and the menu's path; `GetLayout` the
+  labels and the separator; `Event` and `EventGroup` with `clicked` run the item, `Activate` the click; a changed
+  tooltip and check mark show at once, the layout's revision moved to 3; the watcher gone, the tray is unavailable, and
+  it registers again with the next one; stopped, its bus name is gone.
+- **The real Windows tray** (`TrayRealTests`, Sandbox user session, build 26100): WindowHost's Production executable with
+  `--tray` has its icon under its Production GUID and an entry under "Other system tray icons"; promoted (`IsPromoted`)
+  and Explorer restarted (taskbar back in 209–320 ms), the icon is added again at (1338,775)–(1370,823); the close
+  button hides the window, a real click on the icon shows it; a real right click opens the menu, ArrowUp and Enter choose
+  Quit, the app exits with 0, the icon is gone and the Production entry stays. A Development identity's icon removed its
+  own entry when it went. The first runs found that the icon's rectangle is empty for a moment after Explorer restarts
+  (a click then misses it; now a pitfall), and that a window test without the `Surface` trait fails the process's
+  one-time window check for the tests after it. The suite: 43 of 43; the context menu's median 35.6 ms in that run.
+- **NativeAOT:** the Linux window tests published with NativeAOT, 151 of 152 with 5 skips: the one failure was the
+  Secret Service test ("collection/login does not exist"), which passed alone in the same executable 3 times of 3 and on
+  CoreCLR twice; a first run during the Sandbox run had found a test host bug (stopping the tray of an app that had
+  ended itself disposed its services first), fixed. The Sandbox suite runs the Windows window tests with NativeAOT. The
+  console harness: 3,550,720 bytes (3,510,784 at step 3), within its 4 MB budget; the build tests 8 of 8.
+- **The app model:** 11 of 11, with section 2's tray and C# action, 3.5 and 6.4's `backendActions` through real Spar
+  (`PlannedBuilder` and `PlannedWindow` removed; the real build embeds the document's icon). The Notebook 13 of 13.
+
+Not checked: a real GNOME (with its AppIndicator extension) or KDE panel, Wayland, Windows 10's phantom icons after a
+kill, a scale other than 100 % (the icon at 125–200 % is in the plan's table of checks that need the user), the icon's
+`WM_DPICHANGED` path, keyboard access to the icon (Win+B), a screen reader on the icon's menu, `SecondaryActivate` and
+`Scroll` from a real panel, and the Development build's entry removal from a real `spar dev` run on the user's desktop.

@@ -630,6 +630,8 @@
     <SparContractSnapshot Condition="'$(SparContractSnapshot)' == ''">Update</SparContractSnapshot>
     <SparClientInventory>$(IntermediateOutputPath)spar-client.inventory</SparClientInventory>
     <SparClientStamp>$(IntermediateOutputPath)spar-client.stamp</SparClientStamp>
+    <!-- The tray icon's path in the project as the client step read it from Program.cs; empty without a tray. -->
+    <SparTrayIconFile>$(IntermediateOutputPath)spar-tray-icon.txt</SparTrayIconFile>
     <!-- The SDK's version, an input of the client step (plan section 1), in the package's sparSdk field; 0.0.0 from source. -->
     <SparClientVersion Condition="'$(SparSdkVersion)' != ''">$(SparSdkVersion)</SparClientVersion>
     <SparClientVersion Condition="'$(SparClientVersion)' == ''">0.0.0</SparClientVersion>
@@ -677,7 +679,7 @@
       <_SparClientInventoryLine Include="contracts=$(SparContractAssemblies)" />
       <_SparClientInventoryLine Include="sdk=$(SparClientVersion)" />
       <_SparClientInventoryLine Include="telemetry=$(SparPageTelemetry)" />
-      <FileWrites Include="$(SparClientInventory);$(SparClientStamp)" />
+      <FileWrites Include="$(SparClientInventory);$(SparClientStamp);$(SparTrayIconFile)" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(SparClientInventory)" Lines="@(_SparClientInventoryLine)"
@@ -685,6 +687,7 @@
 
     <!-- The package's files change only when their content does, so they cannot be Outputs; a deleted one reruns the step. -->
     <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparClientDirectory)package.json')" />
+    <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparTrayIconFile)')" />
   </Target>
 
   <Target Name="SparClient"
@@ -705,7 +708,8 @@
                 ContractAssemblies="$(SparContractAssemblies)"
                 SdkVersion="$(SparClientVersion)"
                 ProjectFile="$(MSBuildProjectFullPath)"
-                PageTelemetry="$(SparPageTelemetry)" />
+                PageTelemetry="$(SparPageTelemetry)"
+                TrayIconFile="$(SparTrayIconFile)" />
 
     <Touch Files="$(SparClientStamp)" AlwaysCreate="true" />
   </Target>
@@ -925,6 +929,30 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The tray's icon (decision "M3e's decide-first questions", item 8): the PNG Program.cs names in spar.Tray(t => t.Icon(…)),
+    read by the client step, into the app's assembly as Spar.TrayIcon. A missing file, or one that is not a PNG, fails here.
+  -->
+  <Target Name="SparEmbedTrayIcon"
+          Condition="'$(SparIsApp)' == 'true' and Exists('$(SparTrayIconFile)')">
+    <ReadLinesFromFile File="$(SparTrayIconFile)">
+      <Output TaskParameter="Lines" PropertyName="_SparTrayIcon" />
+    </ReadLinesFromFile>
+    <PropertyGroup Condition="'$(_SparTrayIcon)' != ''">
+      <_SparTrayIconPath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(_SparTrayIcon)'))))</_SparTrayIconPath>
+      <_SparTrayIconExtension>$([System.IO.Path]::GetExtension($(_SparTrayIcon)).ToLowerInvariant())</_SparTrayIconExtension>
+    </PropertyGroup>
+
+    <Error Condition="'$(_SparTrayIcon)' != '' and !Exists('$(_SparTrayIconPath)')"
+           Text="Spar: the tray's icon '$(_SparTrayIcon)', named in Program.cs, is not in the project ($(_SparTrayIconPath)). Add the PNG there, or name the file the project has." />
+    <Error Condition="'$(_SparTrayIcon)' != '' and '$(_SparTrayIconExtension)' != '.png'"
+           Text="Spar: the tray's icon '$(_SparTrayIcon)' is not a .png file; the tray takes a PNG, which each OS scales to its panel." />
+
+    <ItemGroup Condition="'$(_SparTrayIcon)' != ''">
+      <EmbeddedResource Include="$(_SparTrayIconPath)" LogicalName="Spar.TrayIcon" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="SparFrontend"
           DependsOnTargets="SparFrontendInstall;SparFrontendTypeCheck;SparFrontendBuild;SparFrontendPack"
           Condition="'$(SparIsApp)' == 'true' and '$(SparHasFrontend)' == 'true' and '$(DesignTimeBuild)' != 'true'" />
@@ -936,7 +964,7 @@
   -->
   <Target Name="SparBuildSteps"
           BeforeTargets="PrepareResources"
-          DependsOnTargets="SparCheckAppId;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparFrontend;SparEmbedFrontend"
+          DependsOnTargets="SparCheckAppId;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparEmbedTrayIcon;SparFrontend;SparEmbedFrontend"
           Condition="'$(SparIsApp)' == 'true' and '$(DesignTimeBuild)' != 'true'" />
 
   <!--

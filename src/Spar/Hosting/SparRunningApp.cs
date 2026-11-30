@@ -36,6 +36,9 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddScoped<IDialogs, Dialogs.SparDialogs>();
         services.TryAddSingleton<IShell>(provider => new External.SparShell(
             provider.GetService<ShellOptions>() ?? new ShellOptions(), provider.GetService<External.INativeShell>(), provider.GetService<External.IFileDanger>()));
+        services.TryAddSingleton(provider => new TrayIcons.SparTray(
+            provider.GetService<TrayOptions>(), provider.GetService<Actions.SparActions>() ?? new Actions.SparActions(), provider, provider.GetService<TrayIcons.INativeTray>()));
+        services.TryAddSingleton<ITray>(provider => provider.GetRequiredService<TrayIcons.SparTray>());
         services.TryAddSingleton<IClipboard, NoClipboard>();
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
         catalog.AddServices(services);

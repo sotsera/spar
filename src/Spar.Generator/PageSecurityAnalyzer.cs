@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Spar.Generator;
 
 /// <summary>
-/// Shows page security problems at their locations as you type (plan section 3b; SPAR101–SPAR106), from the analysis
+/// Shows page security problems at their locations as you type (plan section 3b; SPAR101–SPAR109), from the analysis
 /// the generator and the client step use: a <c>ContentSecurity</c> or <c>Permissions</c> call the build cannot read
 /// where it sits, and, in each <c>SparApplication.Create</c> configuration, values that are not constants, shapes the
 /// build cannot read, and sources the policy refuses; and the window colours the page's theme style needs (SPAR106).
@@ -24,6 +24,8 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
         Descriptors.NonceWithInlineStyles,
         Descriptors.WindowColours,
         Descriptors.WindowKinds,
+        Descriptors.BackendActions,
+        Descriptors.TrayIcon,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -64,6 +66,11 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
                     context.ReportDiagnostic(problem);
                 }
 
+                foreach (var problem in ActionsAnalysis.Read(invocation, context.SemanticModel, context.CancellationToken).Problems)
+                {
+                    context.ReportDiagnostic(problem);
+                }
+
                 break;
             case "Background" when isApp.Value:
                 if (WindowColorsAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } colours)
@@ -76,6 +83,22 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
                 if (WindowKindsAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } kind)
                 {
                     context.ReportDiagnostic(kind);
+                }
+
+                break;
+            case "Action" when isApp.Value:
+                if (ActionsAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } action)
+                {
+                    context.ReportDiagnostic(action);
+                }
+
+                break;
+            case "Icon" when isApp.Value:
+                // One call at a time: two calls naming different files are the client step's report, which sees them all.
+                string? first = null;
+                if (TrayIconAnalysis.Problem(invocation, context.SemanticModel, context.CancellationToken, ref first) is { } icon)
+                {
+                    context.ReportDiagnostic(icon);
                 }
 
                 break;

@@ -192,6 +192,11 @@ export interface FakeSpar {
    * scripted with `spar.on(shell.openExternal)`.
    */
   opened(): readonly FakeOpening[];
+  /**
+   * The C# actions the page ran (`backendActions` from `@spar/app/actions`, by a menu or a shortcut), by id, in order.
+   * Each succeeds in a page test: the C# side runs in window tests.
+   */
+  ranActions(): readonly string[];
 }
 
 /** A backend update a page test sends: the updated types' full names, none by default. */
@@ -252,6 +257,8 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(menus.show, showMenuCodec);
   commands.set(dialogs.message, showMessageCodec);
   commands.set(shell.openExternal, openExternalCodec);
+  // No SDK function names it: the generated backendActions call it, so the codec is its own key.
+  commands.set(runActionCodec, runActionCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -272,6 +279,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(showMenuCodec, request => menuChoices.answer(request));
   host.script(showMessageCodec, () => ({ kind: "error", code: "dismissed", payload: undefined }));
   host.script(openExternalCodec, () => ({ kind: "value", value: undefined }));
+  host.script(runActionCodec, () => ({ kind: "value", value: undefined }));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -296,6 +304,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     chooseMenuItem: label => menuChoices.choose(label),
     menus: () => shownMenus(host.calls(showMenuCodec)),
     opened: () => openedIn(store),
+    ranActions: () => host.calls(runActionCodec).map(request => (request as { readonly id: string }).id),
   };
 }
 
@@ -338,6 +347,14 @@ const openExternalCodec: CommandCodec = {
     const reason = (payload as { readonly reason?: string } | undefined)?.reason;
     return JSON.stringify(reason === undefined ? { code } : { code, reason });
   },
+};
+
+/** The host's own `spar.runAction`, `{ id }`: it runs a C# action and answers with no value. */
+const runActionCodec: CommandCodec = {
+  contract: "spar",
+  command: "runAction",
+  request: json => JSON.parse(json) as unknown,
+  error: code => JSON.stringify({ code }),
 };
 
 /**

@@ -178,3 +178,8 @@ AssocIsDangerous
 AssocQueryString
 ASSOCF
 ASSOCSTR
+CreateIconFromResourceEx
+DestroyIcon
+RegisterWindowMessage
+WM_CONTEXTMENU
+WM_NULL

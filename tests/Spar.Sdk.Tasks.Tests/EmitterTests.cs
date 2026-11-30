@@ -9,10 +9,12 @@ public sealed class EmitterTests
         var files = ClientHarness.Emit(Fixtures.Shop);
 
         Assert.Equal(
-            ["csp.json", "orders.d.ts", "orders.d.ts.map", "orders.js", "package.json", "shared.d.ts", "shared.d.ts.map", "shared.js", "spar.d.ts", "spar.js", "stock.d.ts", "stock.d.ts.map", "stock.js", "telemetry.json", "testing.d.ts", "testing.js", "theme.json", "ticker.d.ts", "ticker.d.ts.map", "ticker.js", "windows.d.ts", "windows.js"],
+            ["actions.d.ts", "actions.js", "csp.json", "orders.d.ts", "orders.d.ts.map", "orders.js", "package.json", "shared.d.ts", "shared.d.ts.map", "shared.js", "spar.d.ts", "spar.js", "stock.d.ts", "stock.d.ts.map", "stock.js", "telemetry.json", "testing.d.ts", "testing.js", "theme.json", "ticker.d.ts", "ticker.d.ts.map", "ticker.js", "windows.d.ts", "windows.js"],
             files.Keys);
         Assert.Contains("\"./orders\": {\n      \"types\": \"./orders.d.ts\",\n      \"default\": \"./orders.js\"\n    }", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"version\": \"0.0.0\"", files["package.json"], StringComparison.Ordinal);
+        Assert.Contains("\"sideEffects\": [\n    \"./actions.js\"\n  ]", files["package.json"], StringComparison.Ordinal);
+        Assert.Contains("\"./actions\": {\n      \"types\": \"./actions.d.ts\",\n      \"default\": \"./actions.js\"\n    }", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"sparSdk\": \"1.2.3\"", files["package.json"], StringComparison.Ordinal);
         Assert.DoesNotContain("\"./shared\"", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"./testing\": {\n      \"types\": \"./testing.d.ts\",\n      \"default\": \"./testing.js\"\n    }", files["package.json"], StringComparison.Ordinal);

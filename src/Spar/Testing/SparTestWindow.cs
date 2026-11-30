@@ -118,7 +118,7 @@ internal sealed record SparTestCloseReport(bool Closed, string? Question, bool U
 /// <param name="Top">The frame's top edge, likewise.</param>
 /// <param name="CaptureExcluded">Whether the OS leaves the window out of screen capture (Windows' display affinity).</param>
 internal sealed record SparTestWindowState(
-    string Title, int Width, int Height, bool Minimized, bool Maximized, double Zoom, int? Left = null, int? Top = null, bool CaptureExcluded = false);
+    string Title, int Width, int Height, bool Minimized, bool Maximized, double Zoom, int? Left = null, int? Top = null, bool CaptureExcluded = false, bool Hidden = false);
 
 /// <summary>One trusted key event: the key's DOM name and code, its Windows virtual key, the modifiers held, and its text.</summary>
 /// <param name="Down">A press; false for the release.</param>

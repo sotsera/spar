@@ -8,6 +8,7 @@ public sealed class CommandAllowList
 {
     private readonly List<Type> _contracts = [];
     private readonly List<(Type Contract, string Command)> _commands = [];
+    private readonly List<string> _actions = [];
 
     internal CommandAllowList()
     {
@@ -16,6 +17,8 @@ public sealed class CommandAllowList
     internal IReadOnlyList<Type> Contracts => _contracts;
 
     internal IReadOnlyList<(Type Contract, string Command)> SingleCommands => _commands;
+
+    internal IReadOnlyList<string> Actions => _actions;
 
     /// <summary>Every command of the contract <typeparamref name="TContract"/> (its class or interface).</summary>
     public CommandAllowList Allow<TContract>()
@@ -40,6 +43,22 @@ public sealed class CommandAllowList
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(command);
             _commands.Add((typeof(TContract), command));
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// The C# actions the window's page may run (<c>backendActions</c>, its menus and shortcuts), by their ids; without
+    /// this call a window with an allow-list runs none. The ids are checked against <c>Program.cs</c>'s actions at start.
+    /// </summary>
+    public CommandAllowList AllowActions(params string[] ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        foreach (var id in ids)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            _actions.Add(id);
         }
 
         return this;

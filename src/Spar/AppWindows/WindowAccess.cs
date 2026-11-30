@@ -12,11 +12,13 @@ internal sealed class WindowAccess
 {
     private readonly FrozenSet<string> _contracts;
     private readonly FrozenSet<string> _commands;
+    private readonly FrozenSet<string> _actions;
 
-    private WindowAccess(FrozenSet<string> contracts, FrozenSet<string> commands)
+    private WindowAccess(FrozenSet<string> contracts, FrozenSet<string> commands, FrozenSet<string> actions)
     {
         _contracts = contracts;
         _commands = commands;
+        _actions = actions;
     }
 
     /// <summary>The window's name for messages: <c>main</c> or the kind.</summary>
@@ -25,11 +27,14 @@ internal sealed class WindowAccess
     public bool Allows(string contract, string command) =>
         _contracts.Contains(contract) || _commands.Contains(Key(contract, command));
 
+    /// <summary>Whether the window's page may run the C# action: only those its list names.</summary>
+    public bool AllowsAction(string id) => _actions.Contains(id);
+
     /// <summary>
     /// The list's contract types and commands as the catalog names them; a type that is not one of the app's contracts,
     /// or a command it does not have, fails the start with the window's name.
     /// </summary>
-    public static WindowAccess Resolve(string window, CommandAllowList list, SparCatalog catalog)
+    public static WindowAccess Resolve(string window, CommandAllowList list, SparCatalog catalog, Actions.SparActions? actions = null)
     {
         var contracts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var type in list.Contracts)
@@ -49,7 +54,18 @@ internal sealed class WindowAccess
             commands.Add(Key(contract, command));
         }
 
-        return new WindowAccess(contracts.ToFrozenSet(StringComparer.Ordinal), commands.ToFrozenSet(StringComparer.Ordinal)) { Window = window };
+        foreach (var id in list.Actions)
+        {
+            if (actions is null || !actions.Contains(id))
+            {
+                throw new InvalidOperationException($"Window '{window}': its allow-list names the action '{id}', which Program.cs does not declare; name an action declared with spar.Action(\"{id}\", …).");
+            }
+        }
+
+        return new WindowAccess(
+            contracts.ToFrozenSet(StringComparer.Ordinal),
+            commands.ToFrozenSet(StringComparer.Ordinal),
+            list.Actions.ToFrozenSet(StringComparer.Ordinal)) { Window = window };
     }
 
     private static string NameOf(string window, Type type, SparCatalog catalog) =>
