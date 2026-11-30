@@ -180,3 +180,70 @@ Checked:
 
 Not checked: a screen reader reading the dialogs, a message longer than the input box shows (its text area holds about
 four lines), right-to-left layouts, a second monitor, Wayland, the Windows input box at DPIs other than the guest's.
+
+## Opening things outside the app (step 4)
+
+Built: `spar.Shell(s => s.AllowOpening(…).AllowDangerous(…))` and the injectable `IShell` (`src/Spar/External/`), the
+page's `openExternal`, `openWithDefaultApp` and `reveal` beside the file
+commands (`src/Spar/Files/FileCommands.Shell.cs`), the SDK's `shell.openExternal` and the grants' `openWithDefaultApp()`
+and `reveal()` (`src/Spar.Client/src/shell.ts`, `files.ts`), Windows' shell (`src/Spar.Windows/External/WindowsShell.cs`,
+`Interop/ShellExecute.cs`), Linux's (`src/Spar.Linux/External/LinuxShell.cs`, `Interop/GioShell.cs`), the test host's
+`app.Shell`, and the page-test fake's `spar.opened()` (`docs/app-model.md` 6.6; `docs/design/hosts.md`, "Built in M3e
+step 4"). WindowHost declares `.csv` and `.bat` and has an Outside section.
+
+Choices made while building (for the M3e record):
+- **`reveal()` on a file too:** it shows the file selected in its folder (`SHOpenFolderAndSelectItems`,
+  `FileManager1.ShowItems`), which "Show in folder" for an exported page needs; on a folder it opens the folder.
+  `IShell.RevealAsync` takes either grant.
+- **`AllowDangerous(".reg")` declares the type too,** so one call is enough; an extension is a dot and 1 to 31 letters,
+  digits, `-` or `_`, compared without case.
+- **Without the OS's judgement, every file counts as dangerous:** a host that gives none refuses rather than opens.
+- **Windows:** `ShellExecuteEx` with `SEE_MASK_FLAG_NO_UI`, so a type without a program answers `noHandler` instead of
+  asking; declared by hand, since CsWin32 generates it for one architecture only (32-bit packs it on 1 byte), with
+  Spar's 64-bit layout of 112 bytes. `AssocIsDangerous` flags `.crt`, `.cer`, `.iso` and `.vhdx` on build 26320, so Spar
+  keeps no list of its own (the design's open question).
+- **Linux:** a file is dangerous with an execute bit, as a `.desktop` file, or with an executable's content type (shell
+  scripts included, by shared-mime-info); `g_content_type_can_be_executable` is not used, since it is true for every
+  text type. Showing goes through `org.freedesktop.FileManager1`, falling back to the folder's default handler.
+- **The page's user action:** the SDK sends the browser's transient activation, or a trusted click or key being handled
+  right now. WebKitGTK 2.52 reports `isActive` false inside a trusted click's own handler, so the event at hand counts;
+  it stays a page-level limit (plan 3c's level 3). C#'s own links need none.
+- **The prompt window is a dialog to assistive technologies:** its accessible role is set to GTK's `dialog`, found by
+  its nick, which also lets the Linux test find it through AT-SPI (it had been found by counting windows, flaky once).
+- **Tests keep the OS's judgement real:** the desktop hosts give their shell and judgement to the test session, which
+  takes the judgement and replaces the shell with `app.Shell`, so nothing opens on the machine running tests.
+- **A host without a shell** (a page in a browser during development) fails with the reason.
+
+Checked:
+- **SDK tests** (`test/shell.test.ts`, 5): the link with the user action read when called, a refusal's reason, an empty
+  link refused before sending, the grants' commands and `noHandler`, the page-test fake. The whole SDK: 500 tests, the
+  type check with TypeScript 6 and 7.
+- **Core tests** (`ShellTests`, 17): declared and undeclared types, files without an extension, the OS's judgement and
+  `AllowDangerous`, no judgement counting as dangerous, six links against the navigation lock's rules, the app's own
+  pages, revealing files and folders, an expired grant, a host without a shell, five extensions refused when declared.
+- **Each OS's judgement** (`FileDangerTests`): Windows 13 of 13 (`.bat`, `.cmd`, `.exe`, `.reg`, `.ps1`, `.crt`, `.cer`,
+  `.iso`, `.vhdx` dangerous; `.csv`, `.pdf`, `.txt` and no extension not); Linux 7 of 7 (execute bit, `.desktop`, `.sh`
+  with or without it, `.so` dangerous; `.csv` and `.txt` not).
+- **Window tests** (`OutsideTests`, 3), both hosts: a link from a real click, and on Windows not from script without a
+  user action; a declared `.csv` opens, an undeclared `.txt` and a declared but dangerous `.bat` (executable on Linux) do
+  not; a file and a folder shown; `noHandler` answered. Windows 3 of 3; Linux with the dialog, menu and services tests
+  11 passed, 5 Windows-only skips, twice.
+- **The real Linux shell** (`LinuxNativeServicesTests`, the test session with no programs and no file manager): a
+  `.csv` has no handler; showing a folder fails with the desktop's reason.
+- **The real Windows shell** (`ShellRealTests`, Sandbox user session): an `.html` file opens in Edge and a link as its
+  tab; a made-up type and `.txt` answer `noHandler` with no chooser (the guest's `.txt` association names a Notepad it
+  does not have); a file is shown in an Explorer window of its folder and the folder opens; the test closes what it
+  opened. The first runs found that `ShellExecuteEx` with `SEE_MASK_FLAG_NO_UI` still succeeded for `.txt` and started
+  `OpenWith.exe`, the "How do you want to open this?" chooser: Windows now asks `AssocQueryString` for the type's own
+  program first (the "Unknown" fallback ignored), and a missing program, or only the chooser, is `noHandler`
+  (`ProgramLookupTests`). A chooser left open by that run also broke the Notebook's context-menu test after it, in the
+  same guest; the Sandbox suite then ran 41 of 41.
+- **Whole suites:** `Spar.Tests` 1,103 passed (16 skipped), the Windows window suite 177 passed (117 skipped), the app
+  model 11 of 11 with `outside.ts` now through real Spar (the shell's planned stand-ins removed), the Notebook 13 of 13,
+  the harness and Notebook build tests 7 of 7, and the Sandbox suite 41 of 41 after `SHParseDisplayName` and
+  `SHOpenFolderAndSelectItems` were declared by hand (CsWin32's declaration of the first brought a dozen COM interfaces
+  for a bind context Spar does not pass).
+
+Not checked: a portal-only Linux desktop (Flatpak's OpenURI and file manager), Wayland, a link in a browser that is not
+the default, opening on a second monitor, Windows 10, a file on a network share or with the mark of the web (Windows asks
+before running such a file only for types it reports as dangerous, which Spar refuses unless declared).

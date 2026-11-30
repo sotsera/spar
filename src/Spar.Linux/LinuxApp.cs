@@ -33,6 +33,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 
     private readonly SparApp _app;
     private readonly HostLog _log = new();
+    private readonly LinuxShell _shell = new();
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly string _identity;
@@ -487,6 +488,8 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         // The OS services the app may inject, before Spar's own fallbacks; an app's own registration wins over both.
         builder.Services.TryAddSingleton<IClipboard>(new LinuxClipboard(() => _ui));
         builder.Services.TryAddSingleton<ICredentialStore>(new LinuxCredentials(builder.AppId));
+        builder.Services.TryAddSingleton<External.INativeShell>(_shell);
+        builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -636,8 +639,14 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 /// app's backend. Apps never reference it; Spar.Sdk adds it for <c>SparPlatforms</c> that include linux.
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public sealed class SparLinuxHost : ISparHost, ISparTestWindowHost
+public sealed class SparLinuxHost : ISparHost, ISparTestWindowHost, External.IShellHost
 {
+    private readonly LinuxShell _shell = new();
+
+    External.IFileDanger External.IShellHost.FileDanger => _shell;
+
+    External.INativeShell External.IShellHost.NativeShell => _shell;
+
     public int Run(SparApp app)
     {
         ArgumentNullException.ThrowIfNull(app);

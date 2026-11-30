@@ -30,7 +30,7 @@ internal sealed class PromptWindow
         prompt._self = GCHandle.Alloc(prompt);
         var self = GCHandle.ToIntPtr(prompt._self);
 
-        var window = Gtk.gtk_window_new();
+        var window = DialogWindow();
         prompt._window = window;
         Gtk.gtk_window_set_title(window, title);
         Gtk.gtk_window_set_transient_for(window, parent);
@@ -79,6 +79,34 @@ internal sealed class PromptWindow
 
     /// <summary>Answers Cancel and takes the window down (loop thread).</summary>
     public void Dismiss() => Finish(ok: false);
+
+    /// <summary>
+    /// A window whose accessible role is a dialog's (construct-only), so screen readers and AT-SPI see it as one; the role
+    /// is found by its nick, never by a number. A plain window when GTK has no such role.
+    /// </summary>
+    private static unsafe nint DialogWindow()
+    {
+        var roles = GLib.g_type_class_ref(Gtk.gtk_accessible_role_get_type());
+        var dialog = GLib.g_enum_get_value_by_nick(roles, "dialog");
+        if (dialog is null)
+        {
+            return Gtk.gtk_window_new();
+        }
+
+        var name = Marshal.StringToCoTaskMemUTF8("accessible-role");
+        var value = default(GValue);
+        try
+        {
+            _ = GLib.g_value_init(&value, Gtk.gtk_accessible_role_get_type());
+            GLib.g_value_set_enum(&value, dialog->Value);
+            return GLib.g_object_new_with_properties(Gtk.gtk_window_get_type(), 1, &name, &value);
+        }
+        finally
+        {
+            GLib.g_value_unset(&value);
+            Marshal.FreeCoTaskMem(name);
+        }
+    }
 
     /// <summary>A label from GTK's own translations, as its dialogs show it, or the English one.</summary>
     private static string GtkText(string text) => Marshal.PtrToStringUTF8(Gtk.g_dgettext("gtk40", text)) ?? text;

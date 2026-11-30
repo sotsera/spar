@@ -110,3 +110,37 @@ internal static unsafe partial class Gtk
     [LibraryImport(WebKitLibrary, StringMarshalling = StringMarshalling.Utf8)]
     public static partial void webkit_script_dialog_prompt_set_text(nint dialog, string text);
 }
+
+/// <summary>GObject's enums and GTK's accessible roles, for the prompt window's construct-only role. Loop thread.</summary>
+internal static unsafe partial class GLib
+{
+    /// <summary>The enum's class, referenced for the process (classes of static types are never finalized).</summary>
+    [LibraryImport(Gobject)]
+    public static partial nint g_type_class_ref(nuint type);
+
+    /// <summary>The value with this nick (<c>"dialog"</c>), owned by the class; null when there is none.</summary>
+    [LibraryImport(Gobject, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial GEnumValue* g_enum_get_value_by_nick(nint enumClass, string nick);
+
+    [LibraryImport(Gobject)]
+    public static partial void g_value_set_enum(GValue* value, int enumValue);
+
+    /// <summary><c>GEnumValue</c>: the value, its name and its nick.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GEnumValue
+    {
+        public int Value;
+        public nint Name;
+        public nint Nick;
+    }
+}
+
+/// <summary>GTK's window and accessible-role types.</summary>
+internal static unsafe partial class Gtk
+{
+    [LibraryImport(Library)]
+    public static partial nuint gtk_window_get_type();
+
+    [LibraryImport(Library)]
+    public static partial nuint gtk_accessible_role_get_type();
+}

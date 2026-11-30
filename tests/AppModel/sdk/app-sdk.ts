@@ -134,12 +134,14 @@ export interface PickedFile {
   readText(options?: CallOptions): Call<string, FileAccessError>;
   /** Opens the file with its default program. Files that can run code are notAllowed unless C# opts in. */
   openWithDefaultApp(options?: CallOptions): Call<void, ShellError>;
+  /** Shows the file selected in its folder. */
+  reveal(options?: CallOptions): Call<void, ShellError>;
 }
 
 /** Why something could not be opened outside the app. */
 export interface ShellError {
   readonly notAllowed: { readonly reason: string };
-  readonly noHandler: {};
+  readonly noHandler: undefined;
   readonly failed: { readonly reason: string };
 }
 

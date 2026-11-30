@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -511,3 +511,40 @@ on("script-prompt", () => {
   const answer = prompt("Name the order:", "Order 7");
   dialogResult(answer === null ? "prompt cancelled" : `prompt "${answer}"`);
 });
+
+// Opening things outside the app (docs/app-model.md 6.6): a link from a click, or from script with no user action
+// (window.sparOpenLink, which a test calls); a chosen file opened with its default program or shown in its folder, and
+// a chosen folder shown.
+const outsideStatus = document.getElementById("outside-status");
+const outside = text => { outsideStatus.textContent = `Outside: ${text}`; };
+const shellErrors = {
+  notAllowed: e => outside(`not allowed: ${e.reason}`),
+  noHandler: () => outside("no program"),
+  failed: e => outside(`failed: ${e.reason}`),
+};
+const openLink = url => shell.openExternal(url).match({
+  success: () => outside(`opened ${url}`),
+  errors: { notAllowed: shellErrors.notAllowed, failed: shellErrors.failed },
+  failure: error => outside(`${error.kind} ${error.code}`),
+});
+window.sparOpenLink = url => void openLink(url);
+on("open-docs", () => void openLink("https://learn.microsoft.com/"));
+let outsideFile;
+let outsideFolder;
+on("choose-outside-file", () => void files.open({ title: "Choose a file to open" }).match({
+  success: file => { outsideFile = file; outside(`chosen ${file.name}`); },
+  errors: { dismissed: () => outside("dismissed"), accessDenied: () => outside("denied"), unavailable: e => outside(e.reason), busy: () => outside("busy") },
+}));
+on("choose-outside-folder", () => void files.openFolder({ title: "Choose a folder to show" }).match({
+  success: folder => { outsideFolder = folder; outside(`chosen folder ${folder.name}`); },
+  errors: { dismissed: () => outside("dismissed"), accessDenied: () => outside("denied"), unavailable: e => outside(e.reason), busy: () => outside("busy") },
+}));
+on("open-outside-file", () => void outsideFile.openWithDefaultApp().match({ success: () => outside(`opened ${outsideFile.name}`), errors: shellErrors }));
+on("reveal-outside-file", () => void outsideFile.reveal().match({
+  success: () => outside(`shown ${outsideFile.name}`),
+  errors: { notAllowed: shellErrors.notAllowed, failed: shellErrors.failed },
+}));
+on("reveal-outside-folder", () => void outsideFolder.reveal().match({
+  success: () => outside(`shown folder ${outsideFolder.name}`),
+  errors: { notAllowed: shellErrors.notAllowed, failed: shellErrors.failed },
+}));

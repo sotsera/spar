@@ -8,7 +8,8 @@ import { decode, encode, protocolVersion, type BridgeMessage } from "./protocol.
 import { resetConfiguration, type Call, type CallError, type ErrorCases, type Result } from "./results.js";
 import { setColorScheme } from "./colorScheme.js";
 import type { FileAccess, PickedFile } from "./files.js";
-import { contentsOf, dropOn, fakeFile, fileCommands, fileStore } from "./testingFiles.js";
+import { contentsOf, dropOn, fakeFile, fileCommands, fileStore, openedIn, type FakeOpening } from "./testingFiles.js";
+import { shell } from "./shell.js";
 import { connectSpar } from "./sdk.js";
 import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
@@ -19,6 +20,7 @@ import { dialogs } from "./dialogs.js";
 import { fakeMenus, showMenuCodec, shownMenus, type FakeMenu } from "./testingMenus.js";
 
 export type { FakeMenu, FakeMenuItem } from "./testingMenus.js";
+export type { FakeOpening } from "./testingFiles.js";
 
 /** @internal One command as the generated testing module describes it: its names and its wire functions. */
 export interface CommandCodec {
@@ -184,6 +186,12 @@ export interface FakeSpar {
   chooseMenuItem(label: string): void;
   /** The menus the page showed, in order, with their points and their items as the user sees them. */
   menus(): readonly FakeMenu[];
+  /**
+   * The grants the page opened outside the app, in order: `file` for `openWithDefaultApp()`, `reveal` for `reveal()`,
+   * each by its name. Both succeed in a page test; links are commands, read with `spar.calls(shell.openExternal)` and
+   * scripted with `spar.on(shell.openExternal)`.
+   */
+  opened(): readonly FakeOpening[];
 }
 
 /** A backend update a page test sends: the updated types' full names, none by default. */
@@ -243,6 +251,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   commands.set(capture.protect, captureCodec);
   commands.set(menus.show, showMenuCodec);
   commands.set(dialogs.message, showMessageCodec);
+  commands.set(shell.openExternal, openExternalCodec);
   for (const action of [windows.focus, windows.minimize, windows.maximize, windows.restore, windows.setSize, windows.setTitle]) {
     commands.set(action, windowActionCodec);
   }
@@ -262,6 +271,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   const menuChoices = fakeMenus();
   host.script(showMenuCodec, request => menuChoices.answer(request));
   host.script(showMessageCodec, () => ({ kind: "error", code: "dismissed", payload: undefined }));
+  host.script(openExternalCodec, () => ({ kind: "value", value: undefined }));
   host.script(setZoomCodec, request => {
     host.zoomTo(Math.min(5, Math.max(0.25, (request as { readonly factor: number }).factor)));
     return { kind: "value", value: undefined };
@@ -285,6 +295,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     drop: (area, dropped) => dropOn(store, area, dropped),
     chooseMenuItem: label => menuChoices.choose(label),
     menus: () => shownMenus(host.calls(showMenuCodec)),
+    opened: () => openedIn(store),
   };
 }
 
@@ -313,6 +324,20 @@ const showModalCodec: CommandCodec = {
     code === "dismissed"
       ? JSON.stringify({ code })
       : JSON.stringify({ code, reason: (payload as { readonly reason?: string } | undefined)?.reason ?? "" }),
+};
+
+/**
+ * The host's own `spar.openExternal`, as a host answers it: `{ url, activation }`, no value, `notAllowed` or `failed` with
+ * a reason. It succeeds until a test scripts it, such as `spar.on(shell.openExternal).fail("notAllowed", { reason })`.
+ */
+const openExternalCodec: CommandCodec = {
+  contract: "spar",
+  command: "openExternal",
+  request: json => JSON.parse(json) as unknown,
+  error: (code, payload) => {
+    const reason = (payload as { readonly reason?: string } | undefined)?.reason;
+    return JSON.stringify(reason === undefined ? { code } : { code, reason });
+  },
 };
 
 /**

@@ -1708,7 +1708,7 @@ export async function confirmDelete(name: string, remove: () => Promise<void>): 
 
 ### 6.6 Opening things outside the app
 
-**Decided** (2026-11-14).
+**Decided** (2026-11-14); built in M3e step 4.
 - **Links:** an ordinary `<a href="https://…" target="_blank">` opens in the system browser by itself, because the click is the user action. Links built in code use `shell.openExternal`. Files and folders open through their grants, since the page never sees paths.
 
 File `frontend/src/outside.ts`:
@@ -1740,7 +1740,14 @@ export async function openExport(file: PickedFile, folder: PickedFolder): Promis
   - a type the OS reports as dangerous stays `notAllowed` even when declared. On Windows that is `AssocIsDangerous`, Windows' own list (`.bat`, `.reg`, …) plus types registered as always unsafe. On Linux it is executables, `.desktop` files, scripts and executable MIME types;
   - `AllowDangerous(".reg")` is the deliberate exception, with the risk documented;
   - `reveal()` only shows a folder, so it is not restricted.
-- **C#** gets the same through an injectable `IShell`: `OpenExternalAsync`, `OpenAsync(grant)` and `RevealAsync(grant)`.
+- **C#** gets the same through an injectable `IShell`: `OpenExternalAsync`, `OpenAsync(file)`, and `RevealAsync` for a file or a folder grant. C#'s own links need no user action.
+- **Built in M3e step 4:**
+  - `shell.openExternal` reads the page's user action when it is called (the browser's transient activation, or the trusted click or key being handled) and sends it; call it from the click's own handler. In Chromium a click leaves the page a user's action for a few seconds, so a call soon after one counts too.
+  - A file grant has `openWithDefaultApp()` and `reveal()`, which shows the file selected in its folder; a folder grant has `reveal()`, which opens the folder. The errors are `notAllowed` and `failed`, with their reason, and `noHandler` for a type no program is registered for (Windows shows no "How do you want to open this file?").
+  - `AllowDangerous(".reg")` declares the type too. An extension is a dot, then letters, digits, `-` or `_`; case does not matter.
+  - On Linux a file can run code when it has an execute bit, is a `.desktop` file, or its content type is an executable's; a text file without an execute bit opens, though GIO counts every text type as a possible script.
+  - A page in a browser during development opens nothing: its calls fail with the reason.
+  - **Tests:** nothing opens under the test host. `app.Shell.Opened` reads what the app's rules let through (the OS's own judgement of dangerous files stays real), and `app.Shell.NoHandler()` or `Fail(reason)` answers the next. In a page test the fake succeeds: `spar.opened()` reads the grants opened, and `spar.calls(shell.openExternal)` the links.
 
 ### 6.7 Secondary and modal windows
 

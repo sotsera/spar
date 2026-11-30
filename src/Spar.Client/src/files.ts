@@ -8,6 +8,7 @@ import { unknownErrorCase, type Decoder } from "./connection.js";
 import type { Call, CallOptions, ErrorCases, Result } from "./results.js";
 import { invoke, invokeWithFiles } from "./sdk.js";
 import { isWebKitHost } from "./webkit.js";
+import { shellCodes, shellErrorPayload, type OpenLinkError, type ShellError } from "./shell.js";
 import { field, member, readBoolean, readBytes, readDouble, readList, readObject, readString, writeBytes, writeObject, writeString } from "./wire.js";
 
 /** What a grant allows: reading, or reading and writing. */
@@ -97,6 +98,13 @@ export interface PickedFile {
   /** Replaces the file safely (a temporary file beside it, then a replace); needs a save dialog's grant. */
   writeText(text: string, options?: CallOptions): Call<void, FileAccessError>;
   writeBytes(bytes: Uint8Array, options?: CallOptions): Call<void, FileAccessError>;
+  /**
+   * Opens the file with its default program: only the types the app declared in C#
+   * (`spar.Shell(s => s.AllowOpening(".csv"))`), and never one the system reports as able to run code unless C# opts in.
+   */
+  openWithDefaultApp(options?: CallOptions): Call<void, ShellError>;
+  /** Shows the file selected in its folder, in Explorer or the file manager. */
+  reveal(options?: CallOptions): Call<void, OpenLinkError>;
 }
 
 /** A folder the user chose. Every path is relative to it and cannot leave it. */
@@ -114,6 +122,8 @@ export interface PickedFolder {
   createFolder(path: string, options?: CallOptions): Call<void, FileAccessError>;
   /** Deletes a file, or a folder with everything in it. */
   delete(path: string, options?: CallOptions): Call<void, FileAccessError>;
+  /** Opens the folder in Explorer or the file manager. */
+  reveal(options?: CallOptions): Call<void, OpenLinkError>;
 }
 
 /** What one drop on an area gave. */
@@ -167,6 +177,10 @@ function errorPayload(payload: Readonly<Record<string, unknown>>): unknown {
 }
 
 const noValue = (): undefined => undefined;
+const shellDecoder: Decoder<undefined> = {
+  value: noValue,
+  error: (code, payload) => (shellCodes.includes(code) ? shellErrorPayload(payload) : unknownErrorCase),
+};
 const textValue = (json: string): string => readString(JSON.parse(json));
 const bytesValue = (json: string): Uint8Array => readBytes(JSON.parse(json));
 const blobValue = (json: string): SparBlob => readBlob(JSON.parse(json));
@@ -328,6 +342,14 @@ class GrantedFile implements PickedFile {
   writeBytes(bytes: Uint8Array, options?: CallOptions): Call<void, FileAccessError> {
     return call("writeFile", writeRequest(this.#id, undefined, { bytes }), decoderOf(noValue, accessCodes), options);
   }
+
+  openWithDefaultApp(options?: CallOptions): Call<void, ShellError> {
+    return call("openWithDefaultApp", requestOf({ grant: this.#id }), shellDecoder, options);
+  }
+
+  reveal(options?: CallOptions): Call<void, OpenLinkError> {
+    return call("reveal", requestOf({ grant: this.#id }), shellDecoder, options);
+  }
 }
 
 class GrantedFolder implements PickedFolder {
@@ -379,6 +401,10 @@ class GrantedFolder implements PickedFolder {
 
   delete(path: string, options?: CallOptions): Call<void, FileAccessError> {
     return call("deleteEntry", requestOf({ grant: this.#id, path }), decoderOf(noValue, accessCodes), options);
+  }
+
+  reveal(options?: CallOptions): Call<void, OpenLinkError> {
+    return call("reveal", requestOf({ grant: this.#id }), shellDecoder, options);
   }
 }
 

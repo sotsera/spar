@@ -34,6 +34,8 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton(provider => new SparBlobs(provider.GetRequiredService<SparFolders>()));
         services.TryAddScoped<IFileDialogs, FileDialogs>();
         services.TryAddScoped<IDialogs, Dialogs.SparDialogs>();
+        services.TryAddSingleton<IShell>(provider => new External.SparShell(
+            provider.GetService<ShellOptions>() ?? new ShellOptions(), provider.GetService<External.INativeShell>(), provider.GetService<External.IFileDanger>()));
         services.TryAddSingleton<IClipboard, NoClipboard>();
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
         catalog.AddServices(services);

@@ -21,7 +21,10 @@ public interface IShell
     /// <summary>Opens a granted file with its default program. Only types declared with <see cref="ShellOptions.AllowOpening"/>; dangerous types are refused even then.</summary>
     Task<Result<ShellError>> OpenAsync(FileGrant file, CancellationToken cancellationToken);
 
-    /// <summary>Shows a granted folder in Explorer or the file manager.</summary>
+    /// <summary>Shows a granted file selected in its folder, in Explorer or the file manager.</summary>
+    Task<Result<ShellError>> RevealAsync(FileGrant file, CancellationToken cancellationToken);
+
+    /// <summary>Opens a granted folder in Explorer or the file manager.</summary>
     Task<Result<ShellError>> RevealAsync(FolderGrant folder, CancellationToken cancellationToken);
 }
 

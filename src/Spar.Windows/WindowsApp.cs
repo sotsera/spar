@@ -30,6 +30,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
     private readonly SparApp _app;
     private readonly HostLog _log = new();
+    private readonly WindowsShell _shell = new();
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly SparFolders _folders;
@@ -373,6 +374,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         // The OS services the app may inject, before Spar's own fallbacks; an app's own registration wins over both.
         builder.Services.TryAddSingleton<IClipboard>(new WindowsClipboard());
         builder.Services.TryAddSingleton<ICredentialStore>(new WindowsCredentials(builder.AppId, builder.CredentialOptions.IsRoaming));
+        builder.Services.TryAddSingleton<External.INativeShell>(_shell);
+        builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -506,8 +509,14 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 /// process it also opens the app's window for the test host's <c>Window</c> surface (plan section 5, level 5).
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public sealed class SparWindowsHost : ISparHost, ISparTestWindowHost
+public sealed class SparWindowsHost : ISparHost, ISparTestWindowHost, External.IShellHost
 {
+    private readonly WindowsShell _shell = new();
+
+    External.IFileDanger External.IShellHost.FileDanger => _shell;
+
+    External.INativeShell External.IShellHost.NativeShell => _shell;
+
     public int Run(SparApp app)
     {
         ArgumentNullException.ThrowIfNull(app);

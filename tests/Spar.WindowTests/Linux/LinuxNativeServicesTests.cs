@@ -124,6 +124,28 @@ public sealed class LinuxNativeServicesTests
         }
     }
 
+    /// <summary>
+    /// The desktop's shell in the window tests' private session, where no program is registered and no file manager
+    /// answers on the bus: a file has no program (GIO finds no default handler) and showing a folder falls back to its
+    /// default handler, which fails with the desktop's reason. Nothing is launched.
+    /// </summary>
+    [Fact]
+    public async Task Without_programs_a_file_has_no_handler_and_showing_a_folder_fails_with_the_reason()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The Linux host's shell.");
+        await using var host = await HostPage.OpenAsync();
+        var folder = Directory.CreateDirectory(Path.Combine(host.App.Folders.DataRoot, "shell")).FullName;
+        var csv = Path.Combine(folder, "report.csv");
+        await File.WriteAllTextAsync(csv, "a,b", Token);
+        var shell = new LinuxShell();
+
+        var opened = await shell.OpenFileAsync(csv, Token);
+        var shown = await shell.RevealAsync(folder, isFolder: true, Token);
+
+        Assert.IsType<ShellError.NoHandler>(opened.Error);
+        Assert.Contains("the desktop could not open the folder", Assert.IsType<ShellError.Failed>(shown.Error).Reason, StringComparison.Ordinal);
+    }
+
     private static string? WhereIs(string name) =>
         (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':')
             .Select(folder => Path.Combine(folder, name))

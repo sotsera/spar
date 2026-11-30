@@ -53,6 +53,7 @@ public sealed class SparBuilder
         Args = args;
         AppId = appId;
         _testDataRoot = testDataRoot;
+        Services.AddSingleton(ShellOptions);
     }
 
     public string[] Args { get; }
@@ -102,6 +103,9 @@ public sealed class SparBuilder
 
     /// <summary>How the app's credentials are kept (<see cref="Credentials"/>).</summary>
     internal CredentialOptions CredentialOptions { get; } = new();
+
+    /// <summary>The file types the app opens with their default program (<see cref="Shell"/>).</summary>
+    internal ShellOptions ShellOptions { get; } = new();
 
     /// <summary>The page's Content Security Policy as this run's configuration declared it.</summary>
     internal CspBuilder ContentSecurityOptions { get; } = new();
@@ -325,6 +329,19 @@ public sealed class SparBuilder
     {
         ArgumentNullException.ThrowIfNull(configure);
         configure(CredentialOptions);
+        return this;
+    }
+
+    /// <summary>
+    /// The file types the app opens with their default program (<c>docs/app-model.md</c> 6.6), for example
+    /// <c>spar.Shell(s => s.AllowOpening(".csv", ".pdf"))</c>: <c>file.openWithDefaultApp()</c> in the page and
+    /// <see cref="IShell.OpenAsync"/> in C# open only these. Without this call no file opens; links, and showing a file
+    /// or folder in Explorer or the file manager, need no declaration.
+    /// </summary>
+    public SparBuilder Shell(Action<ShellOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(ShellOptions);
         return this;
     }
 

@@ -86,7 +86,6 @@ public sealed class LinuxMenuTests
         var display = ProbeApp.Display();
         await using var app = await ProbeApp.StartAsync("native-dialogs");
         await app.WaitForAsync("probe note: dialogs ready");
-        var windows = app.WindowCount();
 
         var message = await app.App.WaitForDialogAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Contains("Delete the order?", message.Text, StringComparison.Ordinal);
@@ -107,11 +106,13 @@ public sealed class LinuxMenuTests
         await ok.PressAsync(ok.Buttons[1]);
         await app.WaitForAsync("probe note: dialog: confirm OK");
 
-        // The prompt is a window of its own over the app's: Return accepts the default text, Escape cancels.
-        await Waits.UntilAsync(() => app.WindowCount() > windows, Patience, "the prompt window");
+        // The prompt is a window of its own over the app's, a dialog to AT-SPI: Return accepts the default text, Escape
+        // cancels.
+        var prompt = await app.App.WaitForDialogAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Contains("Name the order:", prompt.Text, StringComparison.Ordinal);
         XTest.Press(display, "Return");
         await app.WaitForAsync("probe note: dialog: prompt \"Order 7\"");
-        await Waits.UntilAsync(() => app.WindowCount() > windows, Patience, "the second prompt window");
+        _ = await app.App.WaitForDialogAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         XTest.Press(display, "Escape");
         await app.WaitForAsync("probe note: dialog: prompt cancelled");
 

@@ -25,6 +25,9 @@ var app = SparApplication.Create(args, spar =>
     spar.Window("searchable", w => w.Route("/searchable").Size(640, 420).FindInPage());
     spar.Window("private", w => w.Route("/private").Size(640, 420).ProtectFromCapture());
 
+    // The file types the page opens with their default program; .bat stays refused where the OS reports it can run code.
+    spar.Shell(s => s.AllowOpening(".csv", ".bat"));
+
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();
 

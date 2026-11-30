@@ -9,8 +9,6 @@ public static class PlannedBuilder
     extension(SparBuilder builder)
     {
         public SparBuilder Tray(Action<TrayOptions> configure) => Configure(builder, new TrayOptions(), configure);
-
-        public SparBuilder Shell(Action<ShellOptions> configure) => Configure(builder, new ShellOptions(), configure);
     }
 
     private static SparBuilder Configure<TOptions>(SparBuilder builder, TOptions options, Action<TOptions> configure)

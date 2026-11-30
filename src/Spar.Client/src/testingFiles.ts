@@ -14,6 +14,16 @@ const encoder = new TextEncoder();
 interface FileStore {
   readonly contents: Map<string, Uint8Array>;
   readonly drops: (readonly PickedFile[])[];
+  /** The names of the files the fake made, by grant id. */
+  readonly names: Map<string, string>;
+  /** What the page opened outside the app through a grant. */
+  readonly opened: FakeOpening[];
+}
+
+/** A grant the page opened with its default program (`file`) or showed in its folder (`reveal`), by its name. */
+export interface FakeOpening {
+  readonly kind: "file" | "reveal";
+  readonly name: string;
 }
 
 /** The SDK's dialog functions and the host's own file commands, by the function a test passes to `spar.on`. */
@@ -37,7 +47,7 @@ function dialogCodec(command: string, value: (value: unknown) => string): Comman
 
 /** A fresh store, and the host commands that read and write it. */
 export function fileStore(): { readonly store: FileStore; readonly codecs: readonly [CommandCodec, (request: unknown) => unknown][] } {
-  const store: FileStore = { contents: new Map(), drops: [] };
+  const store: FileStore = { contents: new Map(), drops: [], names: new Map(), opened: [] };
   const json = (text: string): unknown => JSON.parse(text) as unknown;
   const codecs: [CommandCodec, (request: unknown) => unknown][] = [
     [
@@ -56,6 +66,14 @@ export function fileStore(): { readonly store: FileStore; readonly codecs: reado
       { contract: "spar", command: "dropped", request: json, value: value => value as string },
       () => dropped(store),
     ],
+    [
+      { contract: "spar", command: "openWithDefaultApp", request: json, error: shellError },
+      request => opened(store, "file", request as { grant: string }),
+    ],
+    [
+      { contract: "spar", command: "reveal", request: json, error: shellError },
+      request => opened(store, "reveal", request as { grant: string }),
+    ],
   ];
   return { store, codecs };
 }
@@ -65,7 +83,23 @@ export function fakeFile(store: FileStore, name: string, contents: string | Uint
   const bytes = typeof contents === "string" ? encoder.encode(contents) : contents;
   const id = `fg_${Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")}`;
   store.contents.set(id, bytes);
+  store.names.set(id, name);
   return readFile({ id, name, size: bytes.length, access });
+}
+
+/** What the page opened through its grants, in order. */
+export function openedIn(store: FileStore): readonly FakeOpening[] {
+  return [...store.opened];
+}
+
+function opened(store: FileStore, kind: FakeOpening["kind"], request: { grant: string }): Answer {
+  store.opened.push({ kind, name: store.names.get(request.grant) ?? request.grant });
+  return { kind: "value", value: undefined };
+}
+
+function shellError(code: string, payload: unknown): string {
+  const reason = (payload as { readonly reason?: string } | undefined)?.reason;
+  return JSON.stringify(reason === undefined ? { code } : { code, reason });
 }
 
 /** The bytes the fake holds for a file: what a test made, or what the page wrote since. */
