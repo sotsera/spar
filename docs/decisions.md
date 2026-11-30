@@ -5813,3 +5813,150 @@ Asked, the user chose "Trait with constants" (the recommended option): `[Trait(S
 or `[Trait(SparSandbox.Lane, SparSandbox.System)]` on xUnit's own attribute, with Spar's constants; the SDK's hook skips
 such tests outside the guest, and the guest keeps the decided NativeAOT payload. Not taken: keeping `[Sandbox(…)]` with
 the guest's tests published for CoreCLR instead; shipping both spellings.
+
+## M3e: menus and dialogs (implementation record; choices for review; 2026-11-30)
+
+Built after decisions "M3e's decide-first questions", "The menus and tray design, from the menus-tray spike" and
+"Sandbox tests for app authors take xUnit's own Trait", in six steps and the Notebook's exit features (commits e9bd0c5
+… 124b337 on `m3`; `docs/evidence/m3e-menus-dialogs.md`; `docs/design/hosts.md`, "Built in M3e step 1" to "step 5";
+`docs/design/testing.md`, "Built for app authors in M3e step 6"; `docs/app-model.md` 2, 3.5, 6.4, 6.5 and 6.6;
+`docs/guide/sandbox-tests.md`). Choices made while building, for review:
+
+Actions and shortcuts (step 1):
+1. **A text field keeps Ctrl+C, V, X, Z, Y, A and Ctrl+Shift+Z,** the decision's five keys and the two Redo keys, and
+   every key without Ctrl or Alt; function keys and other Ctrl or Alt shortcuts still run there. A held key's repeats
+   and a key the page already handled (`defaultPrevented`) run nothing.
+2. **Matching a key:** a letter matches the letter typed (AZERTY's A runs Ctrl+A), or on a layout without Latin letters
+   the key at the letter's place (Russian "л" runs Ctrl+K); a digit matches with or without the layout's Shift. The
+   modifiers are Ctrl, Shift and Alt; Cmd, Meta or Win throws at the declaration. The OS comes from the host, and on
+   loopback from the browser's user agent.
+3. **An action has `enabled` and `checked`,** functions read when a key or a menu needs them; a disabled action leaves
+   its key to the page. A scoped action's id may repeat an app-wide one, and the newest scope wins. `run` may return
+   anything; a throw or a rejected promise is logged with the action's id.
+
+Context menus (step 2):
+4. **The page runs the chosen item:** the host sees labels, shortcut text and states, and answers an id the SDK gave the
+   item for this menu alone, so nothing the page runs crosses the bridge.
+5. **Inline items take no shortcut:** only an action's shortcut runs, so a shortcut beside an inline item would promise
+   a key that does nothing.
+6. **Limits and concurrency:** at most 500 items, labels and shortcut text of 1 to 256 characters, ids of at most 64,
+   checked by the SDK (`rejected` / `invalid-request`) and again by the host. One menu at a time per window: a second
+   request answers `dismissed` at once. A cancelled call ends its open menu and answers `dismissed`.
+7. **Each OS's details:** Windows gives the focus back to the page after the menu, its `WM_SETFOCUS` leaving the page
+   alone meanwhile. Linux answers after `closed` in a posted call, holding the popover until then; a disabled submenu
+   is a greyed item that opens nothing (GTK greys a submenu only through an action of its own); a shortcut becomes
+   GTK's accelerator, and one GTK would not read is left out rather than shown wrongly.
+8. **Window tests take menus through the test** (`app.Window.MenuAsync`, whose `Choose` refuses a missing, disabled or
+   submenu item): a test window never shows a native menu, which would take the screen. Real menus are checked with
+   real input in Windows Sandbox and on Linux's private Xvfb.
+
+Dialogs (step 3):
+9. **`kind` and `cancel`:** `kind` is the icon Windows shows (GTK's alert has none); `cancel` is the button Escape and
+   the close button choose, and without one they dismiss. **Limits:** 1 to 6 different buttons of 1 to 64 characters,
+   a title of at most 256 characters and a text of at most 4,096; a `default` or `cancel` that is not a button fails
+   `tsc`; C# options that are not valid throw `ArgumentException`.
+10. **C#'s `DialogError` adds `Unavailable(Reason)`** to `Dismissed`: a service's own work, with no call window, shows
+    over the main window, and before any window exists there is none. The page sees only `dismissed`.
+11. **Messages stack:** no one-at-a-time rule, unlike file dialogs.
+12. **Wording:** on Windows the app's name is the dialog's window title and the message's title its main instruction;
+    on Linux the title is the alert's message and the text its detail. The browser's dialogs use the OS's own OK and
+    Cancel (GTK's translations on Linux), except the Windows input box for `prompt`, whose buttons are English (an
+    in-memory template has no common buttons); localising it is left for later.
+13. **`beforeunload` is accepted at once** on both hosts, since closing goes through the two-stage close. A window's
+    open messages and script dialogs are taken down before the window goes, their calls answering `dismissed`. Test
+    windows keep answering the browser's dialogs in their page (`app.Page.AcceptDialogs`).
+
+Opening things outside the app (step 4):
+14. **`reveal()` takes a file too** and shows it selected in its folder (`SHOpenFolderAndSelectItems`,
+    `FileManager1.ShowItems`); on a folder it opens the folder. `IShell.RevealAsync` takes either grant.
+15. **`AllowDangerous(".reg")` declares the type too.** An extension is a dot and 1 to 31 letters, digits, `-` or `_`,
+    compared without case. A host that gives no judgement counts every file as dangerous.
+16. **Windows' judgement is `AssocIsDangerous` alone,** with no list of Spar's own: on build 26320 it flags `.crt`,
+    `.cer`, `.iso` and `.vhdx` too. **No handler:** `SEE_MASK_FLAG_NO_UI` still started the "How do you want to open
+    this?" chooser for `.txt` in the Sandbox, so Windows asks `AssocQueryString` for the type's own program first, and a
+    missing one, or only the chooser, is `noHandler`.
+17. **Linux's judgement:** an execute bit, a `.desktop` file, or an executable's content type (shell scripts included);
+    not `g_content_type_can_be_executable`, which is true for every text type. Without `org.freedesktop.FileManager1`,
+    showing falls back to the folder's default handler.
+18. **The page's user action** is the browser's transient activation, or a trusted click or key being handled right now:
+    WebKitGTK 2.52 reports `isActive` false inside a trusted click's own handler. It stays a page-level limit (plan 3c,
+    level 3); C#'s own links need none.
+19. **Tests keep the OS's judgement real:** the desktop hosts give their judgement and shell to the test session, which
+    replaces only the shell with `app.Shell`, so nothing opens on the machine running tests.
+
+C# actions, the tray and close to tray (step 5):
+20. **C# actions are always enabled and unchecked in the page:** their state lives in C#, and the page reads an
+    action's state synchronously as a menu opens. The tray shows the state `ITray` gives its items.
+21. **The generated `@spar/app/actions` registers the shortcuts when imported,** so the package's `sideEffects` names
+    `actions.js`, and only it. `actions` is a reserved contract name.
+22. **A window with an allow-list runs no C# action its list does not name** (`AllowActions("pause")`), checked at
+    start against `Program.cs`'s actions.
+23. **Tray items:** built-in (`Item("Open", TrayAction.ShowWindow)`), a C# action by id (`Item("pause")`, with the
+    action's label), and a tray-only item with a handler (`Item<TService>(id, label, handler)`); ids are shared with
+    the C# actions, so a clash fails at start. At most 64 items; a tooltip of at most 127 characters (Windows' limit).
+    A tray whose click runs a built-in action its menu lacks logs a warning at start, since some Linux panels send no
+    clicks; not an analyzer, because the click's action is known only at run time.
+24. **The icon's path is read wherever `Icon(…)` is called,** not only directly in `Create`, so an app may declare its
+    tray conditionally (WindowHost's `--tray`); a second, different path is SPAR109, an action the build cannot read
+    SPAR108.
+25. **The tray starts once the services exist and stops first on every way out,** on Windows also from `ProcessExit` and
+    `UnhandledException`. Windows' GUID is RFC 9562 version 5 (SHA-1) of the app's id in Production and of the id and
+    the executable's full path in upper case otherwise; the owner is a hidden top-level tool window of the UI thread.
+26. **Linux's StatusNotifierItem** builds its D-Bus values from GVariant's text format; a checked item is a `checkmark`
+    toggle only while checked, so an unchecked one shows no empty box; `SecondaryActivate`, `ContextMenu` and `Scroll`
+    do nothing.
+27. **Close to tray skips the guards:** hiding loses nothing, so the page's and the backend's guards are asked only when
+    the window really closes. Windows' Ctrl+C in a Development build's terminal closes as the app's own close.
+
+Sandbox tests for app authors (step 6):
+28. **The skip comes from the per-test hook** Spar.Sdk already compiles into test projects: a tagged test runs only in a
+    runner's guest, a `UserSession` one only in its user session, the reason naming the command. A project that turns
+    the hook off (`SparTeardownHook=false`) loses the skip.
+29. **Only end-to-end projects** (`SparBlackBoxTests`) get the run, and only with `SPAR_SANDBOX=run`: the payload is the
+    project in its own NativeAOT lane, published in-process after its build into `obj/sandbox-payload/`. Two lanes,
+    `System` then `UserSession`, in one sandbox; a lane without tagged tests does not run. Each guest test is a row,
+    each lane has a row that fails when it did not come back, and results go under
+    `<results>/<project>/sandbox-runs/<time>/`.
+30. **The user-session lane runs one test at a time** (`-parallel none`), for app authors and in Spar's own suite: two
+    of the Notebook's classes run at once fought over the guest's one desktop, mouse and keyboard.
+
+The Notebook and the exit:
+31. **The Notebook** declares its shortcuts as actions (New page Ctrl+N, Save Ctrl+S, Search "/", Settings Ctrl+, and a
+    new Export… Ctrl+E), has a native context menu on each page of its list, deletes through `dialogs.message` (Cancel
+    the default and the cancel button) in place of its own confirmation dialog, and offers "Show in folder" on an
+    export's notice through a new command, `transfer.revealExport`. The grant the save dialog gave is kept in memory
+    (`ExportedFiles`), so a page is shown only until the app closes.
+32. **The browser surface answers `dialogs.message` through `app.Dialogs`:** the loopback host's window took the test
+    host's file dialogs but not its messages, so a browser test's message was dismissed.
+33. **The context-menu budget is met** (50 ms, median): from a real right click to the menu shown, Windows Sandbox
+    (WindowHost's Production NativeAOT executable) 36.0 and 35.1 ms (35.6 ms in a later run), Linux under Xvfb 9.6 and
+    6.7 ms, 10 runs each, every run within it; none of the spike's 0.4 s Windows outliers in 20 runs with the focus
+    moved first. The console harness is 3,550,720 bytes, within its 4 MB.
+34. **The app model** builds 2, 3.5, 6.4, 6.5 and 6.6 through real Spar: `PlannedBuilder` and `PlannedWindow` are
+    removed, and `tsconfig.real.json` leaves out only printing (M3f).
+35. **`spikes/menus-tray` is still open:** its `RESULTS.md` and `results/` move to `docs/evidence/menus-tray/` when M3e
+    is accepted.
+
+- **Tests:** see the evidence file. Every step has SDK, core and window tests on both hosts; real menus, dialogs, the
+  shell and the tray with real input in Windows Sandbox's user-session lane, and menus, dialogs and the tray on Linux's
+  private Xvfb and bus. At the exit: `Spar.Tests` 1,122 passed (17 skipped); the SDK 505; the Windows window suite 181
+  passed (120 skipped); Spar's Sandbox suite 44 of 44, twice; the Notebook's page tests 34, command tests 14, browser
+  journeys 8 and window journeys 23 on Windows, and with `SPAR_SANDBOX=run` 6 of 6 in the Sandbox.
+- **Found and fixed while building:**
+  - `JsonElement.TryGetDouble` throws on a string; the SDK's `actions.d.ts` needed `lib.esnext.disposable`.
+  - A button name WindowHost already used ("Confirm").
+  - `SEE_MASK_FLAG_NO_UI` starting the chooser, and a chooser left open breaking the next test.
+  - CsWin32 generating `ShellExecuteEx` and `Shell_NotifyIcon` for one architecture only, and `SHParseDisplayName` with
+    a dozen COM interfaces: all declared by hand.
+  - The tray's rectangle is empty for a moment after Explorer restarts; a window test without the `Surface` trait
+    failed the process's one-time window check; the test host disposed an ended app's services before stopping its
+    tray.
+  - The real tray test started `explorer.exe` while Windows was already restarting the shell, and the File Explorer
+    window that opened failed the capture check after it (it now waits for the shell; that order has not run since).
+  - Lost keystrokes in the Notebook's Sandbox input tests (decision "Black-box focus through the element's provider").
+- **Not verified:** a real GNOME or KDE panel, Wayland, Windows 10, scales other than 100 % (the tray icon at 125–200 %
+  is in the plan's table of checks that need the user), the icon's `WM_DPICHANGED` path, Win+B to the icon, screen
+  readers on menus, dialogs and the tray, right-to-left layouts, a second monitor, IME composition during a shortcut, a
+  portal-only Linux desktop, an app made from the template with the Sandbox run, a real `spar dev` run's tray entry
+  removal on the user's desktop, and CI on `m3`.
+- **Open:** in full parallel Linux window runs single tests still fail under load, each passing alone (as in M3d).
