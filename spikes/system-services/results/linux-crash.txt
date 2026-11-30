@@ -1,0 +1,120 @@
+== none clean: exit 0 after 3 ms
+   clean.exit.txt: 0 ms 
+   clean.start.txt: pid 1055491 Ubuntu 24.04.5 LTS handler=none 
+   stderr: 
+== none main: exit 134 after 3 ms
+   main.start.txt: pid 1055506 Ubuntu 24.04.5 LTS handler=none 
+   main.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+== none thread: exit 134 after 3 ms
+   thread.start.txt: pid 1055521 Ubuntu 24.04.5 LTS handler=none 
+   thread.ue.txt: 0 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4()    at System.Threading.Thread.StartThread(IntPtr)    at System.Threading.Thread.ThreadEntryPoint(IntPtr) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4()    at System.Threading.Thread.StartThread(IntPtr)    at System.Threading.Thread.ThreadEntryPoint(IntPtr) 
+== none pool: exit 134 after 3 ms
+   pool.start.txt: pid 1055537 Ubuntu 24.04.5 LTS handler=none 
+   pool.ue.txt: 0 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object)    at System.Threading.ThreadPoolWorkQueue.Dispatch()    at System.Threading.PortableThreadPool.WorkerThread.WorkerDoWork(PortableThreadPool)    at System.Threa
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object)    at System.Threading.ThreadPoolWorkQueue.Dispatch()    at System.Threading.PortableThreadPool.WorkerThread.WorkerDoWork(PortableThreadPool)    at System.Threading.Porta
+== none task: exit 0 after 505 ms
+   task.exit.txt: 502 ms 
+   task.start.txt: pid 1055555 Ubuntu 24.04.5 LTS handler=none 
+   task.survived.txt: the main thread went on 
+   task.unobserved.txt: 100 ms AggregateException 
+   stderr: 
+== none callback: exit 134 after 2 ms
+   callback.start.txt: pid 1055581 Ubuntu 24.04.5 LTS handler=none 
+   callback.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+== none stack: exit 139 after 6 ms
+   stack.start.txt: pid 1055596 Ubuntu 24.04.5 LTS handler=none 
+   stderr: 
+== none failfast: exit 134 after 3 ms
+   failfast.start.txt: pid 1055607 Ubuntu 24.04.5 LTS handler=none 
+   stderr: Process terminated. FailFast from the spike.    at System.RuntimeExceptionHelpers.FailFast(String, Exception, String, RhFailFastReason, IntPtr, IntPtr)    at CrashSpike.Program.Main(String[] args) 
+== none fault: exit 139 after 3 ms
+   fault.start.txt: pid 1055618 Ubuntu 24.04.5 LTS handler=none 
+   stderr: 
+== none abort: exit 134 after 3 ms
+   abort.start.txt: pid 1055629 Ubuntu 24.04.5 LTS handler=none 
+   stderr: 
+== handler-false clean: exit 0 after 2 ms
+   clean.exit.txt: 0 ms 
+   clean.start.txt: pid 1055640 Ubuntu 24.04.5 LTS handler=handler-false 
+   stderr: 
+== handler-false main: exit 134 after 3 ms
+   main.start.txt: pid 1055655 Ubuntu 24.04.5 LTS handler=handler-false 
+   main.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+== handler-false thread: exit 134 after 3 ms
+   thread.start.txt: pid 1055670 Ubuntu 24.04.5 LTS handler=handler-false 
+   thread.ue.txt: 0 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4()    at System.Threading.Thread.StartThread(IntPtr)    at System.Threading.Thread.ThreadEntryPoint(IntPtr) 
+   thread.ueh.txt: 0 ms returns False thread=2 InvalidOperationException: Thrown on a thread of its own. 0 ms returns False thread=2 InvalidOperationException: Thrown on a thread of its own. 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4()    at System.Threading.Thread.StartThread(IntPtr)    at System.Threading.Thread.ThreadEntryPoint(IntPtr) 
+== handler-false pool: exit 134 after 3 ms
+   pool.start.txt: pid 1055690 Ubuntu 24.04.5 LTS handler=handler-false 
+   pool.ue.txt: 0 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object)    at System.Threading.ThreadPoolWorkQueue.Dispatch()    at System.Threading.PortableThreadPool.WorkerThread.WorkerDoWork(PortableThreadPool)    at System.Threa
+   pool.ueh.txt: 0 ms returns False thread=2 InvalidOperationException: Thrown on a pool thread. 0 ms returns False thread=2 InvalidOperationException: Thrown on a pool thread. 0 ms returns False thread=2 InvalidOperationException: Thrown on a pool thread. 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object)    at System.Threading.ThreadPoolWorkQueue.Dispatch()    at System.Threading.PortableThreadPool.WorkerThread.WorkerDoWork(PortableThreadPool)    at System.Threading.Porta
+== handler-false task: exit 0 after 504 ms
+   task.exit.txt: 502 ms 
+   task.start.txt: pid 1055712 Ubuntu 24.04.5 LTS handler=handler-false 
+   task.survived.txt: the main thread went on 
+   task.unobserved.txt: 100 ms AggregateException 
+   stderr: 
+== handler-false callback: exit 134 after 2 ms
+   callback.start.txt: pid 1055738 Ubuntu 24.04.5 LTS handler=handler-false 
+   callback.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+== handler-false stack: exit 139 after 5 ms
+   stack.start.txt: pid 1055753 Ubuntu 24.04.5 LTS handler=handler-false 
+   stderr: 
+== handler-false failfast: exit 134 after 2 ms
+   failfast.start.txt: pid 1055764 Ubuntu 24.04.5 LTS handler=handler-false 
+   stderr: Process terminated. FailFast from the spike.    at System.RuntimeExceptionHelpers.FailFast(String, Exception, String, RhFailFastReason, IntPtr, IntPtr)    at CrashSpike.Program.Main(String[] args) 
+== handler-false fault: exit 139 after 3 ms
+   fault.start.txt: pid 1055775 Ubuntu 24.04.5 LTS handler=handler-false 
+   stderr: 
+== handler-false abort: exit 134 after 4 ms
+   abort.start.txt: pid 1055786 Ubuntu 24.04.5 LTS handler=handler-false 
+   stderr: 
+== handler-true clean: exit 0 after 2 ms
+   clean.exit.txt: 0 ms 
+   clean.start.txt: pid 1055797 Ubuntu 24.04.5 LTS handler=handler-true 
+   stderr: 
+== handler-true main: exit 134 after 3 ms
+   main.start.txt: pid 1055812 Ubuntu 24.04.5 LTS handler=handler-true 
+   main.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+== handler-true thread: exit 0 after 2003 ms
+   thread.exit.txt: 2000 ms 
+   thread.start.txt: pid 1055827 Ubuntu 24.04.5 LTS handler=handler-true 
+   thread.survived.txt: the main thread went on 
+   thread.ueh.txt: 0 ms returns True thread=2 InvalidOperationException: Thrown on a thread of its own. 
+   stderr: 
+== handler-true pool: exit 0 after 3003 ms
+   pool.exit.txt: 3000 ms 
+   pool.start.txt: pid 1055851 Ubuntu 24.04.5 LTS handler=handler-true 
+   pool.survived.txt: the main thread went on 
+   pool.ueh.txt: 0 ms returns True thread=2 InvalidOperationException: Thrown on a pool thread. 
+   stderr: 
+== handler-true task: exit 0 after 505 ms
+   task.exit.txt: 502 ms 
+   task.start.txt: pid 1055877 Ubuntu 24.04.5 LTS handler=handler-true 
+   task.survived.txt: the main thread went on 
+   task.unobserved.txt: 100 ms AggregateException 
+   stderr: 
+== handler-true callback: exit 134 after 3 ms
+   callback.start.txt: pid 1055903 Ubuntu 24.04.5 LTS handler=handler-true 
+   callback.ue.txt: 0 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+   stderr: Unhandled exception. System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+== handler-true stack: exit 139 after 7 ms
+   stack.start.txt: pid 1055918 Ubuntu 24.04.5 LTS handler=handler-true 
+   stderr: 
+== handler-true failfast: exit 134 after 2 ms
+   failfast.start.txt: pid 1055929 Ubuntu 24.04.5 LTS handler=handler-true 
+   stderr: Process terminated. FailFast from the spike.    at System.RuntimeExceptionHelpers.FailFast(String, Exception, String, RhFailFastReason, IntPtr, IntPtr)    at CrashSpike.Program.Main(String[] args) 
+== handler-true fault: exit 139 after 2 ms
+   fault.start.txt: pid 1055940 Ubuntu 24.04.5 LTS handler=handler-true 
+   stderr: 
+== handler-true abort: exit 134 after 3 ms
+   abort.start.txt: pid 1055951 Ubuntu 24.04.5 LTS handler=handler-true 
+   stderr: 

@@ -1,0 +1,19 @@
+DISPLAY:
+None.
+
+SYSTEM:
+[PROCESS] \Device\HarddiskVolume2\spar\in\SystemProbe.exe
+Copying tables (system spike)
+
+AWAYMODE:
+None.
+
+EXECUTION:
+None.
+
+PERFBOOST:
+None.
+
+ACTIVELOCKSCREEN:
+None.
+

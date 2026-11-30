@@ -1,0 +1,184 @@
+{
+  "host": {
+    "events": [
+      {
+        "getIsNetworkAvailable": true,
+        "hintResult": 0,
+        "hintLevel": 3,
+        "hintCost": 1,
+        "type": "start",
+        "at": 244.3
+      },
+      {
+        "result": 0,
+        "type": "notifyHintRegistered",
+        "at": 304.3
+      },
+      {
+        "getIsNetworkAvailable": true,
+        "hintResult": 0,
+        "hintLevel": 3,
+        "hintCost": 1,
+        "type": "poll",
+        "at": 318.2
+      },
+      {
+        "level": 1,
+        "cost": 1,
+        "type": "hintChanged",
+        "at": 16564
+      },
+      {
+        "level": 1,
+        "cost": 0,
+        "type": "hintChanged",
+        "at": 16564
+      },
+      {
+        "available": false,
+        "type": "NetworkAvailabilityChanged",
+        "at": 16569.1
+      },
+      {
+        "getIsNetworkAvailable": false,
+        "type": "NetworkAddressChanged",
+        "at": 16572.6
+      },
+      {
+        "getIsNetworkAvailable": false,
+        "type": "NetworkAddressChanged",
+        "at": 16575.3
+      },
+      {
+        "getIsNetworkAvailable": false,
+        "hintResult": 0,
+        "hintLevel": 1,
+        "hintCost": 0,
+        "type": "poll",
+        "at": 16779.3
+      },
+      {
+        "level": 1,
+        "cost": 1,
+        "type": "hintChanged",
+        "at": 36103.8
+      },
+      {
+        "available": true,
+        "type": "NetworkAvailabilityChanged",
+        "at": 36111
+      },
+      {
+        "getIsNetworkAvailable": true,
+        "type": "NetworkAddressChanged",
+        "at": 36116.1
+      },
+      {
+        "getIsNetworkAvailable": true,
+        "type": "NetworkAddressChanged",
+        "at": 36131.2
+      },
+      {
+        "getIsNetworkAvailable": true,
+        "hintResult": 0,
+        "hintLevel": 1,
+        "hintCost": 1,
+        "type": "poll",
+        "at": 36378.8
+      },
+      {
+        "level": 3,
+        "cost": 1,
+        "type": "hintChanged",
+        "at": 36655.7
+      },
+      {
+        "getIsNetworkAvailable": true,
+        "hintResult": 0,
+        "hintLevel": 3,
+        "hintCost": 1,
+        "type": "poll",
+        "at": 36908.1
+      }
+    ],
+    "interfaces": [
+      {
+        "description": "Microsoft Hyper-V Network Adapter",
+        "type": "Ethernet",
+        "status": "Up",
+        "hasGateway": true
+      },
+      {
+        "description": "Software Loopback Interface 1",
+        "type": "Loopback",
+        "status": "Up",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft Hyper-V Network Adapter-WFP Native MAC Layer LightWeight Filter-0000",
+        "type": "Ethernet",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft Hyper-V Network Adapter-QoS Packet Scheduler-0000",
+        "type": "Ethernet",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft Hyper-V Network Adapter-WFP 802.3 MAC Layer LightWeight Filter-0000",
+        "type": "Ethernet",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft Kernel Debug Network Adapter",
+        "type": "Ethernet",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft Teredo Tunneling Adapter",
+        "type": "Tunnel",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft IP-HTTPS Platform Adapter",
+        "type": "Tunnel",
+        "status": "Unknown",
+        "hasGateway": false
+      },
+      {
+        "description": "Microsoft 6to4 Adapter",
+        "type": "Tunnel",
+        "status": "Unknown",
+        "hasGateway": false
+      }
+    ]
+  },
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 25.20000000006985,
+      "ticks": 1,
+      "online": true,
+      "hostAt": 158.6
+    },
+    {
+      "type": "offline",
+      "at": 17446.800000000047,
+      "ticks": 871,
+      "online": false,
+      "hostAt": 17571.5
+    },
+    {
+      "type": "online",
+      "at": 36998.80000000005,
+      "ticks": 1846,
+      "online": true,
+      "hostAt": 37123.4
+    }
+  ]
+}

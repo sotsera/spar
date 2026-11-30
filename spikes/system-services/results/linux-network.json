@@ -1,0 +1,99 @@
+{
+  "host": [
+    {
+      "gioAvailable": true,
+      "gioMetered": false,
+      "gioConnectivity": 4,
+      "getIsNetworkAvailable": false,
+      "type": "start",
+      "at": 401532099.2
+    },
+    {
+      "gioAvailable": true,
+      "gioMetered": false,
+      "gioConnectivity": 4,
+      "getIsNetworkAvailable": false,
+      "type": "poll",
+      "at": 401532100.7
+    },
+    {
+      "to": "offline",
+      "type": "switch",
+      "at": 401535097
+    },
+    {
+      "available": false,
+      "type": "gio-network-changed",
+      "at": 401535098.8
+    },
+    {
+      "gioAvailable": false,
+      "gioMetered": false,
+      "gioConnectivity": 1,
+      "getIsNetworkAvailable": false,
+      "type": "poll",
+      "at": 401535123.3
+    },
+    {
+      "available": false,
+      "type": "NetworkAvailabilityChanged",
+      "at": 401535250.8
+    },
+    {
+      "available": false,
+      "type": "gio-network-changed",
+      "at": 401536549
+    },
+    {
+      "to": "online",
+      "type": "switch",
+      "at": 401543097.7
+    },
+    {
+      "available": true,
+      "type": "gio-network-changed",
+      "at": 401543098.7
+    },
+    {
+      "gioAvailable": true,
+      "gioMetered": false,
+      "gioConnectivity": 4,
+      "getIsNetworkAvailable": false,
+      "type": "poll",
+      "at": 401543174.5
+    },
+    {
+      "available": false,
+      "type": "NetworkAvailabilityChanged",
+      "at": 401543249.1
+    },
+    {
+      "available": true,
+      "type": "gio-network-changed",
+      "at": 401544548.9
+    }
+  ],
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 152,
+      "ticks": 7,
+      "online": true,
+      "hostAt": 401532062.5
+    },
+    {
+      "type": "offline",
+      "at": 6646,
+      "ticks": 278,
+      "online": false,
+      "hostAt": 401538550.7
+    },
+    {
+      "type": "online",
+      "at": 14646,
+      "ticks": 611,
+      "online": true,
+      "hostAt": 401546551.1
+    }
+  ]
+}

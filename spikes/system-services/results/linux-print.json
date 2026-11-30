@@ -1,0 +1,345 @@
+{
+  "windowPrintDefault": {
+    "returnedBeforeKey": true,
+    "windowsAtKey": [
+      "system spike visible=1 active=0",
+      "Print visible=1 active=1"
+    ],
+    "callMs": 0.3,
+    "loopGapMs": 427.3,
+    "pageEvents": [
+      {
+        "type": "print-called",
+        "at": 663,
+        "ticks": 28,
+        "online": true,
+        "hostAt": 401764757.4
+      },
+      {
+        "type": "host-print-signal",
+        "hostAt": 401764758.7,
+        "handled": false
+      },
+      {
+        "type": "print-returned",
+        "at": 4679,
+        "ticks": 28,
+        "online": true,
+        "hostAt": 401768774.1
+      }
+    ],
+    "dialogResponse": null,
+    "printSignals": 1
+  },
+  "windowPrintHandled": {
+    "callMs": 0.1,
+    "loopGapMs": 10.2,
+    "pageEvents": [
+      {
+        "type": "print-called",
+        "at": 6297,
+        "ticks": 96,
+        "online": true,
+        "hostAt": 401770391.2
+      },
+      {
+        "type": "host-print-signal",
+        "hostAt": 401770391.2,
+        "handled": true
+      },
+      {
+        "type": "print-returned",
+        "at": 6297,
+        "ticks": 96,
+        "online": true,
+        "hostAt": 401770391.4
+      }
+    ],
+    "dialogResponse": null,
+    "printSignals": 2
+  },
+  "pdf": {
+    "a4-portrait-0": {
+      "outcome": "finished",
+      "ms": 57.5,
+      "bytes": 1123006,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.3
+    },
+    "a4-portrait-1": {
+      "outcome": "finished",
+      "ms": 53.7,
+      "bytes": 1123006,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.4
+    },
+    "a4-portrait-2": {
+      "outcome": "finished",
+      "ms": 52.3,
+      "bytes": 1123006,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.5
+    },
+    "letter-landscape-0": {
+      "outcome": "finished",
+      "ms": 54.6,
+      "bytes": 1123009,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "loopGapMs": 11
+    },
+    "letter-landscape-1": {
+      "outcome": "finished",
+      "ms": 52.9,
+      "bytes": 1123009,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "loopGapMs": 10.2
+    },
+    "letter-landscape-2": {
+      "outcome": "finished",
+      "ms": 52.7,
+      "bytes": 1123009,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "loopGapMs": 11.1
+    },
+    "a4-no-margins-no-background-0": {
+      "outcome": "finished",
+      "ms": 53,
+      "bytes": 1122978,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.1
+    },
+    "a4-no-margins-no-background-1": {
+      "outcome": "finished",
+      "ms": 52.8,
+      "bytes": 1122978,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.9
+    },
+    "a4-no-margins-no-background-2": {
+      "outcome": "finished",
+      "ms": 52.2,
+      "bytes": 1122978,
+      "mediaBox": "/MediaBox [0 0 595 842]",
+      "loopGapMs": 10.2
+    }
+  },
+  "gtkPrintDialogSetupEscape": {
+    "returnedBeforeKey": true,
+    "windowsAtKey": [
+      "system spike visible=1 active=1"
+    ],
+    "callMs": 1.7,
+    "loopGapMs": 19.2,
+    "pageEvents": [],
+    "dialogResponse": null,
+    "printSignals": 2,
+    "setupOutcome": "no setup: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files",
+    "setupMs": 2.2
+  },
+  "dialogEscape": {
+    "returnedBeforeKey": false,
+    "windowsAtKey": [
+      "system spike visible=1 active=0",
+      "Print visible=1 active=1"
+    ],
+    "callMs": 4006.6,
+    "loopGapMs": 48.8,
+    "pageEvents": [],
+    "dialogResponse": "cancel printer= uri=",
+    "printSignals": 2
+  },
+  "dialogAltP": {
+    "returnedBeforeKey": false,
+    "windowsAtKey": [
+      "system spike visible=1 active=0",
+      "Print visible=1 active=1"
+    ],
+    "callMs": "no return within 15 s",
+    "windowsAfter": [
+      "system spike visible=1 active=0",
+      "Print visible=1 active=1"
+    ],
+    "loopGapMs": 31.9,
+    "pageEvents": [],
+    "dialogResponse": null,
+    "printSignals": 2
+  },
+  "homeFilesAfterPrint": [
+    "/home/spar/linux-homes/system-spike-print/webkit/pdf-a4-portrait.pdf 1123006",
+    "/home/spar/linux-homes/system-spike-print/webkit/pdf-a4-no-margins-no-background.pdf 1122978",
+    "/home/spar/linux-homes/system-spike-print/webkit/pdf-letter-landscape.pdf 1123009"
+  ],
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 151,
+      "ticks": 7,
+      "online": true,
+      "hostAt": 401764252.1
+    },
+    {
+      "type": "print-called",
+      "at": 663,
+      "ticks": 28,
+      "online": true,
+      "hostAt": 401764757.4
+    },
+    {
+      "type": "host-print-signal",
+      "hostAt": 401764758.7,
+      "handled": false
+    },
+    {
+      "type": "print-returned",
+      "at": 4679,
+      "ticks": 28,
+      "online": true,
+      "hostAt": 401768774.1
+    },
+    {
+      "type": "print-called",
+      "at": 6297,
+      "ticks": 96,
+      "online": true,
+      "hostAt": 401770391.2
+    },
+    {
+      "type": "host-print-signal",
+      "hostAt": 401770391.2,
+      "handled": true
+    },
+    {
+      "type": "print-returned",
+      "at": 6297,
+      "ticks": 96,
+      "online": true,
+      "hostAt": 401770391.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 7798,
+      "ticks": 159,
+      "online": true,
+      "hostAt": 401771892.6
+    },
+    {
+      "type": "afterprint",
+      "at": 7853,
+      "ticks": 160,
+      "online": true,
+      "hostAt": 401771948.2
+    },
+    {
+      "type": "beforeprint",
+      "at": 7857.000000000001,
+      "ticks": 160,
+      "online": true,
+      "hostAt": 401771958.3
+    },
+    {
+      "type": "afterprint",
+      "at": 7909,
+      "ticks": 161,
+      "online": true,
+      "hostAt": 401772004.1
+    },
+    {
+      "type": "beforeprint",
+      "at": 7913.000000000001,
+      "ticks": 161,
+      "online": true,
+      "hostAt": 401772010.2
+    },
+    {
+      "type": "afterprint",
+      "at": 7963,
+      "ticks": 162,
+      "online": true,
+      "hostAt": 401772058.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 7966.000000000001,
+      "ticks": 162,
+      "online": true,
+      "hostAt": 401772060.5
+    },
+    {
+      "type": "afterprint",
+      "at": 8019,
+      "ticks": 163,
+      "online": true,
+      "hostAt": 401772114.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 8022,
+      "ticks": 163,
+      "online": true,
+      "hostAt": 401772116.7
+    },
+    {
+      "type": "afterprint",
+      "at": 8073,
+      "ticks": 164,
+      "online": true,
+      "hostAt": 401772168.5
+    },
+    {
+      "type": "beforeprint",
+      "at": 8076,
+      "ticks": 164,
+      "online": true,
+      "hostAt": 401772170.5
+    },
+    {
+      "type": "afterprint",
+      "at": 8128,
+      "ticks": 165,
+      "online": true,
+      "hostAt": 401772222.6
+    },
+    {
+      "type": "beforeprint",
+      "at": 8130,
+      "ticks": 165,
+      "online": true,
+      "hostAt": 401772224.7
+    },
+    {
+      "type": "afterprint",
+      "at": 8182,
+      "ticks": 166,
+      "online": true,
+      "hostAt": 401772276.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 8185,
+      "ticks": 166,
+      "online": true,
+      "hostAt": 401772279.3
+    },
+    {
+      "type": "afterprint",
+      "at": 8236,
+      "ticks": 167,
+      "online": true,
+      "hostAt": 401772331.5
+    },
+    {
+      "type": "beforeprint",
+      "at": 8239,
+      "ticks": 167,
+      "online": true,
+      "hostAt": 401772333.2
+    },
+    {
+      "type": "afterprint",
+      "at": 8289.000000000002,
+      "ticks": 168,
+      "online": true,
+      "hostAt": 401772384.6
+    }
+  ]
+}

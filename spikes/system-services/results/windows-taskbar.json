@@ -1,0 +1,67 @@
+{
+  "hrInit": 0,
+  "toolWindowButtonCreated": false,
+  "toolWindowSetProgress": "0x00000000",
+  "buttonCreatedSeen": true,
+  "afterRestartButtonCreated": true,
+  "afterRestartMs": 1141.3999999999996,
+  "steps": [
+    {
+      "step": "none",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "normal-30",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "normal-70",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "indeterminate",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "paused-60",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "error-60",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "badge-3",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "badge-99plus",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "badge-cleared",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "progress-cleared",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "before-restart",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "after-restart-as-is",
+      "hr": "0x00000000"
+    },
+    {
+      "step": "after-restart-set-again",
+      "hr": "0x00000000"
+    }
+  ],
+  "buttonCreatedAtMs": [
+    49.5,
+    12097.2
+  ],
+  "dpi": 96
+}

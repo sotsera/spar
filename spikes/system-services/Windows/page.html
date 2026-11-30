@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>system spike</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 24px; background: #f4f1ea; }
+  .card { background: #2b6cb0; color: white; padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+  .only-print { display: none; }
+  @media print {
+    .no-print { display: none; }
+    .only-print { display: block; }
+  }
+</style>
+</head>
+<body>
+<h1>Quarterly copy report</h1>
+<div class="card">A coloured card: its background shows whether backgrounds were printed.</div>
+<p class="no-print">This line is hidden when printing.</p>
+<p class="only-print">This line appears only when printing.</p>
+<p id="status">online: ?</p>
+<script>
+  const started = performance.now();
+  let ticks = 0;
+  setInterval(() => ticks++, 20);
+  function post(type, extra) {
+    chrome.webview.postMessage(JSON.stringify({ type, at: performance.now() - started, ticks, online: navigator.onLine, ...extra }));
+  }
+  addEventListener("online", () => post("online"));
+  addEventListener("offline", () => post("offline"));
+  addEventListener("beforeprint", () => post("beforeprint"));
+  addEventListener("afterprint", () => post("afterprint"));
+  window.callPrint = () => {
+    post("print-called");
+    window.print();
+    post("print-returned");
+  };
+  document.getElementById("status").textContent = "online: " + navigator.onLine;
+  requestAnimationFrame(() => requestAnimationFrame(() => post("ready")));
+</script>
+</body>
+</html>
