@@ -1,6 +1,8 @@
 # Spike: native menus, the browser's dialogs and the notification-area icon
 
-Run 2026-11-29 (decision "M3e's decide-first questions", item 1). Questions:
+Run 2026-11-29 (decision "M3e's decide-first questions", item 1). Moved here from `spikes/menus-tray/` when M3e's
+choices were accepted (decision "M3e's choices accepted"); the probes' code (`Windows/`, `Linux/`, `Driver.cs`) is in
+git history at commit 9d7680b under `spikes/menus-tray/`. Questions:
 - Can a native popup menu open at the point of a page's right click, how fast, where exactly, and does the window keep
   serving the page while it is open? Do keys, a disabled item, Escape and a click outside behave?
 - Can the browser's `alert`, `confirm` and `prompt` be answered later by the OS's own dialogs, without blocking the

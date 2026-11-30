@@ -5960,3 +5960,12 @@ The Notebook and the exit:
   portal-only Linux desktop, an app made from the template with the Sandbox run, a real `spar dev` run's tray entry
   removal on the user's desktop, and CI on `m3`.
 - **Open:** in full parallel Linux window runs single tests still fail under load, each passing alone (as in M3d).
+
+## M3e's choices accepted (user decision, 2026-11-30)
+
+The user accepted all 35 choices of decision "M3e: menus and dialogs (implementation record; choices for review;
+2026-11-30)" as they stand, after asking how other software matches shortcuts on non-Latin keyboard layouts (choice 2;
+answered from general knowledge, not measured). The menus-tray spike's `RESULTS.md` and `results/` moved to
+`docs/evidence/menus-tray/`, as choice 35 said; its probes' code is in git history at commit 9d7680b under
+`spikes/menus-tray/`. Still open from the record: single tests failing under load in full parallel Linux window
+runs.

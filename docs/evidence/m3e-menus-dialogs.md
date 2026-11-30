@@ -1,7 +1,7 @@
 # M3e: menus and dialogs
 
 The slice's evidence, step by step (plan, M3e; decisions "M3e's decide-first questions" and "The menus and tray design,
-from the menus-tray spike"). The spike's own record is `spikes/menus-tray/RESULTS.md`.
+from the menus-tray spike"). The spike's own record is `docs/evidence/menus-tray/RESULTS.md`.
 
 ## Page actions and shortcuts (step 1)
 
