@@ -5798,3 +5798,18 @@ The fixture now (choices 1–2 are for review):
   Automation's `SetFocus` leaves a real user's keyboard on that window too (not a test fixture matter, and not tried);
   the find bar: in one failure the Notebook's Ctrl+F had opened the SDK's find bar behind the modal "New page" dialog,
   which the test's "nothing happened" check does not see (it is not in the dump the dialog leaves), a separate question.
+
+## Sandbox tests for app authors take xUnit's own Trait (user decision, 2026-11-30)
+
+M3e step 6 was to give app authors `[Sandbox(SandboxLane.System)]` and `[Sandbox(SandboxLane.UserSession)]` (decision
+"M3e's decide-first questions", item 9). A probe in a throwaway project (xunit.v3 and xunit.v3.aot 4.0.3) found that this
+cannot work where the tests run: the guest runs the end-to-end tests published with NativeAOT, against xunit.v3.aot,
+which refuses an attribute implementing `ITraitAttribute` at compile time ("Interface-based attributes are not supported
+in Native AOT; please use TraitAttribute instead"), and xUnit's `TraitAttribute` is sealed (CS0509). On the reflection
+runner the custom attribute worked. In both flavours (the CoreCLR run and the published NativeAOT executable), a skip
+thrown from Spar.Sdk's per-test hook (`BeforeAfterTestAttribute.Before`) was reported as a skip.
+
+Asked, the user chose "Trait with constants" (the recommended option): `[Trait(SparSandbox.Lane, SparSandbox.UserSession)]`
+or `[Trait(SparSandbox.Lane, SparSandbox.System)]` on xUnit's own attribute, with Spar's constants; the SDK's hook skips
+such tests outside the guest, and the guest keeps the decided NativeAOT payload. Not taken: keeping `[Sandbox(…)]` with
+the guest's tests published for CoreCLR instead; shipping both spellings.

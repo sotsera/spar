@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using System.Text.Json;
 using Spar.Testing;
 
 namespace Spar.SandboxTests;
@@ -123,27 +122,8 @@ internal static class SandboxSuite
     }
 
     /// <summary>The display names of a job's tests, listed by its executable on the host (it lists them, runs nothing).</summary>
-    private static async Task<IReadOnlyList<string>> ListAsync(SandboxJob job, CancellationToken cancellationToken)
-    {
-        var start = new ProcessStartInfo(Path.Combine(job.PayloadFolder, job.Executable))
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var argument in new[] { "-list", "tests/json" }.Concat(job.Arguments))
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start)!;
-        var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        var json = output[output.IndexOf('[', StringComparison.Ordinal)..];
-        using var document = JsonDocument.Parse(json);
-        return [.. document.RootElement.EnumerateArray().Select(item => item.GetString()!)];
-    }
+    private static Task<IReadOnlyList<string>> ListAsync(SandboxJob job, CancellationToken cancellationToken) =>
+        SparSandboxRun.ListTestsAsync(job.PayloadFolder, job.Executable, job.Arguments, cancellationToken);
 }
 
 /// <summary>The suite's run: whether it ran, the jobs' results, the user-session tests it left out, and the sessions' timings.</summary>

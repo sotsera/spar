@@ -412,10 +412,43 @@ sudo apt install xvfb xauth dbus-daemon at-spi2-core
 
 It also needs WebKitGTK and the unprivileged user namespaces that WebKitGTK's sandbox uses. Without them a black-box test skips and says what is missing, or fails when `CI=true`. GitHub's Ubuntu runner refuses those user namespaces, so the template's CI runs window and black-box tests on Windows only (see `spar-shipping`).
 
+## Windows Sandbox tests
+
+A black-box test that needs real input, the desktop itself (a notification-area icon, Explorer) or a clean machine runs in Windows Sandbox, a disposable Windows. Tag it with xUnit's own `Trait` and Spar's names: `SparSandbox.UserSession` for windows and real input in the sandbox's signed-in user, `SparSandbox.System` for checks with no window, as SYSTEM.
+
+<!-- source: samples/Notebook.EndToEndTests/Sandbox/ProductionInputTests.cs -->
+```csharp
+[Trait(SparSandbox.Lane, SparSandbox.UserSession)]
+[SupportedOSPlatform("windows10.0.17763")]
+public sealed class ProductionInputTests
+{
+    // …
+    [Fact(Explicit = true)]
+    public async Task A_text_fields_menu_has_only_Cut_Copy_Paste_and_Select_all_and_there_is_none_elsewhere()
+    {
+        await using var app = await SparBlackBox.LaunchAsync(Projects.Notebook, cancellationToken: Token);
+        var search = app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search pages" });
+
+        await search.ClickAsync(RealMouseButton.Right);
+        var menu = await MenuAsync(app, TimeSpan.FromSeconds(5));
+        await SparSandbox.SaveEvidenceAsync(app, "menu-text-field");
+```
+
+An ordinary run skips a tagged test (`Explicit = true` leaves it out altogether). `SPAR_SANDBOX=run` publishes the end-to-end project with NativeAOT, runs the tagged tests in one sandbox and reports each as a test named `[System] …` or `[UserSession] …`; the user-session lane also needs `SPAR_SANDBOX_DESKTOP=allow`, since the Sandbox window takes the desktop's foreground a few times:
+
+```powershell
+$env:SPAR_SANDBOX = "run"
+$env:SPAR_SANDBOX_DESKTOP = "allow"
+dotnet test --project MyApp.EndToEndTests
+```
+
+It needs Windows 11 24H2 or later with Windows Sandbox turned on; hosted CI runners have none. `SparSandbox.SaveEvidenceAsync(app, name)` saves a screenshot and the UI Automation tree, and `SparSandbox.Note(line)` a timed line, under the run's results (`sandbox-runs/`).
+
 ## Rules
 
 - **Ask before you run window or black-box tests on a machine someone is using.** They are built never to take the person's focus (offscreen windows and a private desktop on Windows, a private Xvfb on Linux), but they start real browser engines and processes. On a CI runner (`CI` or `TF_BUILD` set), the black-box app shows on the runner's own desktop. Command and page tests are always safe to run.
 - Do not drive the user's real desktop with simulated input to test the app. The test APIs send trusted input to the test's own window.
+- **Ask before you set `SPAR_SANDBOX_DESKTOP=allow`:** the Sandbox window takes the person's foreground while the user-session lane starts. Real input belongs in Windows Sandbox, never on the person's desktop.
 - Start every app with `await using` and pass `TestContext.Current.CancellationToken`. End page-driving tests with no `app.Problems` and no page errors.
 - Replace external dependencies in tests. Use `AllowExternal` only in a test that is meant to reach the real resource.
 - Start a fresh app in each test, so nothing one test stores reaches the next.

@@ -978,6 +978,34 @@
              Condition="'$(SparTestLane)' == 'Aot'" />
   </ItemGroup>
 
+  <!--
+    Windows Sandbox tests for app authors (decision "Sandbox tests for app authors take xUnit's own Trait"): with
+    SPAR_SANDBOX=run, an end-to-end test project (SparBlackBoxTests) gets a test class that runs its tests tagged
+    [Trait(SparSandbox.Lane, …)] in one Windows Sandbox and reports each as a test, the folder of its payload in its
+    assembly's metadata, and, after its build, that payload: the project itself published with NativeAOT (its own lane,
+    which this condition leaves out, so it never publishes itself again), in-process as the black-box apps are.
+  -->
+  <PropertyGroup Condition="'$(SparIsTestProject)' == 'true' and '$(SparBlackBoxTests)' == 'true' and '$(SPAR_SANDBOX)' == 'run' and '$(SparTestLane)' != 'Aot'">
+    <SparSandboxRun>true</SparSandboxRun>
+    <_SparSandboxPayload>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), $(BaseIntermediateOutputPath), 'sandbox-payload'))</_SparSandboxPayload>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(SparSandboxRun)' == 'true'">
+    <Compile Include="$(SparSdkDirectory)Testing\SparSandboxTests.Xunit.cs" Link="Spar\SparSandboxTests.cs" Visible="false" />
+    <AssemblyMetadata Include="SparSandboxPayload" Value="$(_SparSandboxPayload)" />
+  </ItemGroup>
+
+  <Target Name="SparSandboxPayload"
+          AfterTargets="Build"
+          Condition="'$(SparSandboxRun)' == 'true' and '$(DesignTimeBuild)' != 'true' and $([MSBuild]::IsOSPlatform('Windows'))">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Restore"
+             Properties="Configuration=Release;SparTestLane=Aot;MSBuildRestoreSessionId=$([MSBuild]::StableStringHash('$(MSBuildProjectFullPath)'))"
+             RemoveProperties="SparVariant;RuntimeIdentifier;SelfContained;PublishAot;TargetFramework;Platform;NoBuild;CurrentSolutionConfigurationContents;BuildingSolutionFile" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish"
+             Properties="Configuration=Release;SparTestLane=Aot;_IsPublishing=true;PublishDir=$(_SparSandboxPayload)"
+             RemoveProperties="SparVariant;RuntimeIdentifier;SelfContained;PublishAot;TargetFramework;Platform;NoBuild;CurrentSolutionConfigurationContents;BuildingSolutionFile" />
+  </Target>
+
   <!-- The test framework for the lane: xunit.v3 normally, xunit.v3.aot for the NativeAOT lane. -->
   <ItemGroup Condition="'$(SparIsTestProject)' == 'true'">
     <PackageReference Include="xunit.v3" Condition="'$(SparTestLane)' != 'Aot'" />

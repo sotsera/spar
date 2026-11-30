@@ -14,8 +14,16 @@ namespace SparTestHooks;
 [AttributeUsage(AttributeTargets.Assembly)]
 internal sealed class SparTeardownHookAttribute : BeforeAfterTestAttribute
 {
-    public override void Before(ICodeGenTest test) =>
-        SparTestCleanup.Begin(test.UniqueID, static () => Xunit.TestContext.Current.Test?.UniqueID, Surfaces(test.Traits));
+    public override void Before(ICodeGenTest test)
+    {
+        // A Windows Sandbox test runs only in its guest (SPAR_SANDBOX=run starts one): anywhere else it is skipped.
+        if (SparTestCleanup.SandboxSkip(Values(test.Traits, "Sandbox")) is { } reason)
+        {
+            Xunit.Assert.Skip(reason);
+        }
+
+        SparTestCleanup.Begin(test.UniqueID, static () => Xunit.TestContext.Current.Test?.UniqueID, Values(test.Traits, "Surface"));
+    }
 
     public override void After(ICodeGenTest test)
     {
@@ -32,14 +40,14 @@ internal sealed class SparTeardownHookAttribute : BeforeAfterTestAttribute
     }
 
     /// <summary>
-    /// The values of the test's <c>Surface</c> trait, which xUnit merges from the method, its class and the assembly; the
-    /// test host refuses to start the Window or Browser surface for a test without the matching one.
+    /// The values of one of the test's traits, which xUnit merges from the method, its class and the assembly: <c>Surface</c>,
+    /// for the test host to refuse a Window or Browser test without it, and <c>Sandbox</c>, for the skip outside the guest.
     /// </summary>
-    private static IReadOnlyCollection<string> Surfaces(IReadOnlyDictionary<string, IReadOnlyCollection<string>> traits)
+    private static IReadOnlyCollection<string> Values(IReadOnlyDictionary<string, IReadOnlyCollection<string>> traits, string trait)
     {
         foreach (var (name, values) in traits)
         {
-            if (string.Equals(name, "Surface", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(name, trait, StringComparison.OrdinalIgnoreCase))
             {
                 return values;
             }

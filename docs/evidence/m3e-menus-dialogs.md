@@ -333,3 +333,54 @@ Not checked: a real GNOME (with its AppIndicator extension) or KDE panel, Waylan
 kill, a scale other than 100 % (the icon at 125–200 % is in the plan's table of checks that need the user), the icon's
 `WM_DPICHANGED` path, keyboard access to the icon (Win+B), a screen reader on the icon's menu, `SecondaryActivate` and
 `Scroll` from a real panel, and the Development build's entry removal from a real `spar dev` run on the user's desktop.
+
+## Sandbox tests for app authors (step 6)
+
+Built: the public `SparSandbox` (`src/Spar.Testing/Sandbox/SparSandbox.cs`: the trait's name and lanes, whether the
+process runs in a guest, `SaveEvidenceAsync` and `Note`) and the host's run, `SparSandboxRun` (`SparSandboxRun.cs`);
+in Spar.Sdk, the teardown hook's skip of a `Sandbox`-tagged test outside its guest (both xUnit flavours), and, with
+`SPAR_SANDBOX=run`, an end-to-end test project's own NativeAOT publication after its build and the test class
+`WindowsSandbox` that reports the guest's tests (`Sdk/Testing/SparSandboxTests.Xunit.cs`); the guide
+`docs/guide/sandbox-tests.md`, linked from Getting started; a section of the app-author skill `spar-testing`. The
+Notebook's Sandbox tests use the public names, and its `SandboxLane` helper is gone.
+
+Choices made while building (for the M3e record):
+- **The trait is xUnit's own,** with Spar's constants (decision "Sandbox tests for app authors take xUnit's own Trait"):
+  xunit.v3.aot, which the guest runs, accepts no other trait attribute.
+- **The skip comes from the per-test hook** Spar.Sdk already compiles into test projects: a `Sandbox`-tagged test runs
+  only in a runner's guest, a `UserSession` one only in its user session; the reason names the command. A project that
+  turns the hook off (`SparTeardownHook=false`) loses the skip.
+- **Only end-to-end projects** (`SparBlackBoxTests`) get the run, and only with `SPAR_SANDBOX=run`, so an ordinary build
+  neither publishes nor adds a test. The payload is the project itself in its NativeAOT lane, published in-process
+  after its build into `obj/sandbox-payload/`; that lane's own build leaves the run out, so it never publishes itself
+  again.
+- **Two lanes for apps,** `System` then `UserSession`, in one sandbox; a lane without tagged tests (listed on the host by
+  the payload itself) does not run. Spar's own suite keeps its extra lanes (`Deadline`, `CleanMachine`, `SignOut`), which
+  the hook treats as guest lanes.
+- **Each row reports a guest test,** as Spar's own suite does, and each lane has a row that fails when the lane did not
+  come back; without Windows Sandbox one skipped row says why.
+- **Results** go under `<results>/<project>/sandbox-runs/<time>/`, the same results folder as every Spar test.
+- **The Notebook keeps Spar.Testing's internals** for `TestArtifacts` (its screenshots); its Sandbox tests use only the
+  public API.
+
+Checked:
+- **The probe** (a throwaway project, xunit.v3 and xunit.v3.aot 4.0.3): a custom `ITraitAttribute` worked on the reflection
+  runner and was refused by xunit.v3.aot at compile time; `TraitAttribute` is sealed; a skip from the per-test hook
+  was reported as a skip on the reflection runner, the source-generated runner, and its published NativeAOT executable.
+- **The app-author path on the Notebook** (`SPAR_SANDBOX=run SPAR_SANDBOX_DESKTOP=allow dotnet test --project
+  samples/Notebook.EndToEndTests`): the build published the project with NativeAOT, one sandbox ran the `System` lane and
+  then the `UserSession` lane, and the run reported `[System] the lane ran and came back`, the system test, the
+  user-session lane's row and both input tests as passed (47 tests, 4 skipped: the tagged tests on the host, which ran
+  in the guest).
+- **Spar's own Sandbox suite** with the hook's new skip: 43 of 43 (a first run during other builds failed the capture
+  protection's screenshot check once, 74 % of the window visible; alone it passed, as in the three runs before).
+- **Whole suites:** `Spar.Tests` 1,122 passed (17 skipped) with the static state reviewed; the Notebook 13 of 13; the tool
+  and skill tests 149 of 149 (the skill's Sandbox section an excerpt of the Notebook); the Windows window suite 181
+  passed (120 skipped); the size check.
+- **Linux window tests,** the full parallel run three times: 124, 125 and 125 passed with 2, 1 and 1 failures, each a
+  different test (a text field's Ctrl+A not yet applied when the next key came; a click on "Open the chosen file" whose
+  answer did not show within 5 s; the find bar's count; twenty windows opened and closed in a row), each passing alone
+  (the first two 3 times of 3). None touches step 6; they are the load the full parallel run puts on one X display.
+
+Not checked: an app made from the template and its packages (`Spar.PackageTests` does not run the Sandbox), a machine
+without Windows Sandbox (the skip row's message was read in code only), and a lane deadline reached by an app's test.

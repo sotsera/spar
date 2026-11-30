@@ -467,3 +467,6 @@ Spar.Testing | <Spar_Testing_BlackBox_Interop_IUIAutomationEventHandler>F{file}_
 Spar.Testing | <Spar_Testing_BlackBox_Interop_IUIAutomationLegacyIAccessiblePattern>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | As above.
 Spar.Testing | <Spar_Testing_InvokedHandler>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for the invoke confirmation's event handler: filled on first use from constants; a racing writer stores an equivalent table, never test data.
 Spar.Testing | Spar.Testing.AutomationHost.PageDocument | readonly | An immutable record of a constant query (the page's document role), built once, never written.
+Spar.Testing | Spar.Testing.SparSandboxRun.Gate | readonly | A lock, guarding the one Windows Sandbox run of the test process.
+Spar.Testing | Spar.Testing.SparSandboxRun.LaneDeadline | readonly | A constant span, a lane's deadline in the guest.
+Spar.Testing | Spar.Testing.SparSandboxRun.s_run | writable | The test process's one Windows Sandbox run, set once under Gate and read after: every row of the run reads the same results.

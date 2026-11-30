@@ -12,7 +12,7 @@ namespace Notebook.EndToEndTests;
 /// lose both, a zoom would move the dialog, and a devtools window, a print preview or a find bar would add a window or
 /// elements the dump did not have. The keyboard is shown to reach the page before and after.
 /// </summary>
-[Trait(SandboxLane.Trait, "UserSession")]
+[Trait(SparSandbox.Lane, SparSandbox.UserSession)]
 [SupportedOSPlatform("windows10.0.17763")]
 public sealed class ProductionInputTests
 {
@@ -35,14 +35,13 @@ public sealed class ProductionInputTests
     [Fact(Explicit = true)]
     public async Task Devtools_and_browser_keys_and_the_mouse_history_buttons_do_nothing()
     {
-        SandboxLane.SkipUnlessUserSession();
         await using var app = await SparBlackBox.LaunchAsync(Projects.Notebook, cancellationToken: Token);
         var title = await OpenNewPageDialogAsync(app);
         await title.TypeAsync("Draft");
         await WaitForValueAsync(app, title, "Draft");
         var heading = app.Window.GetByRole(SparRole.Heading, new() { Name = "New page", Exact = true });
         var baseline = await SnapshotAsync(app, heading, title);
-        var baselineDump = await SandboxLane.EvidenceAsync(app, "input-baseline");
+        var baselineDump = await SparSandbox.SaveEvidenceAsync(app, "input-baseline");
 
         var failures = new List<string>();
         foreach (var key in BrowserKeys)
@@ -62,32 +61,31 @@ public sealed class ProductionInputTests
         await title.TypeAsync("x");
         await WaitForValueAsync(app, title, "Draftx");
         Assert.True(failures.Count == 0, string.Join("\n", failures));
-        SandboxLane.Note($"{BrowserKeys.Length} browser keys and 2 mouse buttons did nothing");
+        SparSandbox.Note($"{BrowserKeys.Length} browser keys and 2 mouse buttons did nothing");
     }
 
     [Fact(Explicit = true)]
     public async Task A_text_fields_menu_has_only_Cut_Copy_Paste_and_Select_all_and_there_is_none_elsewhere()
     {
-        SandboxLane.SkipUnlessUserSession();
         await using var app = await SparBlackBox.LaunchAsync(Projects.Notebook, cancellationToken: Token);
         var search = app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search pages" });
 
         await search.ClickAsync(RealMouseButton.Right);
         var menu = await MenuAsync(app, TimeSpan.FromSeconds(5));
-        await SandboxLane.EvidenceAsync(app, "menu-text-field");
+        await SparSandbox.SaveEvidenceAsync(app, "menu-text-field");
         Assert.NotNull(menu);
         // An item's name may carry its access key (&) or its shortcut after a tab.
         var items = menu.MenuItems.Select(item => item.Split('\t')[0].Replace("&", "", StringComparison.Ordinal).Trim()).ToList();
-        SandboxLane.Note($"text field menu as read: {string.Join(" | ", menu.MenuItems)}");
+        SparSandbox.Note($"text field menu as read: {string.Join(" | ", menu.MenuItems)}");
         Assert.Equal(["Cut", "Copy", "Paste", "Select all"], items);
         await app.Window.PressAsync("Escape");
         Assert.Null(await MenuAsync(app, TimeSpan.FromSeconds(2), present: false));
 
         await app.Window.GetByRole(SparRole.Heading, new() { Name = "Start your notebook" }).ClickAsync(RealMouseButton.Right);
         var elsewhere = await MenuAsync(app, TimeSpan.FromSeconds(2));
-        await SandboxLane.EvidenceAsync(app, "menu-elsewhere");
+        await SparSandbox.SaveEvidenceAsync(app, "menu-elsewhere");
         Assert.Null(elsewhere);
-        SandboxLane.Note($"text field menu: {string.Join(", ", menu.MenuItems)}; elsewhere: none");
+        SparSandbox.Note($"text field menu: {string.Join(", ", menu.MenuItems)}; elsewhere: none");
     }
 
     /// <summary>Opens the "New page" dialog with a real click and returns its title field, which has the focus.</summary>
@@ -113,7 +111,7 @@ public sealed class ProductionInputTests
             {
                 var foreground = await app.Window.IsForegroundAsync();
                 var keyboard = await app.Window.KeyboardFocusAsync();
-                await SandboxLane.EvidenceAsync(app, $"typed-{value}");
+                await SparSandbox.SaveEvidenceAsync(app, $"typed-{value}");
                 Assert.Fail(
                     $"The field reads '{current}', not '{value}'; the window is the foreground window: {foreground}; keyboard {keyboard}.");
             }
@@ -166,10 +164,10 @@ public sealed class ProductionInputTests
 
         if (problems.Count > 0)
         {
-            await SandboxLane.EvidenceAsync(app, "input-" + string.Concat(what.Where(char.IsLetterOrDigit)));
+            await SparSandbox.SaveEvidenceAsync(app, "input-" + string.Concat(what.Where(char.IsLetterOrDigit)));
         }
 
-        SandboxLane.Note($"{what}: {(problems.Count == 0 ? "nothing happened" : string.Join("; ", problems))}");
+        SparSandbox.Note($"{what}: {(problems.Count == 0 ? "nothing happened" : string.Join("; ", problems))}");
         return problems;
     }
 
