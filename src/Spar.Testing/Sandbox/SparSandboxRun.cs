@@ -101,9 +101,14 @@ public static class SparSandboxRun
         return cases;
     }
 
-    /// <summary>The guest's arguments for a lane: its tests by their trait, explicit ones included.</summary>
-    internal static List<string> LaneArguments(SandboxLane lane) =>
-        ["-trait", $"{SparSandbox.Lane}={lane}", "-explicit", "on"];
+    /// <summary>
+    /// The guest's arguments for a lane: its tests by their trait, explicit ones included. The user-session lane runs
+    /// them one at a time: they share the guest's one desktop, its foreground, mouse and keyboard, and two test classes
+    /// run in parallel by xUnit fought over them (the Notebook's page menu and input tests, about half of the runs).
+    /// </summary>
+    internal static List<string> LaneArguments(SandboxLane lane) => lane == SandboxLane.UserSession
+        ? ["-trait", $"{SparSandbox.Lane}={lane}", "-explicit", "on", "-parallel", "none"]
+        : ["-trait", $"{SparSandbox.Lane}={lane}", "-explicit", "on"];
 
     /// <summary>
     /// The display names of the tests a payload's arguments select, listed by its executable on the host: it lists

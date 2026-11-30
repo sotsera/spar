@@ -5,7 +5,8 @@ import { NewPageDialog } from "./components/Dialogs.js";
 import { PageView } from "./components/PageView.js";
 import { Sidebar } from "./components/Sidebar.js";
 import { TitleBar } from "./components/TitleBar.js";
-import type { Notebook } from "./notebook.js";
+import { useNotebookActions } from "./actions.js";
+import type { Notebook, NoticeAction } from "./notebook.js";
 
 export function App({ notebook }: { readonly notebook: Notebook }) {
   const [query, setQuery] = useState("");
@@ -13,11 +14,13 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
   const search = useRef<HTMLInputElement>(null);
   const { current } = notebook;
 
-  useShortcuts({
+  useNotebookActions({
     newPage: () => setCreating(true),
     save: notebook.save,
     search: () => search.current?.focus(),
     settings: () => void notebook.editSettings(),
+    exportPage: () => void notebook.exportPage(),
+    hasOpenPage: () => current.kind === "open",
   });
 
   const selected = current.kind === "none" ? undefined : current.kind === "open" ? current.page.id : current.id;
@@ -36,6 +39,9 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
             query={query}
             onQuery={setQuery}
             onSelect={notebook.open}
+            onOpenInWindow={id => void notebook.openInWindow(id)}
+            onExport={id => void notebook.exportPage(id)}
+            onDelete={id => void notebook.remove(id)}
             onNew={() => setCreating(true)}
             onImport={dropped => void notebook.importFiles(dropped)}
             onNotice={notebook.showNotice}
@@ -82,7 +88,7 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
       </div>
 
       <NewPageDialog open={creating} onOpenChange={setCreating} onCreate={notebook.create} />
-      <Notice text={notebook.notice} onDismiss={notebook.dismissNotice} />
+      <Notice text={notebook.notice} action={notebook.noticeAction} onDismiss={notebook.dismissNotice} />
     </>
   );
 }
@@ -113,13 +119,18 @@ export function Empty({ icon, title, text, action }: EmptyProps) {
   );
 }
 
-/** Failures nothing else handled, announced and shown until dismissed. */
-export function Notice({ text, onDismiss }: { readonly text: string | undefined; readonly onDismiss: () => void }) {
+/** Lines for the person (a failure nothing else handled, an export's file), announced and shown until dismissed. */
+export function Notice({ text, action, onDismiss }: { readonly text: string | undefined; readonly action?: NoticeAction | undefined; readonly onDismiss: () => void }) {
   return (
     <div aria-live="assertive" className="pointer-events-none fixed right-4 bottom-4 left-4 flex justify-center">
       {text !== undefined && (
         <div className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border border-line bg-ink px-4 py-3 text-sm text-paper shadow-lg dark:border-line-dark dark:bg-ink-dark dark:text-paper-dark">
           <p className="flex-1">{text}</p>
+          {action !== undefined && (
+            <button type="button" onClick={action.run} className="shrink-0 rounded px-1.5 font-medium underline-offset-2 hover:underline">
+              {action.label}
+            </button>
+          )}
           <button type="button" onClick={onDismiss} aria-label="Dismiss" className="rounded p-0.5 opacity-70 hover:opacity-100">
             <X aria-hidden className="size-4" />
           </button>
@@ -127,38 +138,6 @@ export function Notice({ text, onDismiss }: { readonly text: string | undefined;
       )}
     </div>
   );
-}
-
-interface Shortcuts {
-  readonly newPage: () => void;
-  readonly save: () => void;
-  readonly search: () => void;
-  readonly settings: () => void;
-}
-
-function useShortcuts(actions: Shortcuts) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const command = event.ctrlKey || event.metaKey;
-      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-      if (command && event.key.toLowerCase() === "n") {
-        event.preventDefault();
-        actions.newPage();
-      } else if (command && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        actions.save();
-      } else if (command && event.key === ",") {
-        event.preventDefault();
-        actions.settings();
-      } else if (event.key === "/" && !typing) {
-        event.preventDefault();
-        actions.search();
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [actions]);
 }
 
 /** The window's own title, which the taskbar and the window switcher show; the page draws its title bar itself. */

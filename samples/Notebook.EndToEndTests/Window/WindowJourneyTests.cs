@@ -123,7 +123,7 @@ public sealed class WindowJourneyTests
     }
 
     [Fact]
-    public async Task Deleting_a_page_asks_first_and_removes_its_file()
+    public async Task Deleting_a_page_from_its_menu_in_the_list_asks_with_a_native_message_first()
     {
         await using var notebook = await NotebookWindow.OpenAsync();
         await notebook.CreateAsync("Old notes");
@@ -131,14 +131,22 @@ public sealed class WindowJourneyTests
         var file = Path.Combine(notebook.App.Folders.Data, "pages", "old-notes.md");
         Assert.True(File.Exists(file));
 
-        await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Page actions" }).ClickAsync();
-        await notebook.Page.GetByRole(SparRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
-        var confirm = notebook.Page.GetByRole(SparRole.Alertdialog);
-        await Expect(confirm).ToContainTextAsync("This cannot be undone.");
-        await confirm.GetByRole(SparRole.Button, new() { Name = "Delete page" }).ClickAsync();
+        // A right click on the page in the list opens the OS's own menu; the test answers it, and then the message.
+        await Expect(notebook.Sidebar.GetByRole(SparRole.Button).Filter(new() { HasText = "Old notes" })).ToBeVisibleAsync();
+        var (x, y) = await WindowsJourneyTests.CentreAsync(notebook.Page, "nav[aria-label=Pages] li button");
+        await notebook.Page.Mouse.ClickAsync(x, y, button: SparMouseButton.Right);
+        var menu = await notebook.App.Window.MenuAsync();
+        Assert.Equal(
+            ["Open", "Open in new window", "-", "Export…", "Delete…", "-", "New page"],
+            menu.Items.Select(item => item.ToString()));
+        Assert.Equal("Ctrl+N", menu.Items[^1].Shortcut);
+        notebook.App.Dialogs.Choose("Delete");
+        menu.Choose("Delete…");
 
         await Expect(notebook.Page.GetByRole(SparRole.Heading, new() { Name = "Start your notebook" })).ToBeVisibleAsync();
         Assert.False(File.Exists(file));
+        var asked = Assert.Single(notebook.App.Dialogs.Shown);
+        Assert.Equal(("Delete \"Old notes\"?", "Cancel", "Cancel"), (asked.Title, asked.Default, asked.Cancel));
         notebook.AssertClean();
     }
 

@@ -11,10 +11,12 @@ export const markdownExtensions = ["md", "markdown", "txt"] as const;
 /** The image files a drop on the editor takes. */
 export const imageExtensions = ["png", "jpg", "jpeg", "gif", "webp"] as const;
 
-/** What an import, an export or a copy left: a page to open, and a line for the person. */
+/** What an import, an export or a copy left: a page to open, a line for the person, and the page just exported. */
 export interface TransferOutcome {
   readonly open?: string | undefined;
   readonly notice?: string | undefined;
+  /** The page whose file the notice offers to show in its folder. */
+  readonly exported?: string | undefined;
 }
 
 /** Lets the person choose Markdown files, then imports them. */
@@ -45,11 +47,22 @@ export async function importFiles(picked: readonly PickedFile[]): Promise<Transf
 /** Exports a page through the save dialog. */
 export async function exportPage(id: string): Promise<TransferOutcome> {
   return transfer.export({ id }).match({
-    success: (name): TransferOutcome => ({ notice: `Exported to ${name}.` }),
+    success: (name): TransferOutcome => ({ notice: `Exported to ${name}.`, exported: id }),
     errors: {
       dismissed: (): TransferOutcome => ({}),
       notSaved: (e): TransferOutcome => ({ notice: `Not exported: ${e.reason}` }),
       notFound: (): TransferOutcome => ({ notice: "This page was deleted elsewhere." }),
+    },
+  });
+}
+
+/** Shows the file a page was last exported to, selected in its folder; a line only when it could not. */
+export async function revealExport(id: string): Promise<TransferOutcome> {
+  return transfer.revealExport({ id }).match({
+    success: (): TransferOutcome => ({}),
+    errors: {
+      notExported: (): TransferOutcome => ({ notice: "Export the page again to show its file." }),
+      notShown: (e): TransferOutcome => ({ notice: `The file was not shown: ${e.reason}` }),
     },
   });
 }

@@ -58,8 +58,11 @@ public sealed class FileJourneyTests
 
         await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Page actions" }).ClickAsync();
         await notebook.Page.GetByRole(SparRole.Menuitem, new() { Name = "Export…" }).ClickAsync();
+        // The notice offers the exported file's folder.
         await Expect(notebook.Page.GetByText("Exported to groceries export.md.")).ToBeVisibleAsync();
-        await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Dismiss" }).ClickAsync();
+        await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Show in folder" }).ClickAsync();
+        await UntilShownAsync(notebook, target);
+        await Expect(notebook.Page.GetByText("Exported to groceries export.md.")).ToBeHiddenAsync();
         await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Page actions" }).ClickAsync();
         await notebook.Page.GetByRole(SparRole.Menuitem, new() { Name = "Copy as Markdown" }).ClickAsync();
         await Expect(notebook.Page.GetByText("Copied as Markdown.")).ToBeVisibleAsync();
@@ -68,6 +71,7 @@ public sealed class FileJourneyTests
         var shown = Assert.Single(notebook.App.FileDialogs.Shown);
         Assert.Equal(("save", "groceries.md"), (shown.Kind, shown.SuggestedName));
         Assert.Equal("# Groceries\n\n- oat milk", notebook.App.Clipboard.Text.TrimEnd('\n'));
+        Assert.Equal([new SparTestOpening("reveal", target)], notebook.App.Shell.Opened);
         notebook.AssertClean();
     }
 
@@ -86,6 +90,17 @@ public sealed class FileJourneyTests
         await notebook.ExpectStatusAsync("Saved");
         Assert.Single(Directory.GetFiles(Path.Combine(notebook.App.Folders.Data, "pages", "groceries.images"), "*.png"));
         notebook.AssertClean();
+    }
+
+    /// <summary>Waits until the app asked the shell to show <paramref name="file"/> in its folder (under the test host it only records it).</summary>
+    private static async Task UntilShownAsync(NotebookWindow notebook, string file)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!notebook.App.Shell.Opened.Contains(new SparTestOpening("reveal", file)))
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"The app did not show {file} in its folder.");
+            await Task.Delay(20, Token);
+        }
     }
 
     /// <summary>A folder outside the notebook's data, as a person's documents would be.</summary>

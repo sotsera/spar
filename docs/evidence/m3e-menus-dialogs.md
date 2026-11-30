@@ -384,3 +384,42 @@ Checked:
 
 Not checked: an app made from the template and its packages (`Spar.PackageTests` does not run the Sandbox), a machine
 without Windows Sandbox (the skip row's message was read in code only), and a lane deadline reached by an app's test.
+
+## The Notebook's exit features
+
+Built (plan, M3e, "Decide first" item 10): the Notebook's shortcuts as actions (`frontend/src/actions.ts`: New page
+Ctrl+N, Save Ctrl+S, Search pages "/", Settings Ctrl+, and a new Export… Ctrl+E, the page's own ones enabled only with a
+page open), replacing its own key listener; a native context menu on each page of the list (Open, Open in new window,
+Export…, Delete…, and the New page action); deleting through `dialogs.message` (warning, Delete or Cancel, Cancel the
+default and the cancel button), from the page's menu and the list's, replacing the page's own confirmation dialog; and
+"Show in folder" on an export's notice, through a new command, `transfer.revealExport`, which shows the file the page
+was last exported to with `IShell.RevealAsync` (`ExportedFiles` keeps the grant the save dialog gave).
+
+Found on the way:
+- **The browser surface answered `dialogs.message` with `dismissed`:** the loopback host's window took the test host's
+  file dialogs from the services but not its messages. It now takes both, so `app.Dialogs` answers a browser test's
+  messages as it answers a window test's.
+- **The user-session lane ran two of the Notebook's classes at once** (pitfall extended): the runner passes
+  `-parallel none` to every user-session lane.
+- **A real Ctrl+N that misses the app's window reaches the desktop,** where it opens an Explorer window over the app.
+
+Checked:
+- **Page tests** 34 of 34 (new: Cancel keeps a page and Delete removes it, with the message's title, kind, default and
+  cancel; another page deleted by its id; the export notice's "Show in folder" and a file not shown); command tests 14 of
+  14 (new: an exported page shown in its folder through `app.Shell`, one never exported refused).
+- **Browser journeys** 8 of 8 (the delete journey answers Cancel, then Delete, through `app.Dialogs`); **window
+  journeys** 23 of 23 (delete from the list's native menu, read through `app.Window.MenuAsync` with its items and the
+  New page action's Ctrl+N, then the native message; "Show in folder" after an export, recorded by `app.Shell`).
+- **Real input in Windows Sandbox** (`SPAR_SANDBOX=run`, `PageMenuTests`): a real right click on a page in the list
+  opened the native menu, read by UI Automation as "Open | Open in new window | Export… | Delete… | New page"; real keys
+  chose Delete…; the native message read `Delete "Old notes"?` with Delete and Cancel; Delete removed the page. With the
+  input tests: 6 of 6.
+- **Linux** (the CI image, the Notebook's window journeys): 23 of 23 in four of five runs. The first had found a race in
+  the new delete journey (it measured the page's button before the list showed it; it now waits for it). One run lost a
+  different journey under the full run's load (the page menu's "Open in new window" not shown within 10 s); that class
+  alone passed 5 of 5.
+- **Spar's own Sandbox suite** with the one-at-a-time lanes: 44 of 44, twice, the Notebook's three user-session tests
+  included. The runs before had found that the capture check failed whenever it came after the tray test
+  (`TrayRealTests` started `explorer.exe` while Windows was already starting its shell again, and the File Explorer
+  window that opened stayed over the desktop; pitfall). The test now waits for the shell, which came back by itself in
+  3.3 s; in both runs since, the capture check happened to come first, so the order that failed has not run again.

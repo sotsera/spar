@@ -63,6 +63,7 @@ dotnet test
 ```
 
 - `SPAR_SANDBOX=run` builds the project, publishes it with NativeAOT for the sandbox, and adds one test class, `WindowsSandbox`, to the run: it starts one sandbox, runs the `System` tests, then the `UserSession` tests, and reports each as a test named `[System] …` or `[UserSession] …`, with the sandbox's outcome, message and output. A lane with no tagged test does not run. The tagged tests themselves show as skipped beside them: they ran in the sandbox.
+- The user-session lane runs its tests one at a time, whatever their classes or collections: they share the sandbox's one desktop, foreground, mouse and keyboard, and two apps driven at once would take each other's clicks and keys. The `System` lane runs as xUnit's defaults say.
 - `SPAR_SANDBOX_DESKTOP=allow` lets the user-session lane run. Its Sandbox window takes your desktop's foreground a few times while it starts, so set it when you are not typing elsewhere; without it, the user-session tests are reported as skipped and only the `System` lane runs.
 
 A run takes a few minutes: the NativeAOT publication, a few seconds to start the sandbox, then your tests. Windows runs one sandbox at a time, so a run refuses to start while another sandbox is open. Close the window of a sandbox you started yourself first; Spar never closes one it did not start.

@@ -134,14 +134,23 @@ public sealed class JourneyTests(SharedBrowser shared) : IClassFixture<SharedBro
         var file = Path.Combine(notebook.App.Folders.Data, "pages", "old-notes.md");
         Assert.True(File.Exists(file));
 
+        // The confirmation is the OS's own message, which the test host answers: Cancel first, then Delete.
+        notebook.App.Dialogs.Choose("Cancel").Choose("Delete");
         await notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Page actions" }).ClickAsync();
         await notebook.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
-        var confirm = notebook.Page.GetByRole(AriaRole.Alertdialog);
-        await Expect(confirm).ToContainTextAsync("This cannot be undone.");
-        await confirm.GetByRole(AriaRole.Button, new() { Name = "Delete page" }).ClickAsync();
+        for (var waited = 0; notebook.App.Dialogs.Shown.Count == 0 && waited < 5_000; waited += 20)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(notebook.App.Dialogs.Shown);
+        Assert.True(File.Exists(file));
+        await notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Page actions" }).ClickAsync();
+        await notebook.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
 
         await Expect(notebook.Page.GetByRole(AriaRole.Heading, new() { Name = "Start your notebook" })).ToBeVisibleAsync();
         Assert.False(File.Exists(file));
+        Assert.All(notebook.App.Dialogs.Shown, asked => Assert.Equal("Delete \"Old notes\"?", asked.Title));
         notebook.AssertClean();
     }
 

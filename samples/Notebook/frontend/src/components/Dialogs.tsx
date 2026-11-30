@@ -135,31 +135,3 @@ export function NewPageDialog({ open, onOpenChange, onCreate }: NewPageProps) {
   );
 }
 
-interface DeleteProps {
-  readonly title: string;
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-  readonly onDelete: () => void;
-}
-
-/** Confirms deleting a page, which removes its Markdown file. The safe choice has the focus. */
-export function DeletePageDialog({ title, open, onOpenChange, onDelete }: DeleteProps) {
-  return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      role="alertdialog"
-      title={`Delete “${title}”?`}
-      description="The page and its Markdown file are removed from the notebook. This cannot be undone."
-    >
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" autoFocus onClick={() => onOpenChange(false)} className={secondary}>
-          Keep it
-        </button>
-        <button type="button" onClick={onDelete} className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-red-600/90">
-          Delete page
-        </button>
-      </div>
-    </Modal>
-  );
-}

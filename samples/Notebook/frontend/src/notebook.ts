@@ -2,13 +2,13 @@
 // handled here, declared errors by name, so the components only render what this hook decides. Closing the window
 // saves a draft that is not saved yet first, and asks before losing one that cannot be saved (docs/app-model.md 6.11).
 import { pages, type Page, type PageChange, type PageSummary } from "@spar/app/pages";
-import { onBackendUpdate } from "@spar/app/sdk";
+import { dialogs, onBackendUpdate } from "@spar/app/sdk";
 import { windows, type CloseAnswer, type CloseRequest } from "@spar/app/windows";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PickedFile } from "@spar/app/sdk";
 import { addImage as addPageImage, imageScheme, useRemembered, type ViewMode } from "./remembered.js";
 import type { SettingsResult } from "./components/SettingsWindow.js";
-import { addImageFile as addPageImageFile, chooseAndImport, copyPage as copyPageText, exportPage as exportPageFile, importFiles as importPageFiles, type TransferOutcome } from "./transfer.js";
+import { addImageFile as addPageImageFile, chooseAndImport, copyPage as copyPageText, exportPage as exportPageFile, importFiles as importPageFiles, revealExport, type TransferOutcome } from "./transfer.js";
 
 /** How long the editor waits after the last keystroke before it saves. */
 const autosaveDelayMs = 800;
@@ -26,10 +26,17 @@ export type OpenPage =
   | { readonly kind: "missing"; readonly id: string }
   | { readonly kind: "open"; readonly page: Page; readonly draft: string; readonly save: SaveState };
 
+/** What a notice offers beside its text, such as showing an exported file in its folder. */
+export interface NoticeAction {
+  readonly label: string;
+  run(): void;
+}
+
 export interface Notebook {
   readonly summaries: readonly PageSummary[] | undefined;
   readonly current: OpenPage;
   readonly notice: string | undefined;
+  readonly noticeAction: NoticeAction | undefined;
   open(id: string): void;
   close(): void;
   edit(markdown: string): void;
@@ -38,7 +45,8 @@ export interface Notebook {
   keepMine(): void;
   /** Creates a page and opens it; resolves to an error message for the form, or undefined when it worked. */
   create(title: string): Promise<string | undefined>;
-  remove(): Promise<void>;
+  /** Deletes a page, the open one by default, once the person confirmed it in a native message. */
+  remove(id?: string): Promise<void>;
   dismissNotice(): void;
   showNotice(message: string): void;
   /** How the open page is shown, remembered between runs. */
@@ -50,12 +58,12 @@ export interface Notebook {
   addImageFile(file: PickedFile): Promise<string | undefined>;
   /** Imports Markdown files: the ones dropped on the list, or, without any, the ones the person chooses. */
   importFiles(dropped?: readonly PickedFile[]): Promise<void>;
-  /** Exports the open page through the save dialog. */
-  exportPage(): Promise<void>;
+  /** Exports a page, the open one by default, through the save dialog; the notice then offers to show the file. */
+  exportPage(id?: string): Promise<void>;
   /** Copies the open page to the clipboard as Markdown. */
   copyPage(): Promise<void>;
-  /** Opens the open page in a window of its own, which edits it as this one does. */
-  openInWindow(): Promise<void>;
+  /** Opens a page, the open one by default, in a window of its own, which edits it as this one does. */
+  openInWindow(id?: string): Promise<void>;
   /** Shows the settings, a modal of this window; their view mode applies here once saved. */
   editSettings(): Promise<void>;
 }
@@ -69,7 +77,8 @@ export interface NotebookPlace {
 export function useNotebook(place: NotebookPlace = {}): Notebook {
   const [summaries, setSummaries] = useState<readonly PageSummary[]>();
   const [current, setCurrent] = useState<OpenPage>({ kind: "none" });
-  const [notice, setNotice] = useState<string>();
+  const [noticeShown, setNoticeShown] = useState<{ readonly text: string; readonly action?: NoticeAction | undefined }>();
+  const setNotice = useCallback((text: string | undefined, action?: NoticeAction) => setNoticeShown(text === undefined ? undefined : { text, action }), []);
   const currentRef = useRef(current);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saving = useRef<Promise<SaveState> | undefined>(undefined);
@@ -212,25 +221,29 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
     return added.markdown;
   }, []);
 
-  /** Shows an import's, an export's or a copy's line, and opens the page it made. */
+  /** Shows an import's, an export's or a copy's line, and opens the page it made; an export's offers its file's folder. */
   const settleTransfer = useCallback((outcome: TransferOutcome) => {
+    const exported = outcome.exported;
     if (outcome.notice !== undefined) {
-      setNotice(outcome.notice);
+      setNotice(outcome.notice, exported === undefined ? undefined : {
+        label: "Show in folder",
+        run: () => void revealExport(exported).then(revealed => setNotice(revealed.notice)),
+      });
     }
 
     if (outcome.open !== undefined) {
       open(outcome.open);
     }
-  }, [open]);
+  }, [open, setNotice]);
 
   const importFiles = useCallback(async (dropped?: readonly PickedFile[]) => {
     settleTransfer(dropped === undefined ? await chooseAndImport() : await importPageFiles(dropped));
   }, [settleTransfer]);
 
-  const exportPage = useCallback(async () => {
-    const state = currentRef.current;
-    if (state.kind === "open") {
-      settleTransfer(await exportPageFile(state.page.id));
+  const exportPage = useCallback(async (id?: string) => {
+    const target = id ?? openId(currentRef.current);
+    if (target !== undefined) {
+      settleTransfer(await exportPageFile(target));
     }
   }, [settleTransfer]);
 
@@ -397,33 +410,54 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
     return message;
   }, [refresh]);
 
-  const remove = useCallback(async () => {
-    const state = currentRef.current;
-    if (state.kind !== "open") {
+  const remove = useCallback(async (id?: string) => {
+    const target = id ?? openId(currentRef.current);
+    if (target === undefined) {
       return;
     }
 
-    clearTimeout(timer.current);
-    await pages.delete({ id: state.page.id }).match({
+    // The OS's own message asks first; Escape, the close button and Cancel keep the page.
+    const title = summaries?.find(summary => summary.id === target)?.title ?? target;
+    const confirmed = await dialogs.message({
+      title: `Delete "${title}"?`,
+      text: "Its Markdown file is removed from the notebook's folder. This cannot be undone.",
+      kind: "warning",
+      buttons: ["Delete", "Cancel"],
+      default: "Cancel",
+      cancel: "Cancel",
+    }).match({
+      success: button => button === "Delete",
+      errors: { dismissed: () => false },
+      failure: () => false,
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    if (openId(currentRef.current) === target) {
+      clearTimeout(timer.current);
+    }
+
+    await pages.delete({ id: target }).match({
       success: () => undefined,
       errors: { notFound: () => undefined, titleTaken: () => undefined, invalidTitle: () => undefined, changedElsewhere: () => undefined },
     });
-    setCurrent({ kind: "none" });
+    setCurrent(latest => (openId(latest) === target ? { kind: "none" } : latest));
     await refresh();
-  }, [refresh]);
+  }, [refresh, summaries]);
 
-  const openInWindow = useCallback(async () => {
-    const state = currentRef.current;
-    if (state.kind !== "open") {
+  const openInWindow = useCallback(async (id?: string) => {
+    const target = id ?? openId(currentRef.current);
+    if (target === undefined) {
       return;
     }
 
     // Both windows edit the same page: each saves what it typed, and a save made in one shows in the other.
-    await windows.open("page", { id: state.page.id }).match({
+    await windows.open("page", { id: target }).match({
       success: () => undefined,
       errors: { notOpened: error => setNotice(`The page did not open in its own window: ${error.reason}`) },
     });
-  }, []);
+  }, [setNotice]);
 
   const { setViewMode } = remembered;
   const editSettings = useCallback(async () => {
@@ -437,7 +471,8 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
   return {
     summaries,
     current,
-    notice,
+    notice: noticeShown?.text,
+    noticeAction: noticeShown?.action,
     open,
     close: () => setCurrent({ kind: "none" }),
     edit,
@@ -458,6 +493,11 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
     openInWindow,
     editSettings,
   };
+}
+
+/** The id of the page open now, or undefined. */
+function openId(state: OpenPage): string | undefined {
+  return state.kind === "open" ? state.page.id : undefined;
 }
 
 /** The close guard's answer once the draft was saved, or could not be. */

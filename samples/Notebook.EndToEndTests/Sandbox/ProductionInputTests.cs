@@ -92,7 +92,16 @@ public sealed class ProductionInputTests
     internal static async Task<SparBlackBoxLocator> OpenNewPageDialogAsync(SparBlackBoxApp app)
     {
         await app.Window.GetByRole(SparRole.Button, new() { Name = "New page", Exact = true }).First.ClickAsync();
-        await app.Window.GetByRole(SparRole.Dialog, new() { Name = "New page" }).WaitForAsync();
+        try
+        {
+            await app.Window.GetByRole(SparRole.Dialog, new() { Name = "New page" }).WaitForAsync();
+        }
+        catch (TimeoutException)
+        {
+            // The screen and the tree first, for why the click opened nothing.
+            await SparSandbox.SaveEvidenceAsync(app, "new-page-not-opened");
+            throw;
+        }
         return app.Window.GetByRole(SparRole.Textbox, new() { Name = "Title", Exact = true });
     }
 

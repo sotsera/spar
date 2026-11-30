@@ -38,6 +38,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<IPageStore, MarkdownPageStore>();
     spar.Services.AddSingleton<PageChanges>();
     spar.Services.AddSingleton<PageImageFiles>();
+    spar.Services.AddSingleton<ExportedFiles>();
 
     // The view mode, the theme and the last open page, remembered between runs in settings.json (docs/app-model.md).
     // A file written before the theme came in has none, and takes the default's: the system's.

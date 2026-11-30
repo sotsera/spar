@@ -21,6 +21,29 @@ public closed record ExportError
     public sealed record NotFound(string Id) : ExportError;
 }
 
+/// <summary>Why an exported page's file was not shown in its folder.</summary>
+public closed record RevealError
+{
+    /// <summary>The page was not exported from this window since it opened.</summary>
+    public sealed record NotExported : RevealError;
+
+    /// <summary>The file is gone, or the system could not show it.</summary>
+    public sealed record NotShown(string Reason) : RevealError;
+}
+
+/// <summary>
+/// The file each page was last exported to, as the save dialog granted it, for "Show in folder": a grant lasts as long as
+/// the window it was made in.
+/// </summary>
+public sealed class ExportedFiles
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, FileGrant> _files = new(StringComparer.Ordinal);
+
+    public void Remember(string pageId, FileGrant file) => _files[pageId] = file;
+
+    public FileGrant? Find(string pageId) => _files.TryGetValue(pageId, out var file) ? file : null;
+}
+
 /// <summary>Why a page was not copied.</summary>
 public closed record CopyError
 {
@@ -40,7 +63,7 @@ public closed record CopyError
 /// clipboard as Markdown.
 /// </summary>
 [SparContract]
-public sealed class TransferService(IPageStore store, PageChanges changes, IFileDialogs dialogs, IClipboard clipboard, TimeProvider time)
+public sealed class TransferService(IPageStore store, PageChanges changes, IFileDialogs dialogs, IClipboard clipboard, IShell shell, ExportedFiles exported, TimeProvider time)
 {
     /// <summary>The largest Markdown file a page takes: 1 MiB, far more than a page of notes.</summary>
     public const int MaxImportBytes = 1024 * 1024;
@@ -87,10 +110,34 @@ public sealed class TransferService(IPageStore store, PageChanges changes, IFile
         }
 
         var written = await file.WriteTextAsync(page.Markdown, cancellationToken);
+        if (written.IsSuccess)
+        {
+            exported.Remember(page.Id, file);
+        }
+
         return written switch
         {
             Success => file.Name,
             FileAccessError error => new ExportError.NotSaved(Describe(error)),
+        };
+    }
+
+    /// <summary>Shows the file the page was last exported to, selected in its folder (Explorer, or the file manager).</summary>
+    [SparCommand]
+    public async Task<Result<RevealError>> RevealExportAsync(PageRef request, CancellationToken cancellationToken)
+    {
+        if (exported.Find(request.Id) is not { } file)
+        {
+            return new RevealError.NotExported();
+        }
+
+        var shown = await shell.RevealAsync(file, cancellationToken);
+        return shown switch
+        {
+            Success => Result.Success,
+            ShellError.NotAllowed e => new RevealError.NotShown(e.Reason),
+            ShellError.NoHandler => new RevealError.NotShown("No file manager is available."),
+            ShellError.Failed e => new RevealError.NotShown(e.Reason),
         };
     }
 

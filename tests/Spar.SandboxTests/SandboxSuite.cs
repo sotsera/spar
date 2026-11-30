@@ -103,6 +103,13 @@ internal static class SandboxSuite
 
         arguments.Add("-explicit");
         arguments.Add("on");
+        if (lane == SandboxLane.UserSession)
+        {
+            // One at a time, as the app authors' run does: the guest has one desktop, foreground, mouse and keyboard.
+            arguments.Add("-parallel");
+            arguments.Add("none");
+        }
+
         return new SandboxJob(name, Payload(payload), payload + ".exe", lane, deadline) { Arguments = arguments };
     }
 

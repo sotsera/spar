@@ -1,13 +1,12 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { files, type PickedFile } from "@spar/app/sdk";
 import { AlertTriangle, AppWindow, Check, CircleDot, ClipboardCopy, Columns2, Eye, FileUp, LoaderCircle, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, type ClipboardEvent } from "react";
 import type { SaveState } from "../notebook.js";
 import type { ViewMode } from "../remembered.js";
 import { ago, when } from "../time.js";
 import type { Page } from "@spar/app/pages";
 import { imageExtensions } from "../transfer.js";
-import { DeletePageDialog } from "./Dialogs.js";
 
 // The Markdown renderer is most of the bundle; it loads with the first preview, in a chunk of its own.
 const Preview = lazy(() => import("./Preview.js").then(module => ({ default: module.Preview })));
@@ -38,7 +37,6 @@ export function PageView(props: PageViewProps) {
   const { page, draft, save, onEdit, onReload, onKeepMine, onDelete, mode, onMode, onAddImage, onAddImageFile, onExport, onCopy, onOpenInWindow, onNotice } = props;
   const editor = useRef<HTMLTextAreaElement>(null);
   const insertImages = useImageInsert(editor, draft, onEdit, onAddImage, onAddImageFile, onNotice, mode !== "Read");
-  const [deleting, setDeleting] = useState(false);
 
   return (
     <section aria-label={page.title} className="flex min-w-0 flex-1 flex-col">
@@ -86,7 +84,7 @@ export function PageView(props: PageViewProps) {
               </Menu.Item>
               <Menu.Separator className="my-1 h-px bg-line dark:bg-line-dark" />
               <Menu.Item
-                onSelect={() => setDeleting(true)}
+                onSelect={onDelete}
                 className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-red-600 outline-none data-highlighted:bg-red-50 dark:text-red-400 dark:data-highlighted:bg-red-950/40"
               >
                 <Trash2 aria-hidden className="size-4" />
@@ -121,16 +119,6 @@ export function PageView(props: PageViewProps) {
           </div>
         )}
       </div>
-
-      <DeletePageDialog
-        title={page.title}
-        open={deleting}
-        onOpenChange={setDeleting}
-        onDelete={() => {
-          setDeleting(false);
-          onDelete();
-        }}
-      />
     </section>
   );
 }

@@ -123,11 +123,15 @@ internal sealed class LoopbackHost : IAsyncDisposable
         // No window here: the page's colour scheme choice is saved for the window's next start, and the browser keeps its own.
         _hostCommands = options.DataRoot is { } dataRoot ? new HostCommands(dataRoot, apply: null, options.Dispatcher.Logger) : null;
 
-        // The pages of this host share one window: its grants, and the test host's fake dialogs when there is one (a page in
-        // a browser has no window to own a native dialog, so outside the test host a dialog is unavailable).
+        // The pages of this host share one window: its grants, and the test host's fake file and message dialogs when there
+        // are (a page in a browser has no window to own a native dialog, so outside the test host a file dialog is
+        // unavailable and a message dismissed).
         var profile = options.Dispatcher.Services.GetService<BrowserProfile>();
         _window = new HostWindow(
-            options.Dispatcher.Time, options.Dispatcher.Services.GetService<INativeFileDialogs>(), profile is null ? null : profile.Contains);
+            options.Dispatcher.Time, options.Dispatcher.Services.GetService<INativeFileDialogs>(), profile is null ? null : profile.Contains)
+        {
+            Messages = options.Dispatcher.Services.GetService<Spar.Dialogs.INativeMessages>(),
+        };
     }
 
     /// <summary>The bearer token, which the page gets from the URL fragment only (plan section 3c).</summary>

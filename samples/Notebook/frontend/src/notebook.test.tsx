@@ -3,7 +3,7 @@
 import { images } from "@spar/app/images";
 import { pages, type Page, type PageSummary } from "@spar/app/pages";
 import { preferences } from "@spar/app/preferences";
-import { files } from "@spar/app/sdk";
+import { dialogs, files } from "@spar/app/sdk";
 import { fakeSpar, type FakeSpar } from "@spar/app/testing";
 import { transfer } from "@spar/app/transfer";
 import { act } from "react";
@@ -372,4 +372,54 @@ test("an image file dropped on the editor is added from its grant", async () => 
 
   expect(markdown).toBe("![Sunset](image:0123456789abcdef0123456789abcdef)");
   expect(spar.calls(images.addFile)[0]!.file.name).toBe("Sunset.png");
+});
+
+test("deleting asks with the OS's own message first: Cancel keeps the page, Delete removes it", async () => {
+  spar.on(pages.delete).succeed();
+  await start();
+  await openWelcome();
+
+  spar.on(dialogs.message).succeed("Cancel");
+  await act(async () => notebook.remove());
+  const kept = notebook.current.kind;
+  spar.on(dialogs.message).succeed("Delete");
+  await act(async () => notebook.remove());
+
+  expect(kept).toBe("open");
+  expect(spar.calls(dialogs.message)[0]).toMatchObject({
+    title: 'Delete "Welcome"?',
+    kind: "warning",
+    buttons: ["Delete", "Cancel"],
+    default: "Cancel",
+    cancel: "Cancel",
+  });
+  expect(spar.calls(pages.delete)).toEqual([{ id: "welcome" }]);
+  expect(notebook.current.kind).toBe("none");
+});
+
+test("a page other than the open one is deleted by its id, and the open page stays", async () => {
+  spar.on(pages.delete).succeed();
+  spar.on(dialogs.message).succeed("Delete");
+  await start();
+  await openWelcome();
+
+  await act(async () => notebook.remove("old"));
+
+  expect(spar.calls(dialogs.message)[0]).toMatchObject({ title: 'Delete "Old"?' });
+  expect(spar.calls(pages.delete)).toEqual([{ id: "old" }]);
+  expect(notebook.current.kind).toBe("open");
+});
+
+test("an export's notice offers to show its file, and one that cannot be shown says why", async () => {
+  spar.on(transfer.export).succeed("welcome.md");
+  spar.on(transfer.revealExport).fail("notShown", { reason: "the file is gone" });
+  await start();
+
+  await act(async () => notebook.exportPage("welcome"));
+  const offered = notebook.noticeAction?.label;
+  await act(async () => notebook.noticeAction?.run());
+
+  expect(offered).toBe("Show in folder");
+  await vi.waitFor(() => expect(notebook.notice).toBe("The file was not shown: the file is gone"));
+  expect(spar.calls(transfer.revealExport)).toEqual([{ id: "welcome" }]);
 });

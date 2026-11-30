@@ -127,7 +127,12 @@ public sealed partial class TrayRealTests
         return null;
     }
 
-    /// <summary>Ends Explorer and starts it again, as after a crash; the time until its taskbar is back, in milliseconds.</summary>
+    /// <summary>
+    /// Ends Explorer, as after a crash, and waits for its taskbar; the time until it is back, in milliseconds. Windows
+    /// starts the shell again by itself: starting <c>explorer.exe</c> while it does opened a File Explorer window, which
+    /// stayed on the desktop over the next tests' windows (the capture check's screenshot saw it), so the test starts one
+    /// only when no taskbar came back, and closes any File Explorer window after.
+    /// </summary>
     private static long RestartExplorer()
     {
         var clock = Stopwatch.StartNew();
@@ -137,13 +142,46 @@ public sealed partial class TrayRealTests
             process.WaitForExit(5_000);
         }
 
-        Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+        while (FindWindowW("Shell_TrayWnd", null) == 0 && clock.ElapsedMilliseconds < 10_000)
+        {
+            Thread.Sleep(100);
+        }
+
+        if (FindWindowW("Shell_TrayWnd", null) == 0)
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+        }
+
         while (FindWindowW("Shell_TrayWnd", null) == 0 && clock.ElapsedMilliseconds < 30_000)
         {
             Thread.Sleep(100);
         }
 
+        CloseFileExplorerWindows();
+
         return clock.ElapsedMilliseconds;
+    }
+
+    /// <summary>Closes File Explorer's windows (<c>CabinetWClass</c>), never the shell's own taskbar or desktop.</summary>
+    private static void CloseFileExplorerWindows()
+    {
+        // The restarted shell may open its window a moment after the taskbar: look for a while.
+        var until = Stopwatch.StartNew();
+        while (until.ElapsedMilliseconds < 3_000)
+        {
+            nint window;
+            while ((window = FindWindowExW(0, 0, "CabinetWClass", null)) != 0)
+            {
+                _ = PostMessageW(window, WmClose, 0, 0);
+                Thread.Sleep(200);
+                if (FindWindowExW(0, 0, "CabinetWClass", null) == window)
+                {
+                    break;
+                }
+            }
+
+            Thread.Sleep(250);
+        }
     }
 
     /// <summary>The app's visible top-level window of Spar's class: its main window (the tray's owner is never shown).</summary>

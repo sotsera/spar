@@ -1,7 +1,8 @@
 import type { PageSummary } from "@spar/app/pages";
-import { files, type PickedFile } from "@spar/app/sdk";
+import { files, menus, type PickedFile } from "@spar/app/sdk";
 import { FileDown, FilePlus2, NotebookPen, Search } from "lucide-react";
 import { forwardRef, useEffect, useMemo, useRef } from "react";
+import { notebookActions } from "../actions.js";
 import { markdownExtensions } from "../transfer.js";
 import { ago, when } from "../time.js";
 
@@ -11,6 +12,10 @@ interface SidebarProps {
   readonly query: string;
   readonly onQuery: (query: string) => void;
   readonly onSelect: (id: string) => void;
+  /** A page's own menu: in a window of its own, exported, deleted. */
+  readonly onOpenInWindow: (id: string) => void;
+  readonly onExport: (id: string) => void;
+  readonly onDelete: (id: string) => void;
   readonly onNew: () => void;
   /** Imports Markdown files: the ones dropped on the list, or, called without any, the ones the person chooses. */
   readonly onImport: (dropped?: readonly PickedFile[]) => void;
@@ -18,9 +23,12 @@ interface SidebarProps {
   readonly onNotice: (text: string) => void;
 }
 
-/** The notebook's pages, newest first, filtered by the search box; Markdown files dropped on the list become pages. */
+/**
+ * The notebook's pages, newest first, filtered by the search box; Markdown files dropped on the list become pages. A
+ * right click on a page opens the OS's own menu of what can be done with that page.
+ */
 export const Sidebar = forwardRef<HTMLInputElement, SidebarProps>(function Sidebar(props, searchRef) {
-  const { summaries, selected, query, onQuery, onSelect, onNew, onImport, onNotice } = props;
+  const { summaries, selected, query, onQuery, onSelect, onOpenInWindow, onExport, onDelete, onNew, onImport, onNotice } = props;
   const list = useDropOfMarkdown(onImport, onNotice);
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -85,6 +93,18 @@ export const Sidebar = forwardRef<HTMLInputElement, SidebarProps>(function Sideb
                 <button
                   type="button"
                   onClick={() => onSelect(summary.id)}
+                  onContextMenu={event => {
+                    event.preventDefault();
+                    void menus.show(event.nativeEvent, [
+                      { label: "Open", run: () => onSelect(summary.id) },
+                      { label: "Open in new window", run: () => onOpenInWindow(summary.id) },
+                      "-",
+                      { label: "Export…", run: () => onExport(summary.id) },
+                      { label: "Delete…", run: () => onDelete(summary.id) },
+                      "-",
+                      notebookActions.newPage,
+                    ]).match({ success: () => undefined, errors: { dismissed: () => undefined } });
+                  }}
                   aria-current={summary.id === selected ? "page" : undefined}
                   className="group w-full rounded-md px-2.5 py-2 text-left hover:bg-line/60 aria-[current=page]:bg-accent/10 dark:hover:bg-line-dark/60 dark:aria-[current=page]:bg-accent-dark/15"
                 >
