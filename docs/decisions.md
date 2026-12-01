@@ -6179,3 +6179,39 @@ The user accepted all 40 choices of decision "M3f: system and diagnostics (imple
 2026-12-01)", item 39's recommendation included: `ITaskbar.SetProgress(TaskbarProgress)` becomes
 `SetProgressState(TaskbarProgress)`, so `SetProgress(0)` means 0 %, and `docs/app-model.md` 3.10 shows it. The page's
 `taskbar` keeps its names.
+
+## M4's decide-first questions (user decision, 2026-12-01)
+
+The user accepted all eleven recommendations of the plan's M4 section ("Decide first"):
+1. **M3 before M4:** `m3` goes to `main` as a pull request, ready once CI is green on both OSes and every commit is
+   signed, and the user merges it; M4 branches from `main` as `m4`.
+2. **A distribution spike first,** `spikes/distribution`: on Windows the single executable with a per-user
+   registration Spar writes, MSIX and a WiX MSI; on Linux deb, rpm, Flatpak and AppImage; each on a clean machine, with
+   notifications, a deep link and a file association as the test of registration, plus Citrix-style deployment, size,
+   signing cost and updating a running app.
+3. **Five slices after the spike:** M4a distribution and upgrades (formats, upgrades and data migration, signing hooks,
+   Spar's packages published); M4b registration features (notifications, deep links, file associations, the Linux
+   desktop file); M4c platform floors; M4d measurement; M4e release readiness.
+4. **Upgrades and data migration:** the app version that last ran recorded in the data root; `spar.OnUpgrade((from,
+   to, services) => …)` once, before any window; a failed upgrade a start-up problem with its own exit code and the data
+   left as it was; a downgrade refuses to start unless the app allows it in C#; the web profile kept.
+5. **No Spar updater in M4:** updates come through the package format or the app's own means, finished by
+   `spar.OnRelaunch` and the upgrade hook.
+6. **Signing and Spar's packages:** the app's own signing command through an MSBuild hook after publish (`SparSign`,
+   documented with Azure Trusted Signing and with a certificate); Spar's packages on nuget.org from GitHub Actions with
+   trusted publishing, `0.x` versions with SemVer prereleases, deterministic builds and SourceLink.
+7. **Privacy defaults and redaction:** no command payload, Production grant path or credential in Spar's logs and spans;
+   connection-string secrets masked in every file-log line by default, with a C# opt-out; telemetry off without an
+   endpoint; an audit of what Spar logs today first.
+8. **Platform floors:** WebView2 139 with a fixed-version Runtime in Windows Sandbox; Windows 10 22H2 in a virtual
+   machine the user sets up; WebKitGTK in containers of the oldest distributions chosen (Debian 13, Ubuntu 24.04,
+   Fedora's current); arm64 qualified in CI on GitHub's arm64 runners.
+9. **Measurement:** BenchmarkDotNet for dispatch, serializers, the codec and the bridge session, baselines committed
+   and compared with a tolerance, weekly in CI as a warning and locally as an error; the build-timing harness extends
+   the no-op build test; every budget in the plan's table measured again in Release at M4d's exit.
+10. **CoreCLR publications:** the test session, the development server, Hot Reload's types and the devtools move into
+    assemblies only the Development and Test variants reference, proved by a test on framework-dependent and
+    single-file Production publications.
+11. **The exit's proof:** the Notebook installed from each chosen package on clean machines, its black-box tests against
+    the installed app, an update that migrates its data, a notification, a deep link and a file association; the SQL
+    Server tool built from Spar's published packages; the checks that need the user listed.

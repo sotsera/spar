@@ -1016,6 +1016,100 @@ at other scales, a metered connection, Windows 10.
 - **Signing and privacy (section 3c):** a signed executable and Linux packages; privacy defaults for telemetry and log redaction.
 - **What a Production CoreCLR publication carries that is not production code** (user, 2026-11-26; decision "Review of non-production code in CoreCLR publications"): list every type, resource and dependency of Spar's that a framework-dependent or single-file Production publication contains only switched off (today the test session, the development server, Hot Reload's types and M2a's devtools in `Spar.dll`, `Spar.Windows.dll` and `Spar.Linux.dll`), and for each one decide how it leaves the publication, for example in assemblies only the Development and Test variants reference, as `Spar.Loopback` already is. Proved by a test on the publication, as the boundary test proves it for NativeAOT.
 
+Also waiting for M4, from earlier decisions:
+- **Upgrades and data migration** (the open question "Upgrades and data migration", to be decided before the
+  distribution decision): an installed app's move to a new version, its data and settings folders, the web profile
+  after an update, a downgrade, and a failed migration.
+- **The features waiting for the installer** (decision "M3's decide-first questions", item 7): notifications, deep
+  links and file associations, each of which needs the app registered with the system. The Linux launcher entry needs
+  an installed desktop file (M3f).
+- **Where Spar's packages are published,** with what version scheme and release steps (the open question; the SQL
+  Server tool uses Spar through packages only, from a local feed until then).
+- **The floors on real systems:** Windows 10 22H2 (provisional, never run), WebView2 Runtime 139 (provisional), WebKitGTK
+  2.48 and the oldest supported distribution, and arm64 (mapped, never run).
+- **Measurement:** the regression suites (BenchmarkDotNet for runtime paths, a build-timing harness, stored baselines,
+  CI noise: section 5, issue K), a black-box launch budget (decision "The black-box fixture (implementation record; choices for review)", item
+  18), a bound on `Invoke` on the hidden desktop (decision "Invoke on the hidden desktop and the Notebook's size
+  steps", item 4).
+- **Delivery and supply chain** (`docs/research-review.md` section 10): the WebView2 Runtime's delivery modes, an SBOM,
+  `SHA256SUMS`, whether symbols ship.
+- **Spar's own skills evaluated,** with the performance and Windows Sandbox skills added (decision "M2e's decide-first
+  questions", item 9).
+
+Known:
+- **Built already:** NativeAOT single executables on both OSes; single instance, relaunch with arguments
+  (`spar.OnRelaunch`); settings files with a schema version and migration per record (M3b); the installation file
+  beside the executable and data removal at exit (M3b, the Citrix setup); third-party notices embedded; crash records,
+  logs and `diagnostics.collect()` (M3f); a Production boundary test for NativeAOT; the Windows Sandbox runner with its
+  SYSTEM and user-session lanes; the CI workflow on Windows and in the Linux image.
+- **Measured:** the WebView2 Runtime's delivery modes and an AppImage's size only as reported by others (research
+  review section 10), never in Spar; nothing yet on MSIX, an installer, deb, rpm or Flatpak.
+
+**Decide first** (settled 2026-12-01: the user accepted all eleven recommendations; decision "M4's decide-first questions"):
+1. **M3 before M4.** Recommended: `m3` goes to `main` as a pull request, ready once CI is green on both OSes and every
+   commit is signed, and you merge it; M4 branches from `main` as `m4`. Not taken: M4 on top of an unmerged M3.
+2. **A spike first: distribution.** Recommended: `spikes/distribution`, measuring on both OSes what each format gives a
+   Spar app, with notifications, a deep link and a file association as the test of registration:
+   - Windows: the single executable as today with a per-user registration Spar writes (Start menu shortcut with the app
+     id as its AppUserModelID, `HKCU` protocol and file-type keys, an uninstall entry); MSIX (identity, its manifest's
+     protocols and file types, App Installer updates, what it forbids); an MSI built with WiX. Each on a clean Windows
+     Sandbox, a per-user and a per-machine install, Citrix-style deployment (the installation file beside the
+     executable), size, signing cost, and how an update replaces a running app.
+   - Linux: deb and rpm with WebKitGTK as a dependency, Flatpak on the GNOME runtime (portals, sandbox, size), AppImage
+     (the size and glibc floor), each on a stock distribution container.
+   Not taken: deciding the formats from documentation alone.
+3. **Slices after the spike,** each with its own exit as in M3. Recommended, in this order:
+   1. M4a distribution and upgrades: the formats chosen from the spike, built by Spar's SDK; upgrades and data
+      migration; signing hooks for the app's executable and packages; Spar's own packages published;
+   2. M4b registration features: notifications, deep links and file associations, and the Linux desktop file, on the
+      chosen formats, each designed with a compiled `docs/app-model.md` example first;
+   3. M4c platform floors: WebView2 Runtime 139, Windows 10 22H2, WebKitGTK 2.48 on the oldest distributions chosen,
+      arm64;
+   4. M4d measurement: the regression suites with stored baselines, the black-box launch budget, the release-build
+      protocol for every budget in the plan's table;
+   5. M4e release readiness: the Production run (Windows Sandbox and a clean Linux machine, installing the real
+      package), CoreCLR publications without Spar's test and development code, privacy defaults and redaction, SBOM
+      and checksums, Spar's own skills evaluated.
+
+   Not taken: one slice; measurement first (the formats change what is measured).
+4. **Upgrades and data migration.** Recommended: Spar records the app version that last ran in the data root; on a
+   newer version it runs the app's `spar.OnUpgrade((from, to, services) => …)` once, before any window, the settings
+   records migrating as M3b built; a failed upgrade is a start-up problem with its own exit code and the data left as
+   it was; a downgrade (data newer than the app) refuses to start with the start-up message unless the app allows it
+   in C#; the web profile is kept across updates. Not taken: no hook (each app on its own); migrating the web profile.
+5. **Updates.** Recommended: Spar ships no updater in M4; an app updates through its package format (MSIX's App
+   Installer, the distribution's repository) or its own means, with `spar.OnRelaunch` and the upgrade hook to finish
+   the move. Not taken: a Spar update service now (signature checks, delta downloads and rollbacks are a product of
+   their own).
+6. **Signing and Spar's packages.** Recommended: an app's executable and packages are signed by the app's own command
+   through an MSBuild hook after publish (`SparSign`, documented with Azure Trusted Signing and with a certificate);
+   Spar signs nothing of an app's. Spar's own packages go to nuget.org from GitHub Actions with trusted publishing,
+   versions `0.x` with SemVer prereleases until the first stable release, deterministic builds and SourceLink.
+   Not taken: Spar holding a signing certificate for apps; a private feed only.
+7. **Privacy defaults and redaction.** Recommended: Spar's logs and spans never carry a command's payload, a grant's
+   path outside Development, or a credential; an app value reaches them only through the app's own log calls; a
+   redaction pass in Spar's file logger masks connection-string secrets (`Password=`, `Pwd=`, `Authorization`) in every
+   line, the app's included, on by default with a C# opt-out; telemetry stays off without an endpoint. An audit of
+   what Spar logs today comes first. Not taken: a structured "sensitive" marker on contracts now.
+8. **Platform floors.** Recommended: WebView2 139 checked with a fixed-version Runtime 139 in Windows Sandbox (a test
+   build that allows the browser folder override); Windows 10 22H2 in a virtual machine you set up (a change to your
+   machine, so yours to make); WebKitGTK in containers of the oldest distributions chosen (Debian 13, Ubuntu 24.04 and
+   Fedora's current, each with its own WebKitGTK); arm64 qualified in CI on GitHub's arm64 runners (Linux, and Windows
+   11 arm64) for the unit, window and black-box tests. Not taken: arm64 documented as untested.
+9. **Measurement.** Recommended: BenchmarkDotNet for dispatch, the serializers, the codec and the bridge session, its
+   baselines committed and compared with a tolerance, run locally and weekly in CI on one runner, a regression a
+   warning in CI and an error locally; the build-timing harness extends the no-op build test; every budget in the
+   plan's table measured once more in Release at M4d's exit. Not taken: benchmarks failing every CI run (runner noise).
+10. **CoreCLR publications.** Recommended: the test session, the development server, Hot Reload's types and the
+    devtools move into assemblies that only the Development and Test variants reference, as `Spar.Loopback` already
+    is, proved by a test on a framework-dependent and a single-file Production publication. Not taken: switched off in
+    place (decision "Step 7's two findings" accepted that only until now).
+11. **The exit's proof.** Recommended: the Notebook installed from each chosen package on a clean Windows Sandbox and
+    a clean Linux container, its black-box tests run against the installed app, an update to a newer version that
+    migrates its data, a notification, a deep link and a file association opening it; the SQL Server tool built from
+    Spar's published packages; the checks that need the user at the PC listed with M4's own (a real update on your
+    machine, signing with your certificate, Windows 10).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.
