@@ -117,7 +117,7 @@ internal sealed class TestWindowProcess
         // As an app does before the loader's first call: WebView2's variables of the developer's environment would
         // otherwise reach the tests' browser (a debugging port among them). The test process's block is the browser's.
         BrowserEnvironment.Filter(allowed: false, log);
-        if (Prerequisites.CheckRuntime() is { } runtime)
+        if (Prerequisites.CheckRuntime(out _) is { } runtime)
         {
             throw new SparTestWindowUnavailableException("Window tests cannot run here: " + StartupReport.Describe(runtime));
         }

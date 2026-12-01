@@ -47,6 +47,7 @@ export { actions, type Action, type ActionPlatform, type Actions, type ActionSpe
 export { menus, type InlineMenuItem, type MenuEntry, type MenuErrors, type MenuItem, type MenuPoint, type MenusApi, type Submenu } from "./menus.js";
 export { dialogs, type DialogsApi, type MessageErrors, type MessageKind, type MessageOptions } from "./dialogs.js";
 export { shell, type OpenLinkError, type ShellApi, type ShellError } from "./shell.js";
+export { diagnostics, type CollectOptions, type DiagnosticsApi, type DiagnosticsError } from "./diagnostics.js";
 export {
   files,
   type DropError,

@@ -81,7 +81,7 @@ internal sealed class LoopbackApp
         var levels = SparLogging.Levels(logging, folders.DataRoot, SparDevelopment.IsSupported, out var levelProblem);
         if (logging.WritesFile)
         {
-            _log.UseFile(folders.Logs, levels);
+            _log.UseFile(folders.Logs, levels, logging.FileRotation);
         }
 
         _log.Info($"Host started on loopback (no window); {BuildIdentity.Describe(_app.Catalog.BuildIdentity.Span)}; app id {SparFolders.ChannelId(_app.AppId, development: true)}, folder {folders.DataRoot}");

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Spar.AppWindows;
+using Spar.Health;
 using Spar.Hosting;
 using Spar.HotReload;
 using Spar.Logging;
@@ -41,6 +42,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     private readonly PageHangHook _hangHook;
     private LogLevels? _levels;
     private SingleInstance? _instance;
+    private readonly AppHealth _health;
+    private bool _endedCleanly;
     private SparRunningApp? _running;
     private UiThread? _ui;
     private AppWindow? _window;
@@ -60,6 +63,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
+        _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
         _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
@@ -89,8 +93,11 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _levels = SparLogging.Levels(logging, _folders.DataRoot, SparDevelopment.IsSupported, out var problem);
         if (logging.WritesFile)
         {
-            _log.UseFile(_folders.Logs, _levels);
+            _log.UseFile(_folders.Logs, _levels, logging.FileRotation);
         }
+
+        // From here an unhandled exception leaves a crash record (the process's own handler, never a test process's).
+        CrashHandler.Install(_health, _log);
 
         _log.Info($"Host started {ProcessAgeMilliseconds():0.0} ms after the process; {BuildIdentity.Describe(_app.Catalog.BuildIdentity.Span)}.");
         if (_app.Builder.Installation is { } installed)
@@ -110,10 +117,18 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
                 return configurationFailed;
             }
 
-            return CheckThenRun();
+            var exitCode = CheckThenRun();
+            _endedCleanly = true;
+            return exitCode;
         }
         finally
         {
+            // The mark ends before the lock is released, so the next instance never takes a clean exit for a crash.
+            if (_endedCleanly && _instance is not null)
+            {
+                _health.End();
+            }
+
             // The folders the app removes at exit go while this instance still holds the lock, the logs after the log closes.
             var removing = _instance is not null && _folders.RemovedOnExit.Count > 0;
             if (removing)
@@ -192,7 +207,12 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     Task? IAppWindowOwner.SessionEnded() => Task.Run(Stop);
 
     /// <summary>The log file is closed before <c>WM_ENDSESSION</c> returns: queued lines are lost when Windows ends the process.</summary>
-    void IAppWindowOwner.SessionEndLogged(TimeSpan limit) => _log.Close(limit);
+    void IAppWindowOwner.SessionEndLogged(TimeSpan limit)
+    {
+        // Windows may end the process once WM_ENDSESSION returns: the run ended as the user asked, not unexpectedly.
+        _health.End();
+        _log.Close(limit);
+    }
 
     /// <summary>
     /// Before the start-up checks (plan section 3c): the app's identity to the OS, the browser opt-ins in force, each in
@@ -265,6 +285,10 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _instance = claim.Instance;
         _log.Phase("single instance");
 
+        // The holder of the lock rotates the log, and turns the previous run's mark into its crash record if it never ended.
+        _log.File?.AllowRotation();
+        _health.Begin(_log.RunId);
+
         // What a crash or a killed session left of the folders the app removes at exit (this run's log stays).
         if (_folders.RemovedOnExit.Count > 0)
         {
@@ -276,10 +300,12 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             return StartupFailure.ReportConfiguration(unusableProfile, AppWindow.StartFailedExitCode, Startup);
         }
 
-        if (Prerequisites.CheckRuntime() is { } runtime)
+        if (Prerequisites.CheckRuntime(out var engine) is { } runtime)
         {
             return StartupFailure.Report(runtime, Startup);
         }
+
+        _health.EngineVersion = engine is null ? null : "WebView2 Runtime " + engine;
 
         _log.Phase("prerequisites checked");
         if (DevServer.DevServerSettings.IsSupported && StartDevServer() is { } noNode)
@@ -388,6 +414,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         {
             builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
         }
+
+        builder.Services.TryAddSingleton(_health);
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());

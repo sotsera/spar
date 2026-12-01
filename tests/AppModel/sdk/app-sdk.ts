@@ -391,11 +391,24 @@ export const capture: {
   protect: (enabled, options) => invoke("spar.setCaptureProtection", { protect: enabled }, options),
 };
 
-/** Diagnostics for users: logs and crash records packed into one zip, saved through the save dialog. */
+/** Why no diagnostics zip was saved: the save dialog's errors, the write's, and no user action at hand. */
+export interface DiagnosticsError {
+  readonly dismissed: undefined;
+  readonly accessDenied: { readonly path: string } | undefined;
+  readonly unavailable: { readonly reason: string };
+  readonly busy: undefined;
+  readonly inUse: undefined;
+  readonly notFound: undefined;
+  readonly grantExpired: undefined;
+  readonly failed: { readonly reason: string };
+  readonly notAllowed: { readonly reason: string };
+}
+
+/** Diagnostics for users: logs and crash records packed into one zip, saved through the save dialog, during a user's action. */
 export const diagnostics: {
-  collect(options?: CallOptions): Call<PickedFile, FileDialogError & FileAccessError>;
+  collect(options?: CallOptions & { readonly title?: string }): Call<PickedFile, DiagnosticsError>;
 } = {
-  collect: options => invoke("spar.diagnostics.collect", {}, options),
+  collect: options => invoke("spar.collectDiagnostics", { title: options?.title }, options),
 };
 
 /** Stand-in: groups the calls `run` starts under one span when telemetry is on; otherwise only runs `run` (6.16). */

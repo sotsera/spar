@@ -41,6 +41,8 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton<ITray>(provider => provider.GetRequiredService<TrayIcons.SparTray>());
         services.TryAddSingleton<IClipboard, NoClipboard>();
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
+        services.TryAddSingleton(_ => Health.AppHealth.Loaded(folders, catalog));
+        services.TryAddSingleton<IAppHealth>(provider => provider.GetRequiredService<Health.AppHealth>());
         catalog.AddServices(services);
     }
 

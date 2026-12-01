@@ -132,6 +132,21 @@ public sealed class FolderGrant
 
     public override string ToString() => $"FolderGrant {Name}";
 
+    /// <summary>
+    /// A grant on a file Spar wrote inside this folder (<see cref="IAppHealth.CollectAsync"/>), held by the same window
+    /// and ending with this grant; null when the window's table is full or closed.
+    /// </summary>
+    internal FileGrant? GrantFile(string fullPath)
+    {
+        TimeSpan? left = Expires is { } expires ? expires - _table.Now : null;
+        if (left <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        return _table.AddFile(fullPath, Access == FolderAccess.ReadWrite, left);
+    }
+
     private Result<IReadOnlyList<FolderEntry>, FileAccessError> List(string full)
     {
         try

@@ -111,6 +111,7 @@ Spar | Spar.Logging.PageErrorLog.TooMany | readonly | A log message delegate, as
 Spar | Spar.Logging.PageErrorLog.Totals | readonly | A log message delegate, as above.
 Spar | Spar.Logging.PageErrorLog.Unreadable | readonly | A log message delegate, as above.
 Spar | Spar.Logging.PageErrorLog+Work.<Tick>k__BackingField | readonly | An immutable record of the summary tick, shared by design; it carries no data.
+Spar | Spar.Health.Crc32.Table | readonly | The CRC-32 lookup table, filled once by the static initializer, never written.
 Spar | Spar.Hosting.PageHtml.Head | readonly | The bytes of a tag name, filled once, never written.
 Spar | Spar.Hosting.PageHtml.ImportMapStart | readonly | The bytes of the import map's opening tag, as above.
 Spar | Spar.Hosting.PageHtml.ScriptEnd | readonly | The bytes of a closing tag, as above.

@@ -59,6 +59,24 @@ public sealed class LoggingOptions
         return this;
     }
 
+    /// <summary>How the log file rotates: 5 files of 10 MB unless <see cref="Rotation"/> changes it.</summary>
+    internal LogRotation FileRotation { get; private set; } = LogRotation.Default;
+
+    /// <summary>
+    /// How many log files are kept, <c>app.log</c> included (2 to 100), and the size in megabytes (1 to 1,024) at which
+    /// <c>app.log</c> becomes <c>app.1.log</c> and a new one starts, during the run as well as at start. The oldest file
+    /// beyond the count is deleted. The default is 5 files of 10 MB.
+    /// </summary>
+    public LoggingOptions Rotation(int files = 5, int megabytes = 10)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(files, 2);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(files, 100);
+        ArgumentOutOfRangeException.ThrowIfLessThan(megabytes, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(megabytes, 1024);
+        FileRotation = new LogRotation(files, megabytes * 1024L * 1024);
+        return this;
+    }
+
     /// <summary>
     /// Writes no log file: Spar adds no file provider, and the host's own lines, start-up failures included, go only to
     /// standard error and to the providers the app adds once its services exist. <b>Risk:</b> support then has no local

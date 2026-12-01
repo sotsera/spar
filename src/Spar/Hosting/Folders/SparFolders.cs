@@ -9,6 +9,12 @@ namespace Spar;
 /// </summary>
 public sealed partial record SparFolders(string DataRoot, string Data, string Logs, string Cache, string Profile)
 {
+    /// <summary>
+    /// The crash records and the run mark (<c>docs/app-model.md</c> 3.13): <c>crashes</c> under the data root unless
+    /// <c>spar.Folders(f => f.Crashes(…))</c> moves it; a test run keeps it under its own root.
+    /// </summary>
+    public string Crashes { get; init; } = Path.Combine(DataRoot, "crashes");
+
     /// <summary>Whether the browser keeps its data in memory only (<see cref="FolderOptions.EphemeralBrowserData"/>).</summary>
     public bool BrowserDataInMemory { get; init; }
 
@@ -40,6 +46,7 @@ public sealed partial record SparFolders(string DataRoot, string Data, string Lo
         {
             BrowserDataInMemory = options.BrowserDataInMemory,
             RemovedOnExit = options.RemovedOnExit,
+            Crashes = options.CrashesFolder ?? Path.Combine(dataRoot, "crashes"),
         };
     }
 
@@ -171,6 +178,8 @@ public sealed class FolderOptions
 
     public string? ProfileFolder { get; private set; }
 
+    public string? CrashesFolder { get; private set; }
+
     public FolderOptions Data(string path)
     {
         ThrowIfFrozen();
@@ -197,6 +206,18 @@ public sealed class FolderOptions
         ArgumentException.ThrowIfNullOrEmpty(path);
         ThrowIfFrozen();
         ProfileFolder = path;
+        return this;
+    }
+
+    /// <summary>
+    /// Where the crash records and the run mark go, by default <c>crashes</c> under the app's per-user folder. A record
+    /// holds the exception's message and stack, which may name the app's own data: keep it where the logs are.
+    /// </summary>
+    public FolderOptions Crashes(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ThrowIfFrozen();
+        CrashesFolder = path;
         return this;
     }
 

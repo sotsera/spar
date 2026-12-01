@@ -78,7 +78,7 @@ internal sealed class SparTestSession
             // the services open it with their first logger and close it when they are disposed.
             var logging = builder.LoggingOptions;
             var levels = SparLogging.Levels(logging, folders.DataRoot, SparDevelopment.IsSupported, out loggingProblem);
-            Func<LogFile>? file = logging.WritesFile ? () => LogFile.Open(folders.Logs) : null;
+            Func<LogFile>? file = logging.WritesFile ? () => LogFile.Open(folders.Logs, logging.FileRotation).AllowRotation() : null;
             SparLogging.Add(services, levels, file, ownsFile: true);
             SparRunningApp.AddSparServices(services, catalog, folders, builder.BridgeOptions.Freeze());
 

@@ -54,8 +54,10 @@ const activationEvents = new Set(["click", "dblclick", "contextmenu", "keydown",
  * Whether the page has a user's action at hand now: the browser's transient activation, or a trusted input event being
  * handled right now. WebKitGTK reports `isActive` false inside a trusted click's own handler (2.52), so the event at
  * hand counts too; an engine with neither counts as none.
+ *
+ * @internal Read by diagnostics.ts too.
  */
-function hasActivation(): boolean {
+export function hasActivation(): boolean {
   const activation = (globalThis.navigator as { readonly userActivation?: { readonly isActive?: boolean } } | undefined)?.userActivation;
   if (activation?.isActive === true) {
     return true;

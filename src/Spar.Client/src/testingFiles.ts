@@ -3,6 +3,7 @@
 // on an area with `spar.drop`; the page then reads and writes it through the fake, as it would through a host.
 import { fakeBlob } from "./blobs.js";
 import type { CommandCodec } from "./testing.js";
+import { diagnostics } from "./diagnostics.js";
 import { files, readFile, writeFile, type FileAccess, type PickedFile } from "./files.js";
 
 /** What a page test reads back of a file the page wrote: its bytes, or undefined for a file the fake does not know. */
@@ -32,6 +33,7 @@ export function fileCommands(): Map<unknown, CommandCodec> {
   dialogs.set(files.open, dialogCodec("openFile", value => writeFile(value as PickedFile)));
   dialogs.set(files.openMany, dialogCodec("openFiles", value => `[${(value as readonly PickedFile[]).map(writeFile).join(",")}]`));
   dialogs.set(files.save, dialogCodec("saveFile", value => writeFile(value as PickedFile)));
+  dialogs.set(diagnostics.collect, dialogCodec("collectDiagnostics", value => writeFile(value as PickedFile)));
   return dialogs;
 }
 

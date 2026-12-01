@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Spar.AppWindows;
+using Spar.Health;
 using Spar.Hosting;
 using Spar.Linux.Interop;
 using Spar.Logging;
@@ -33,6 +34,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 
     private readonly SparApp _app;
     private readonly HostLog _log = new();
+    private readonly AppHealth _health;
     private readonly LinuxShell _shell = new();
     private LinuxTray? _tray;
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
@@ -57,6 +59,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
     private SparPageSecurity? _security;
     private ShutdownWatch? _shutdown;
     private SessionEndSignals? _signals;
+    private bool _endedCleanly;
     private DevServer.DevServerSession? _devServer;
     private Spar.Devtools.DevtoolsHost? _devtools;
 
@@ -80,6 +83,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         _title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
+        _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
         _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
@@ -101,8 +105,11 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         _levels = SparLogging.Levels(logging, _folders.DataRoot, SparDevelopment.IsSupported, out var problem);
         if (logging.WritesFile)
         {
-            _log.UseFile(_folders.Logs, _levels);
+            _log.UseFile(_folders.Logs, _levels, logging.FileRotation);
         }
+
+        // From here an unhandled exception leaves a crash record (the process's own handler, never a test process's).
+        CrashHandler.Install(_health, _log);
 
         _log.Info($"Host started {ProcessAgeMilliseconds():0} ms after the process; {BuildIdentity.Describe(_app.Catalog.BuildIdentity.Span)}.");
         if (problem is not null)
@@ -123,13 +130,21 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
                 _log.Warn($"Browser opt-ins in force: {active}");
             }
 
-            return CheckThenRun();
+            var exitCode = CheckThenRun();
+            _endedCleanly = true;
+            return exitCode;
         }
         finally
         {
             // A session end's final line comes before the process ends, even when the normal exit got here first
             // (measured in the CI container: the services were disposed and the exit logged before the line).
             WaitForSessionEnd();
+
+            // The mark ends before the lock is released, so the next instance never takes a clean exit for a crash.
+            if (_endedCleanly && _instance is not null)
+            {
+                _health.End();
+            }
 
             // The folders the app removes at exit go while this instance still holds the lock (the window's teardown
             // waited for the web processes), the logs after the log closes.
@@ -212,6 +227,10 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         _instance = claim.Instance;
         _log.Phase("single instance");
 
+        // The holder of the lock rotates the log, and turns the previous run's mark into its crash record if it never ended.
+        _log.File?.AllowRotation();
+        _health.Begin(_log.RunId);
+
         // What a crash or a killed session left of the folders the app removes at exit (this run's log stays).
         if (_folders.RemovedOnExit.Count > 0)
         {
@@ -237,6 +256,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             return StartupFailure.Report(missing, Startup, gtkUsable);
         }
 
+        _health.EngineVersion = $"WebKitGTK {WebKit.webkit_get_major_version()}.{WebKit.webkit_get_minor_version()}.{WebKit.webkit_get_micro_version()}";
         _log.Phase("prerequisites checked");
 
         // The page security the build read, now: the engine's WebAssembly setting is part of it, and the environment
@@ -376,6 +396,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         {
             var outcome = await SessionEnd.RunAsync(ui, window, () => _stoppedWork.Task, start);
             _log.Step($"session end: {outcome.Text}; {signal} held {outcome.HeldMilliseconds:0} ms");
+            _health.End();
             _log.Close(SessionEnd.Left(start) > TimeSpan.FromMilliseconds(250) ? SessionEnd.Left(start) : TimeSpan.FromMilliseconds(250));
             if (!outcome.Finished)
             {
@@ -502,6 +523,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
         }
 
+        builder.Services.TryAddSingleton(_health);
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)

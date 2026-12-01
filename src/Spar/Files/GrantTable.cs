@@ -21,6 +21,9 @@ internal sealed class GrantTable(TimeProvider time, Func<string, bool>? forbidde
 
     public int Capacity { get; } = capacity;
 
+    /// <summary>The table's clock now, which expiries are measured against.</summary>
+    public DateTimeOffset Now => time.GetUtcNow();
+
     /// <summary>How many grants it holds.</summary>
     public int Count
     {

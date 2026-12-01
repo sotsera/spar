@@ -71,6 +71,14 @@ var app = SparApplication.Create(args, spar =>
     spar.Action<Activity>("hostPing", "Ping the host", activity => activity.Noted("ping"), "Ctrl+Shift+H");
 
     spar.Services.AddSingleton<Activity>();
+
+    // --crash-on-request ends the process when a test writes crash-request in its data folder: "exception" throws on a
+    // thread of its own (a crash record), "failfast" calls Environment.FailFast (nothing written; the next start records
+    // the unexpected end). Only on request: a crash on the developer's desktop leaves a Windows Error Reporting report.
+    if (args.Contains("--crash-on-request"))
+    {
+        CrashOnRequest.Watch(spar.ResolveFolders().DataRoot);
+    }
 });
 return app.Run();
 
@@ -297,6 +305,38 @@ namespace WindowHost
             await Task.Delay(milliseconds, CancellationToken.None);
             activity.Ended("finished", "slow");
             return "slow done";
+        }
+    }
+
+    /// <summary>
+    /// Ends the process when a test asks (<c>--crash-on-request</c>): a thread of its own polls for <c>crash-request</c>
+    /// in the data folder and fails the way the file says, so the black box sees what the host records for each.
+    /// </summary>
+    public static class CrashOnRequest
+    {
+        public const string FileName = "crash-request";
+
+        public static void Watch(string dataRoot)
+        {
+            var thread = new Thread(() => Poll(Path.Combine(dataRoot, FileName))) { IsBackground = true, Name = "Crash on request" };
+            thread.Start();
+        }
+
+        private static void Poll(string path)
+        {
+            while (!File.Exists(path))
+            {
+                Thread.Sleep(50);
+            }
+
+            var how = File.ReadAllText(path).Trim();
+            File.Delete(path);
+            if (how == "failfast")
+            {
+                Environment.FailFast("WindowHost failed fast on request.");
+            }
+
+            throw new InvalidOperationException("WindowHost crashed on request.");
         }
     }
 }
