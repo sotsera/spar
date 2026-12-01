@@ -5,6 +5,50 @@ namespace Spar.Windows;
 /// <summary>The view's renderer processes: ending a hung page's renderer, and finding a test window's own.</summary>
 internal sealed partial class BrowserView
 {
+    /// <summary>Where the view publishes the browser's processes for <see cref="IResourceUsage"/>; null in a test window.</summary>
+    public SystemServices.WebViewProcesses? Processes { get; init; }
+
+    /// <summary>
+    /// Lists the browser's processes now and on each <c>ProcessInfosChanged</c> (UI thread, about 30 µs a list), for
+    /// <see cref="Processes"/>, whose samples read them on the thread pool.
+    /// </summary>
+    private void ListProcesses(ICoreWebView2Environment10 environment)
+    {
+        if (Processes is not { } processes)
+        {
+            return;
+        }
+
+        var changed = new WebView2EventHandler(
+            _ =>
+            {
+                using var scope = _ui.Enter("ProcessInfosChanged");
+                Publish(environment, processes);
+            },
+            Report);
+        Subscribe(changed, environment.AddProcessInfosChanged(changed), environment.RemoveProcessInfosChanged);
+        Publish(environment, processes);
+    }
+
+    private void Publish(ICoreWebView2Environment10 environment, SystemServices.WebViewProcesses processes)
+    {
+        // A late event of an environment already released (a recreated browser's old one) publishes nothing.
+        if (!ReferenceEquals(environment, _environment))
+        {
+            return;
+        }
+
+        var collection = Com.Take<ICoreWebView2ProcessInfoCollection>(environment.GetProcessInfos());
+        try
+        {
+            processes.Publish(this, SystemServices.WebViewProcesses.List(collection));
+        }
+        finally
+        {
+            Com.Release(collection);
+        }
+    }
+
     /// <summary>
     /// "Reload page" in the hung-page dialog (plan section 3, "Hung pages"): reloading alone never recovers a hung
     /// renderer, so the renderer is ended first, and the page loads again once it is gone. This is the user's choice, so

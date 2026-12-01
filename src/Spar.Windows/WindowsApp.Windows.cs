@@ -16,6 +16,9 @@ internal sealed partial class WindowsApp
     /// <summary>The app's open windows, the main one first (UI thread only).</summary>
     private readonly WindowFamily<AppWindow> _family = new();
 
+    /// <summary>The browser's processes, which every window's view lists, for <see cref="IResourceUsage"/>.</summary>
+    private readonly SystemServices.WebViewProcesses _processes = new();
+
     /// <summary>Whether the main window is gone (UI thread only).</summary>
     private bool _mainDestroyed;
 
@@ -42,6 +45,7 @@ internal sealed partial class WindowsApp
             var opened = new AppWindow(_app, _log, _automated, _title, _profile, _hangHook, owner, opened: window, windows: _windowSet)
             {
                 Family = _family,
+                Processes = _processes,
             };
             owner.Window = opened;
             if (DevServer.DevServerSettings.IsSupported && _devServer is not null)

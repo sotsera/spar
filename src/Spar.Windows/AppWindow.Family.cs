@@ -24,6 +24,9 @@ internal sealed partial class AppWindow : IFamilyWindow
     /// <summary>The app's windows on this UI thread; null for a window alone (a test window without app windows).</summary>
     public WindowFamily<AppWindow>? Family { get; init; }
 
+    /// <summary>Where the window's view publishes the browser's processes (<see cref="IResourceUsage"/>); null in a test window.</summary>
+    public SystemServices.WebViewProcesses? Processes { get; init; }
+
     OpenWindow? IFamilyWindow.Opened => _opened;
 
     /// <summary>Whether the window takes input: false while a modal of its own is open (<c>IsWindowEnabled</c>).</summary>

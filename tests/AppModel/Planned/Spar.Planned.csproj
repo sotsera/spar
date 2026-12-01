@@ -13,7 +13,7 @@
     <ProjectReference Include="..\..\..\src\Spar\Spar.csproj" />
   </ItemGroup>
 
+  <!-- None since M3f step 4, when Spar gained IResourceUsage, the last API listed here. -->
   <ItemGroup>
-    <Compile Include="..\Spar.Stubs\ResourceUsage.cs" Link="Stubs\ResourceUsage.cs" />
   </ItemGroup>
 </Project>

@@ -335,7 +335,11 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         {
             Placements = PlacementStore.Open(_folders.DataRoot, message => _log.Warn(message)),
         };
-        _window = new AppWindow(_app, _log, _automated, _title, _profile, _hangHook, this, windows: _windowSet) { Family = _family };
+        _window = new AppWindow(_app, _log, _automated, _title, _profile, _hangHook, this, windows: _windowSet)
+        {
+            Family = _family,
+            Processes = _processes,
+        };
         _family.Add(_window);
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools)
         {
@@ -419,6 +423,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
+        builder.Services.TryAddSingleton<Machine.IEngineProcesses>(_processes);
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());

@@ -152,6 +152,40 @@ public sealed class SystemServicesBlackBoxTests
         }
     }
 
+    [Fact]
+    public async Task Resource_usage_counts_the_engines_processes_and_the_profile()
+    {
+        WindowSupport.SkipUnlessBlackBox();
+        await using var app = await SparBlackBox.LaunchAsync(Projects.WindowHost, cancellationToken: Token);
+        await app.Window.GetByText("Memory: not read").WaitForAsync(Attached);
+
+        // The page shows what the subscription and the command answered; the app logs the same values, read here.
+        await app.Window.GetByRole(SparRole.Button, new() { Name = "Show resources", Exact = true }).InvokeAsync();
+        await app.Window.GetByText("Memory: counted").WaitForAsync(Attached);
+        await app.Window.GetByText("Disk: profile").WaitForAsync(Attached);
+        await WaitForLogAsync(app, "Resources: disk ");
+        var log = ReadLog(app);
+        var memoryLine = log.Split('\n').First(text => text.Contains("Resources: engine ", StringComparison.Ordinal)).TrimEnd('\r');
+        var diskLine = log.Split('\n').First(text => text.Contains("Resources: disk ", StringComparison.Ordinal)).TrimEnd('\r');
+
+        // WebView2 lists its browser and the page's renderer; WebKit runs the page in its web process beside the network
+        // process. The parts are whole megabytes, rounded down, so the total is within 2 MB of their sum.
+        var line = System.Text.RegularExpressions.Regex.Match(memoryLine, @"engine ([a-z, ]+); total (\d+) MB, engine (\d+) MB, app (\d+) MB");
+        Assert.True(line.Success, memoryLine);
+        var kinds = line.Groups[1].Value.Split(", ");
+        Assert.All(OperatingSystem.IsWindows() ? ["browser", "renderer"] : new[] { "network", "renderer" }, kind => Assert.Contains(kind, kinds));
+        var (total, engine, own) = (int.Parse(line.Groups[2].Value), int.Parse(line.Groups[3].Value), int.Parse(line.Groups[4].Value));
+        Assert.True(engine > 0 && own > 0, memoryLine);
+        Assert.InRange(total - engine - own, 0, 2);
+
+        var sizes = System.Text.RegularExpressions.Regex.Match(diskLine, @"profile (\d+) kB, data (\d+) kB, cache (\d+) kB");
+        Assert.True(sizes.Success, diskLine);
+        Assert.True(int.Parse(sizes.Groups[1].Value) + int.Parse(sizes.Groups[3].Value) > 0, diskLine);
+
+        Assert.Equal(0, await app.CloseAsync(Token));
+        Results.Append("resource-usage.txt", $"{(OperatingSystem.IsWindows() ? "Windows" : "Linux")}: {memoryLine} | {diskLine}");
+    }
+
     /// <summary>Posts to the app's hidden events window, from the fixture's thread on the app's desktop.</summary>
     private static async Task PostAsync(SparBlackBoxApp app, uint message, uint kind) =>
         Assert.True(await app.Automation.PostMessageAsync(app.ProcessId, EventWindowTitle, message, kind, Token), "The app's system events window was not found.");

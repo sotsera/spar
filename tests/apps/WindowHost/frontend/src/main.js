@@ -419,6 +419,41 @@ on("pause-taskbar", () => host.pauseTaskbar(4).match({
   failure: error => { taskbarStatus.textContent = `Taskbar: ${error.kind} ${error.code}`; },
 }));
 
+// Resources (docs/app-model.md 3.9): the app's memory through a latest-only subscription, its engine processes' kinds
+// once each, and the data folders' sizes.
+const memoryStatus = document.getElementById("memory-status");
+const diskStatus = document.getElementById("disk-status");
+const megabytes = bytes => Number(bytes / 1048576n);
+let watchingMemory = false;
+on("show-resources", () => {
+  settleText(diskStatus, "Disk", host.disk());
+  if (watchingMemory) {
+    return;
+  }
+
+  watchingMemory = true;
+  void (async () => {
+    for await (const item of host.memory()) {
+      item.match({
+        success: memory => {
+          const kinds = [...new Set(memory.engine.map(process => process.kind))].sort().join(", ");
+          memoryStatus.textContent = `Memory: counted; engine ${kinds || "none"}; total ${megabytes(memory.totalBytes)} MB, ` +
+            `engine ${megabytes(memory.engineBytes)} MB, app ${megabytes(memory.appBytes)} MB`;
+        },
+        events: { reset: () => {} },
+        failure: error => { memoryStatus.textContent = `Memory: ${error.kind} ${error.code}`; },
+      });
+    }
+  })();
+});
+
+function settleText(element, label, call) {
+  call.match({
+    success: value => { element.textContent = `${label}: ${value}`; },
+    failure: error => { element.textContent = `${label}: ${error.kind} ${error.code}`; },
+  });
+}
+
 const keepAwakeStatus = document.getElementById("keep-awake-status");
 on("keep-awake", () => {
   keepAwakeStatus.textContent = "Keeping awake";

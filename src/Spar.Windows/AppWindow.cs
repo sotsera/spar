@@ -288,6 +288,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             ZoomChanged = OnZoomChanged,
             DragRegions = CustomFrame,
             ScriptDialogs = _source is null ? new ScriptDialogs(ui, _window, _title, _log) : null,
+            Processes = Processes,
         };
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools
             && Spar.Devtools.DevtoolsHost.EngineScript(_app.Catalog.AppAssembly) is { } engine)

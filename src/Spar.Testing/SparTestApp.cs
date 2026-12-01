@@ -184,6 +184,9 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// <summary>The network status the app reads: the test's (<c>app.Network.Set(…)</c>), never the machine's.</summary>
     public SparTestNetwork Network { get; private init; } = null!;
 
+    /// <summary>The app's memory: the test's (<c>app.ResourceUsage.Set(…)</c>), never the machine's processes.</summary>
+    public SparTestResourceUsage ResourceUsage { get; private init; } = null!;
+
     public TimeSpan StartedAfter { get; private set; }
 
     /// <summary>
@@ -271,6 +274,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var credentials = new SparTestCredentials();
         var power = new SparTestPower();
         var taskbar = new SparTestTaskbar();
+        var resourceUsage = new SparTestResourceUsage();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -284,6 +288,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<TrayIcons.INativeTray>(tray);
                 services.AddSingleton<Machine.INativePower>(power);
                 services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
+                services.AddSingleton<Machine.IMemorySource>(resourceUsage);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -320,6 +325,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             Taskbar = taskbar,
             SystemEvents = new SparTestSystemEvents(running.Services.GetRequiredService<Machine.SystemEventHub>()),
             Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
+            ResourceUsage = resourceUsage,
         };
         started = testApp;
 

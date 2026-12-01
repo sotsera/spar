@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Spar;
 using WindowHost;
 
@@ -175,8 +176,40 @@ namespace WindowHost
 
     /// <summary>The calls the host tests start from the page.</summary>
     [SparContract]
-    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power, ITaskbar taskbar)
+    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power, ITaskbar taskbar, IResourceUsage usage, ILogger<HostService> log)
     {
+        private const long Mebibyte = 1024 * 1024;
+
+        /// <summary>
+        /// The app's memory for the page's Resources line, the newest only (<c>docs/app-model.md</c> 3.9), each value also
+        /// in the log, where the black-box tests read it.
+        /// </summary>
+        [SparCommand]
+        [SparSubscription(LatestOnly = true)]
+        public async IAsyncEnumerable<MemoryUsage> Memory([EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (var memory in usage.WatchMemory(TimeSpan.FromSeconds(1), cancellationToken))
+            {
+                var kinds = string.Join(", ", memory.Engine.Select(process => process.Kind).Distinct().Order());
+                log.LogInformation(
+                    "Resources: engine {Kinds}; total {Total} MB, engine {Engine} MB, app {App} MB.",
+                    kinds, memory.TotalBytes / Mebibyte, memory.EngineBytes / Mebibyte, memory.AppBytes / Mebibyte);
+                yield return memory;
+            }
+        }
+
+        /// <summary>The data folders' sizes in kilobytes, or why they could not be read; in the log too.</summary>
+        [SparCommand]
+        public async Task<string> DiskAsync(CancellationToken cancellationToken)
+        {
+            var disk = await usage.GetDiskAsync(cancellationToken);
+            var line = disk.TryGetValue(out var sizes)
+                ? $"profile {sizes.ProfileBytes / 1024} kB, data {sizes.AppDataBytes / 1024} kB, cache {sizes.CacheBytes / 1024} kB"
+                : "error " + disk.Error.GetType().Name;
+            log.LogInformation("Resources: disk {Line}.", line);
+            return line;
+        }
+
         /// <summary>Asks from C# (<c>IDialogs</c>) over the calling window: the button chosen, or why there is none.</summary>
         [SparCommand]
         public async Task<string> AskAsync(CancellationToken cancellationToken)

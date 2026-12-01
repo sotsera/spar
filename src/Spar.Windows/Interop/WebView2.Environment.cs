@@ -54,8 +54,8 @@ internal partial interface ICoreWebView2Environment10
     // ICoreWebView2Environment7
     string GetUserDataFolder();
     // ICoreWebView2Environment8
-    [PreserveSig] int Slot016_AddProcessInfosChanged();
-    [PreserveSig] int Slot017_RemoveProcessInfosChanged();
+    EventRegistrationToken AddProcessInfosChanged(ICoreWebView2ProcessInfosChangedEventHandler eventHandler);
+    void RemoveProcessInfosChanged(EventRegistrationToken token);
     nint GetProcessInfos();
     // ICoreWebView2Environment9
     [PreserveSig] int Slot019_CreateContextMenuItem();

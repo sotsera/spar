@@ -71,6 +71,13 @@ internal partial interface ICoreWebView2BrowserProcessExitedEventHandler
 }
 
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[Guid("f4af0c39-44b9-40e9-8b11-0484cfb9e0a1")]
+internal partial interface ICoreWebView2ProcessInfosChangedEventHandler
+{
+    void Invoke(nint sender, nint args);
+}
+
+[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
 [Guid("49511172-cc67-4bca-9923-137112f4c4cc")]
 internal partial interface ICoreWebView2ExecuteScriptCompletedHandler
 {
@@ -173,6 +180,7 @@ internal sealed partial class WebView2EventHandler(Action<nint> handle, Action<E
     ICoreWebView2WebMessageReceivedEventHandler,
     ICoreWebView2WebResourceRequestedEventHandler,
     ICoreWebView2BrowserProcessExitedEventHandler,
+    ICoreWebView2ProcessInfosChangedEventHandler,
     ICoreWebView2NewWindowRequestedEventHandler,
     ICoreWebView2PermissionRequestedEventHandler,
     ICoreWebView2ScriptDialogOpeningEventHandler,

@@ -797,8 +797,10 @@ public sealed class StatusService(IResourceUsage usage)
 }
 ```
 
-- **Sampling** runs only while someone is subscribed, never on the UI thread. A value is pushed only on a change over 1 % or 1 MiB. The minimum interval is 250 ms.
-- **Disk** is read on request. A `WatchDisk` with a 5 s minimum can be added if an app needs it.
+- **Sampling** runs only while someone is subscribed, never on the UI thread. A value is pushed only on a change over 1 % or 1 MiB, whichever is larger, of the engine's or the app process's part, or when the engine's processes change. The minimum interval is 250 ms (`IResourceUsage.MinimumInterval`); a shorter one throws at the call.
+- **The engine's processes** have kinds named by `ProcessMemory`'s constants: `browser`, `renderer`, `gpu` and `utility` from WebView2 on Windows; `renderer`, `network`, `gpu` and `other` (the sandbox's helpers) from WebKit on Linux. On Linux the app process also holds GTK and WebKit's user-interface side, so it is larger there and the engine smaller.
+- **Disk** is read on request: the browser profile in use (0 when the browser keeps its data in memory), the data folder and the cache folder, where WebKit keeps its HTTP cache on Linux. A `WatchDisk` with a 5 s minimum can be added if an app needs it.
+- **Testing:** the test host reads no process: `app.ResourceUsage.Set(appBytes, engine…)` sets the memory the app reads, 0 until then. Disk is the real size of the test's own folders.
 - **No ready-made Spar contract:** the few lines above keep explicit what the page can see.
 
 ### 3.10 Native services: taskbar progress and badges

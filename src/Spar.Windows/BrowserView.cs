@@ -234,6 +234,7 @@ internal sealed partial class BrowserView
             },
             Report);
         Subscribe(exited, environment.AddBrowserProcessExited(exited), environment.RemoveBrowserProcessExited);
+        ListProcesses(environment);
 
         var controllerCreated = new ControllerCompleted();
         CreateController(environment, controllerCreated);
@@ -753,6 +754,7 @@ internal sealed partial class BrowserView
         }
 
         _subscriptions.Clear();
+        Processes?.Withdraw(this);
         if (closeController && _controller is not null)
         {
             TryClose(_controller);

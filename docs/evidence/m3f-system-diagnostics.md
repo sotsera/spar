@@ -203,3 +203,73 @@ table; no M3f step touches that path.
 
 Not checked: the badge on a taskbar at 125, 150 and 200 % (a row in "Checks that need the user at the PC"); a real dock
 showing the launcher entry (same table); the app's own PNG badge on a real taskbar; Windows 10.
+
+## Resource usage (step 4)
+
+Built: `IResourceUsage`, `MemoryUsage`, `ProcessMemory` with its kind constants and `DiskUsage`
+(`src/Spar/Machine/IResourceUsage.cs`); `SparResourceUsage` (the reads, the watch and the folder walk) and the memory
+sources (`MemorySources.cs`: the app process's private memory, `IMemorySource`, `IEngineProcesses`); on Windows
+`WebViewProcesses` (`src/Spar.Windows/SystemServices/`), fed by each window's view (`BrowserView.Processes.cs`) through
+`ProcessInfosChanged`, now declared in `ICoreWebView2Environment10`'s slots 16 and 17; on Linux `WebKitProcesses`
+(`src/Spar.Linux/SystemServices/`); the test host's `app.ResourceUsage` (`SparTestResourceUsage`). No SDK part: the page
+sees it only through the app's own contract. WindowHost's page has "Show resources": its `memory` subscription
+(`LatestOnly`) and `disk` command, both also written to the app's log. `docs/app-model.md` 3.9 describes it; its C#
+stand-in left `Planned`, which now lists none.
+
+Choices made while building (for the M3f record):
+- **Kinds are strings with constants** on `ProcessMemory` (`browser`, `renderer`, `gpu`, `network`, `utility`,
+  `other`), as the decided shape has `string Kind`: WebView2's kinds on Windows (its sandbox helper and plug-in kinds are
+  `other`); on Linux WebKit's web process is `renderer`, its network and GPU processes `network` and `gpu`, and the
+  sandbox's `bwrap` and `xdg-dbus-proxy` `other`.
+- **What a watch yields:** the first sample, then a sample whose app or engine part moved by more than 1 % or 1 MiB,
+  whichever is larger, since the last one yielded, or whose engine processes differ in number or kind. A sample is read
+  only while the watch's reader waits for the next value (a pull, so a slow reader costs nothing); missed ticks are not
+  made up.
+- **An interval under 250 ms throws** `ArgumentOutOfRangeException` at the call rather than being raised to the floor:
+  a contract that passes the page's interval gets a clear failure. `IResourceUsage.MinimumInterval` names the floor.
+- **Every read starts on the thread pool** (`ForceYielding`), so a call from a window's thread never samples on it.
+- **Windows:** every window's view lists the browser's processes on its UI thread, at start and on each
+  `ProcessInfosChanged`, and publishes the list without a lock; the lists are merged by process id, since every window's
+  environment is on the app's one profile and lists the same browser. A sample keeps one
+  `PROCESS_QUERY_LIMITED_INFORMATION` handle per process between samples, opens one for a new id, closes those no list
+  has, and reopens one whose id comes back with another kind. A test window publishes nothing. The crashpad handler is
+  not counted (not in WebView2's list).
+- **Linux:** the engine is the app's children in `/proc` whose `comm` is WebKit's, `bwrap` or `xdg-dbus-proxy`, with
+  every process under those; a process the app starts itself is not counted. The tree is read from every
+  `/proc/<id>/stat` (no dependence on the kernel's `children` files), found again every 5 s or at the next sample after
+  a kept `statm` read failed; `statm` handles are kept open and read from offset 0.
+- **Disk** walks the profile the browser reported (`BrowserProfile.InUse`, else the one asked for; 0 when the browser
+  keeps its data in memory), the data folder and the cache folder, with a `FileSystemEnumerator` that skips no attribute,
+  does not follow links, and skips a file or folder that disappears during the walk. A refused folder is
+  `AccessDenied`, any other I/O failure `Failed(Reason)`. Logs and crash records are not counted, as decided.
+- **Under the test host** memory is the test's (`app.ResourceUsage.Set(appBytes, engine…)`, 0 until then), and disk the
+  real size of the test's folders.
+
+Checked:
+- **Unit tests** (`tests/Spar.Tests/Machine/ResourceUsageTests.cs`, 9): the real app process read on each OS (over
+  1 MiB, the whole total without an engine); the threshold at 1 % and at 1 MiB, and a process more or of another kind;
+  a watch yields its first sample, skips a small move and yields the renderer that starts; the interval's floor at the
+  call; disk over the profile in use, data and cache with a hidden file, and no profile in memory; on Windows a
+  published list read through a kept handle and closed once withdrawn, and the kind names; on Linux the engine's
+  subtree without the app's own child, and a copy of `sleep` named `WebKitNetworkProcess` found as `network` and dropped
+  once it ended. `ICoreWebView2Environment10`'s slots 16 and 17 match the header (the slot-order test). The whole
+  `Spar.Tests` on Windows: 1,169 passed, 19 skipped; the Linux lane in WSL (every project but the window and black-box
+  tests): 1,721 passed, 80 skipped.
+- **Black box on both hosts** (`SystemServicesBlackBoxTests.Resource_usage_counts_the_engines_processes_and_the_profile`,
+  WindowHost's Production executable): the page's subscription and command answered, and the log read back:
+  - Windows: engine browser, gpu, renderer, utility; total 96 MB, engine 87 MB, app 8 MB; profile 4,317 kB, data 0,
+    cache 0.
+  - Linux (WSL, Xvfb, software rendering): engine network, other, renderer; total 73 MB, engine 33 MB, app 40 MB (the
+    spike's small page: 70.7 MB); profile 0 kB, data 0, cache 12 kB.
+
+  Its first version read the page's line through its accessible name, which held no such text on Linux (AT-SPI); the
+  test now reads the values from the app's log.
+- **Window suite on Windows:** 190 passed, 128 skipped. **Linux in WSL:** 248 passed, 68 skipped, 2 failed on time
+  while the Windows build tests ran beside it (a session end in 3.1 s against 2 s; a black-box page that was not shown
+  within 10 s); both passed when run again alone (`SessionEndHostTests` 6 passed, 1 skipped; the black-box press 1 of 1).
+- **Build tests:** 8 of 8. **`docs/app-model.md`:** 11 of 11. **`eng/check-size.cs`:** clean.
+
+Not checked: Task Manager's grouped total for a running app, and GNOME's and KDE's system monitors (rows in "Checks that
+need the user at the PC", from the spike); several windows with renderers of their own; Linux with a GPU process; a
+cold file-system cache; Windows 10, where `PROCESS_MEMORY_COUNTERS_EX2` may be missing. Windows Sandbox was not run for
+this step: nothing in it needs a desktop or real input.
