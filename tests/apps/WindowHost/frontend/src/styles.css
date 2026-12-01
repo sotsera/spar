@@ -1,38 +1,89 @@
-/* Plain styles from a file: the page's default policy refuses inline styles. */
-body { font: 15px/1.4 system-ui, sans-serif; margin: 0; }
-main { display: grid; gap: 12px; padding: 12px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-section { border: 1px solid #ccd; border-radius: 8px; padding: 8px 12px; }
-.bar { display: flex; gap: 16px; align-items: center; padding: 0 16px; border-bottom: 1px solid #ccd; }
-.bar h1 { font-size: 18px; }
-label { display: block; margin-top: 6px; }
-.editable { border: 1px solid #99a; min-height: 24px; margin: 6px 0; }
-.covered { position: relative; display: inline-block; margin: 6px 0; }
-.overlay { position: absolute; inset: 0; background: #eef; }
-.scroller { height: 80px; overflow: auto; border: 1px solid #ccd; }
-.spacer { height: 400px; }
-.invisible { visibility: hidden; }
-.dialog { position: fixed; top: 80px; left: 30%; width: 40%; background: white; border: 1px solid #556; padding: 16px;
-  box-shadow: 0 8px 24px #0004; transition: transform 150ms ease-out, opacity 150ms ease-out; }
-.dialog.entering { transform: translateY(40px); opacity: 0; }
+/* The window tests' page, from a file: the page's default policy refuses inline styles.
+   Two rules the tests read: the page paints no background of its own (the window's colour shows through, which the
+   theme tests read at the header's right end), and in light mode the cards stay pure white (the Sandbox capture test
+   counts white pixels). Colour goes on small things: buttons, headings, status lines. Square buttons: a scene's two
+   captures must be the same bytes, and rounded, bordered ones were not (docs/pitfalls.md). No text-transform: it
+   changes the accessible names the black-box tests find. */
+:root {
+  color-scheme: light dark;
+  --text: #1d2130;
+  --muted: #5b6275;
+  --card: #ffffff;
+  --line: #e1e4ee;
+  --accent: #3b5bdb;
+  --accent-soft: #edf1ff;
+  --button: #f3f5fb;
+  --button-line: #c8cfe0;
+  --button-hover: #e7ebf7;
+  --field-line: #b9c1d6;
+}
+
 /* Dark text when the page is dark; the background stays the window's own colour (plan 3d). */
 @media (prefers-color-scheme: dark) {
-  body { color: #e8e8ee; }
-  .dialog, .overlay { background: #2a2a30; }
+  :root {
+    --text: #e8e9f0;
+    --muted: #a3a9ba;
+    --card: rgb(255 255 255 / 4%);
+    --line: #363a48;
+    --accent: #8ea8ff;
+    --accent-soft: rgb(142 168 255 / 14%);
+    --button: #2b2e3a;
+    --button-line: #464b5c;
+    --button-hover: #353948;
+    --field-line: #505669;
+  }
+}
+
+body { font: 15px/1.4 system-ui, sans-serif; margin: 0; color: var(--text); }
+
+.bar { display: flex; gap: 16px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.bar h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.bar h1::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px;
+  background: var(--accent); vertical-align: 1px; }
+.bar [role="status"] { color: var(--muted); }
+
+main { display: grid; gap: 12px; padding: 12px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px 10px; }
+section h2 { margin: 4px 0 8px; font-size: 15px; font-weight: 650; color: var(--accent); }
+section p { margin: 8px 0; }
+
+/* The lines the page writes its outcomes into. */
+section p[id$="-status"], section p[id="summary"], section p[id="system-events"] { color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+
+button { font: inherit; font-size: 14px; color: var(--text); background: var(--button); border: 1px solid var(--button-line);
+  border-radius: 0; padding: 2px 10px; margin: 2px 2px 2px 0; cursor: pointer; }
+button:hover { background: var(--button-hover); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.5; cursor: default; transform: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px; }
+
+input, select, textarea { font: inherit; font-size: 14px; color: var(--text); background: transparent;
+  border: 1px solid var(--field-line); border-radius: 6px; padding: 2px 6px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+label { display: block; margin-top: 6px; }
+a { color: var(--accent); }
+
+.editable { border: 1px solid var(--field-line); border-radius: 6px; min-height: 24px; margin: 6px 0; padding: 0 4px; }
+.covered { position: relative; display: inline-block; margin: 6px 0; }
+.overlay { position: absolute; inset: 0; background: #eef; border-radius: 6px; }
+.scroller { height: 80px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.spacer { height: 400px; }
+.invisible { visibility: hidden; }
+.dialog { position: fixed; top: 80px; left: 30%; width: 40%; background: white; color: #1d2130; border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px; box-shadow: 0 12px 32px #0003; transition: transform 150ms ease-out, opacity 150ms ease-out; }
+.dialog.entering { transform: translateY(40px); opacity: 0; }
+@media (prefers-color-scheme: dark) {
+  .dialog, .overlay { background: #2a2a30; color: var(--text); }
 }
 .jumped { transform: translateY(60px); }
 
-.drop {
-  padding: 24px;
-  border: 2px dashed #888;
-  text-align: center;
-}
-
-.drop[data-spar-drop="over"] {
-  border-color: #2a7;
-}
+.drop { padding: 24px; border: 2px dashed var(--button-line); border-radius: 10px; text-align: center; color: var(--muted); }
+.drop[data-spar-drop="over"] { border-color: #2a7; background: rgb(34 170 119 / 8%); }
 
 /* The page-drawn title bar of the kind "titled": the SDK's stylesheet makes it the drag area and draws its buttons. */
-.titlebar { display: flex; align-items: center; gap: 12px; height: 32px; padding-left: 12px; border-bottom: 1px solid #ccd; }
+.titlebar { display: flex; align-items: center; gap: 12px; height: 32px; padding-left: 12px; border-bottom: 1px solid var(--line); }
 .titlebar[hidden] { display: none; }
 .titlebar input { width: 160px; }
 .titlebar-space { flex: 1; align-self: stretch; }
@@ -41,9 +92,14 @@ label { display: block; margin-top: 6px; }
 html.titled, html.titled body { height: 100%; overflow: hidden; }
 html.titled body { display: flex; flex-direction: column; }
 html.titled main { flex: 1; overflow: auto; }
-.menu-area { padding: 24px; border: 1px dashed #556; margin: 8px 0; user-select: none; }
+.menu-area { padding: 24px; border: 1px dashed var(--button-line); border-radius: 8px; margin: 8px 0; user-select: none;
+  color: var(--muted); }
 
 /* The System section is long: its lines in two columns keep its row, and the Menus section beside it, short enough
    that the Actions section stays in view at the page's end (the Sandbox menu test clicks there with the menu open). */
 section[aria-label="System"] { column-count: 2; column-gap: 16px; }
 section[aria-label="System"] h2 { column-span: all; }
+
+/* The second page: one card. */
+body > main:only-of-type:not(:has(section)) { display: block; max-width: 560px; margin: 16px; padding: 12px 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
