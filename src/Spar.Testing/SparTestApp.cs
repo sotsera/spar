@@ -172,6 +172,15 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// <summary>The app's credential store: secrets in memory, never Credential Manager or a keyring.</summary>
     public SparTestCredentials Credentials { get; private init; } = null!;
 
+    /// <summary>Keeping the machine awake: recorded here (<c>app.Power.Holds</c>), never asked of the system.</summary>
+    public SparTestPower Power { get; private init; } = null!;
+
+    /// <summary>The machine's power and session events: none comes from the machine; raise them with <c>app.SystemEvents.Raise(…)</c>.</summary>
+    public SparTestSystemEvents SystemEvents { get; private init; } = null!;
+
+    /// <summary>The network status the app reads: the test's (<c>app.Network.Set(…)</c>), never the machine's.</summary>
+    public SparTestNetwork Network { get; private init; } = null!;
+
     public TimeSpan StartedAfter { get; private set; }
 
     /// <summary>
@@ -257,6 +266,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var tray = new SparTestTray();
         var clipboard = new SparTestClipboard();
         var credentials = new SparTestCredentials();
+        var power = new SparTestPower();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -268,6 +278,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<Dialogs.INativeMessages>(messages);
                 services.AddSingleton<External.INativeShell>(shell);
                 services.AddSingleton<TrayIcons.INativeTray>(tray);
+                services.AddSingleton<Machine.INativePower>(power);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -296,7 +307,14 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         }
 
         var running = await session.Started;
-        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell, tray) { Clipboard = clipboard, Credentials = credentials };
+        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell, tray)
+        {
+            Clipboard = clipboard,
+            Credentials = credentials,
+            Power = power,
+            SystemEvents = new SparTestSystemEvents(running.Services.GetRequiredService<Machine.SystemEventHub>()),
+            Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
+        };
         started = testApp;
 
         // The tray shows from the start, as a host shows it once its main window exists; the fake reaches no desktop. It is

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Spar.Hosting;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -293,6 +294,11 @@ internal sealed partial class AppWindow
     /// </summary>
     private async Task<CloseReport> SessionEndAsync(long start, bool automated)
     {
+        // The app hears it once, before any guard is asked, with what is left of the 4 s (decision "M3f's decide-first
+        // questions", item 6).
+        var left = TimeSpan.FromMilliseconds(SessionEndMilliseconds) - Stopwatch.GetElapsedTime(start);
+        _running?.Services.GetService<Machine.SystemEventHub>()?.SessionEnding(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+
         var others = Family?.AskAtSessionEndAsync(this, start) ?? Task.CompletedTask;
         var question = await AskGuardsAtSessionEndAsync(start, automated);
         await others;

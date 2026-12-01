@@ -300,6 +300,10 @@ internal sealed partial class AppWindow
     private async Task<CloseReport> SessionEndAsync(long start, bool automated)
     {
         _log.Step("session ending");
+
+        // The app hears it once, before any guard is asked, with what is left of the session end's budget (decision
+        // "M3f's decide-first questions", item 6).
+        _systemEvents?.SessionEnding(SessionEnd.Left(start));
         var others = Family?.AskAtSessionEndAsync(this, start) ?? Task.CompletedTask;
         var question = await AskGuardsAtSessionEndAsync(start, automated);
         await others;

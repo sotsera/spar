@@ -58,6 +58,7 @@ internal sealed class ScriptBridge
     private readonly List<byte[]> _outgoing = [];
     private readonly Task _reader;
     private readonly IDisposable? _backendUpdates;
+    private readonly Machine.PageSystemEvents _systemEvents;
     private readonly Func<bool?, Task> _chooseScheme;
     private HostCommands? _hostCommands;
     private readonly Func<SparRunningApp, HostWindow> _makeWindow;
@@ -81,6 +82,7 @@ internal sealed class ScriptBridge
         _includeDetails = includeDetails;
         _violations = violations;
         _reader = Task.Run(ReadAsync);
+        _systemEvents = Machine.PageSystemEvents.Listen(app, systemEvent => _ui.Post(() => SendEvent(Machine.SystemEventHub.PageEventName, Machine.SystemEventHub.PagePayload(systemEvent)), "system event"));
         if (BackendUpdates.IsSupported)
         {
             _backendUpdates = BackendUpdates.Listen(update => _ui.Post(() => SendBackendUpdate(update), "backend update"));
@@ -247,6 +249,7 @@ internal sealed class ScriptBridge
     public async Task StopAsync()
     {
         _backendUpdates?.Dispose();
+        _systemEvents.Dispose();
         _incoming.Writer.TryComplete();
         await _reader;
     }

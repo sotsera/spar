@@ -52,6 +52,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     private ShutdownWatch? _shutdown;
     private DevServer.DevServerSession? _devServer;
     private Spar.Devtools.DevtoolsHost? _devtools;
+    private SystemServices.SystemEventWindow? _systemEvents;
+    private SystemServices.WindowsNetwork? _network;
     private int _stopped;
 
     /// <summary>What a start-up report needs from this run.</summary>
@@ -416,6 +418,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         }
 
         builder.Services.TryAddSingleton(_health);
+        builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
@@ -432,6 +435,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         }
 
         _log.UseAppLogging(running.Services);
+        _network = SystemServices.WindowsNetwork.Start(running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
         _log.Phase("services built");
         _running = running;
         if (Spar.Devtools.SparDevtools.IsSupported)
@@ -454,6 +458,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         }
 
         _tray?.Attach(ui);
+        _systemEvents = SystemServices.SystemEventWindow.Create(
+            ui, _log, () => built.IsCompletedSuccessfully ? built.Result.Services.GetService<Machine.SystemEventHub>() : null);
         _window!.Start(ui, theme, built);
 
         // The icon once the services exist; a failed build leaves the window's own report to the user.
@@ -528,6 +534,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
                 _devServer?.Dispose();
             }
 
+            _network?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _log.Step("services disposed");
         }

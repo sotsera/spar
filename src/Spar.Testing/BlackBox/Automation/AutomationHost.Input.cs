@@ -154,6 +154,9 @@ internal sealed partial class AutomationHost
             },
             cancellationToken);
 
+    public Task<bool> PostMessageAsync(int processId, string title, uint message, nuint wParam, CancellationToken cancellationToken = default) =>
+        RunAsync(_ => TopWindows.Post(processId, title, message, wParam), cancellationToken);
+
     /// <summary>One element as a dump line: control type, ARIA role, name, rectangle, and its state.</summary>
     /// <summary>
     /// One element's line of the dump; an element that went while it was read (a page that changed meanwhile) is

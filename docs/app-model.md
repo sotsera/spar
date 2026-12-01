@@ -871,11 +871,14 @@ public sealed class PowerAwareMonitor(ISystemEvents systemEvents, IPower power, 
 }
 ```
 
-- **Session end** is not cancellable. The app has a short, fixed deadline, and then the normal shutdown runs.
-- **How the host listens:**
-  - Windows: `WM_POWERBROADCAST`, session-change notifications, and `WM_QUERYENDSESSION`/`WM_ENDSESSION`;
-  - Linux: logind over D-Bus (`PrepareForSleep`, `PrepareForShutdown`, lock and unlock), with short delay inhibitors.
-- **Testing:** real sleep and wake are tested in Windows Sandbox or a Linux VM, never on the user's machine unattended.
+- **Session end** is not cancellable. `SessionEnding` comes once, as the session-end close starts and before any close guard is asked; its deadline is the end of that close's 4 s, after which the services are disposed.
+- **Nothing waits for a handler:** `Suspending` is handed to every watcher and page, and the sleep goes on. Windows gives an app about 2 s; on Linux Spar holds logind's sleep only until the event is handed on.
+- **How the host listens** (one source per app):
+  - Windows: a hidden top-level window of the UI thread, registered for suspend and resume and for its session's lock and unlock, and the session end Windows sends to the app's windows;
+  - Linux: logind on the system bus (`PrepareForSleep` with a delay inhibitor, and the session's `LockedHint`); the session ends on `SIGTERM`.
+- **Keeping awake** stops the machine from sleeping when it is idle, never a sleep the user asks for, and lets the display turn off. Windows makes a power request with the reason, which `powercfg /requests` lists; Linux asks the desktop portal, or logind's idle inhibitor where there is no portal.
+- **The page:** `system.on("suspending" | "resumed" | "locked" | "unlocked" | "sessionEnding", handler)` returns a function that removes it.
+- **Testing:** the test host reaches neither: `app.SystemEvents.Raise(new SystemEvent.Locked())` raises an event for the backend and the page, and `app.Power.Holds` lists the holds not disposed yet. Real sleep and wake are a check that needs the user at the PC, never run unattended.
 
 ### 3.12 Native services: network status
 
@@ -907,7 +910,9 @@ public sealed class NetworkAwareMonitor(INetworkStatus network, IMonitor monitor
 ```
 
 - **Available is not reachable:** the tool still checks each instance itself, and a failed check is the real signal.
-- **Metered** connections are reported on Windows, so an app can postpone big transfers.
+- **Each OS's own monitor:** Windows' connectivity hint (available with local or internet access), GIO's network monitor on Linux, the one WebKitGTK follows. A watch yields a change about a second after the monitor reports it, and only when the status then differs; the page's own events may come a few seconds apart from it.
+- **Metered** connections are reported on both OSes (on Linux where NetworkManager reports them), so an app can postpone big transfers.
+- **Testing:** the test host never reads the machine's network: the status is available until `app.Network.Set(isAvailable: false)`.
 
 ### 3.13 Logs and crash reports
 

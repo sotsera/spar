@@ -3,7 +3,7 @@ namespace Spar;
 /// <summary>Power and session events of the machine.</summary>
 public closed record SystemEvent
 {
-    /// <summary>Sleep or hibernate is starting.</summary>
+    /// <summary>Sleep or hibernate is starting; nothing waits for the app.</summary>
     public sealed record Suspending : SystemEvent;
 
     public sealed record Resumed : SystemEvent;
@@ -12,7 +12,7 @@ public closed record SystemEvent
 
     public sealed record Unlocked : SystemEvent;
 
-    /// <summary>Sign-out or shutdown. Not cancellable; the normal shutdown follows the deadline.</summary>
+    /// <summary>Sign-out or shutdown. Not cancellable; the windows close by the deadline.</summary>
     public sealed record SessionEnding(DateTimeOffset Deadline) : SystemEvent;
 }
 
@@ -25,6 +25,6 @@ public interface ISystemEvents
 /// <summary>Keeps the machine awake during long work; injectable.</summary>
 public interface IPower
 {
-    /// <summary>Released on Dispose. SetThreadExecutionState on Windows, a logind inhibitor showing the reason on Linux.</summary>
+    /// <summary>Released on Dispose. A power request on Windows, the desktop portal's or logind's inhibitor on Linux.</summary>
     IDisposable KeepAwake(string reason);
 }

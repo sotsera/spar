@@ -63,7 +63,7 @@ public sealed class NetworkStatusTests
     }
 
     /// <summary>The switch's control FIFO, or a skip with why (a failure on CI, whose Linux job runs under the switch).</summary>
-    private static string FindSwitch()
+    internal static string FindSwitch()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(),
             "Switching the network is built on Linux (a network namespace of the test process's own); on Windows the page offline is checked in Windows Sandbox (OfflineTests).");
@@ -83,6 +83,18 @@ public sealed class NetworkStatusTests
         return "";
     }
 
+    /// <summary>Removes or adds the namespace's default route through the switch, and waits until the namespace shows it.</summary>
+    internal static async Task RouteAsync(string control, bool online)
+    {
+        // Opening a FIFO for writing waits for its reader: a switch that stopped reading fails here instead of hanging.
+        await Task.Run(() =>
+        {
+            using var stream = new FileStream(control, FileMode.Open, FileAccess.Write);
+            stream.Write(Encoding.ASCII.GetBytes((online ? "online" : "offline") + "\n"));
+        }).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await Waits.UntilAsync(() => HasDefaultRoute() == online, TimeSpan.FromSeconds(5), $"the default route to be {(online ? "added" : "removed")}");
+    }
+
     /// <summary>
     /// Switches the route, waits until the namespace shows it, then until the page has the matching event, and returns
     /// the time from the request to the page's event in milliseconds (both read from the system clock).
@@ -92,14 +104,7 @@ public sealed class NetworkStatusTests
         var type = online ? "online" : "offline";
         var before = await host.Page.EvaluateAsync<int>("globalThis.__networkEvents.length");
         var switched = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-
-        // Opening a FIFO for writing waits for its reader: a switch that stopped reading fails here instead of hanging.
-        await Task.Run(() =>
-        {
-            using var stream = new FileStream(control, FileMode.Open, FileAccess.Write);
-            stream.Write(Encoding.ASCII.GetBytes(type + "\n"));
-        }).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        await Waits.UntilAsync(() => HasDefaultRoute() == online, TimeSpan.FromSeconds(5), $"the default route to be {(online ? "added" : "removed")}");
+        await RouteAsync(control, online);
 
         var started = Stopwatch.GetTimestamp();
         while (true)

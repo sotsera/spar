@@ -43,6 +43,11 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
         services.TryAddSingleton(_ => Health.AppHealth.Loaded(folders, catalog));
         services.TryAddSingleton<IAppHealth>(provider => provider.GetRequiredService<Health.AppHealth>());
+        services.TryAddSingleton(provider => new Machine.SystemEventHub(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<ISystemEvents>(provider => provider.GetRequiredService<Machine.SystemEventHub>());
+        services.TryAddSingleton<IPower>(provider => new Machine.SparPower(provider.GetService<Machine.INativePower>()));
+        services.TryAddSingleton(provider => new Machine.SparNetworkStatus(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<INetworkStatus>(provider => provider.GetRequiredService<Machine.SparNetworkStatus>());
         catalog.AddServices(services);
     }
 

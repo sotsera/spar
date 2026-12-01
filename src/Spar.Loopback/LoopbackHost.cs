@@ -88,7 +88,7 @@ internal sealed class LoopbackOptions
 /// (decision "Loopback transport: one ordered send path"). Every request must name this host and port (<c>Host</c>);
 /// bridge requests need the bearer token and, when the browser sends one, this origin.
 /// </summary>
-internal sealed class LoopbackHost : IAsyncDisposable
+internal sealed partial class LoopbackHost : IAsyncDisposable
 {
     /// <summary>The header of a dev session's channel that names the backend's run (<see cref="LoopbackOptions.RunId"/>).</summary>
     public const string RunHeader = "X-Spar-Run";
@@ -132,6 +132,7 @@ internal sealed class LoopbackHost : IAsyncDisposable
         {
             Messages = options.Dispatcher.Services.GetService<Spar.Dialogs.INativeMessages>(),
         };
+        ListenForSystemEvents(options.Dispatcher.Services);
     }
 
     /// <summary>The bearer token, which the page gets from the URL fragment only (plan section 3c).</summary>
@@ -186,6 +187,7 @@ internal sealed class LoopbackHost : IAsyncDisposable
         {
             await server.DisposeAsync();
             host._stopping.Dispose();
+            host._systemEvents?.Dispose();
             throw;
         }
 
@@ -233,6 +235,7 @@ internal sealed class LoopbackHost : IAsyncDisposable
     {
         _stopping.Cancel();
         _window.Close();
+        _systemEvents?.Dispose();
         foreach (var document in _documents.Values)
         {
             document.Session.Close();

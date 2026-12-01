@@ -159,6 +159,9 @@ public sealed class BlackBoxInvokeUnitTests
 
         public Task<bool> EndSessionAsync(int processId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+        public Task<bool> PostMessageAsync(int processId, string title, uint message, nuint wParam, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<string> DumpAsync(IReadOnlyList<int> processIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 

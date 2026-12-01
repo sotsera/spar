@@ -40,6 +40,7 @@ internal sealed class WebViewBridge
     private readonly Channel<Incoming> _incoming = Channel.CreateUnbounded<Incoming>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Task _reader;
     private readonly IDisposable? _backendUpdates;
+    private readonly Machine.PageSystemEvents _systemEvents;
     private ICoreWebView2_22? _webView;
     private Document? _current;
 
@@ -68,6 +69,7 @@ internal sealed class WebViewBridge
         _violations = violations;
         _pageErrors = pageErrors;
         _reader = Task.Run(ReadAsync);
+        _systemEvents = Machine.PageSystemEvents.Listen(dispatcher.Services, systemEvent => _ui.Post(() => SendSystemEvent(systemEvent), "system event"));
         if (BackendUpdates.IsSupported)
         {
             _backendUpdates = BackendUpdates.Listen(update => _ui.Post(() => SendBackendUpdate(update), "backend update"));
@@ -269,6 +271,7 @@ internal sealed class WebViewBridge
     public async Task StopAsync()
     {
         _backendUpdates?.Dispose();
+        _systemEvents.Dispose();
         _incoming.Writer.TryComplete();
         await _reader;
     }
@@ -286,6 +289,13 @@ internal sealed class WebViewBridge
         document.ClosingDone.TrySetResult();
         _log.Info($"Bridge: document {document.Id} closed ({why}).");
         DocumentClosed?.Invoke();
+    }
+
+    /// <summary>A power or session event: the current document gets <c>system</c> (UI thread); a page between documents misses it.</summary>
+    private void SendSystemEvent(SystemEvent systemEvent)
+    {
+        var document = _current is { IsClosed: false } current ? current : null;
+        document?.Session.SendEvent(Machine.SystemEventHub.PageEventName, Machine.SystemEventHub.PagePayload(systemEvent));
     }
 
     /// <summary>

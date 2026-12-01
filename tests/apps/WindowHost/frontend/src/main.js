@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, system, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -395,6 +395,26 @@ showZoom(zoom.get());
 zoom.onChange(showZoom);
 on("zoom-150", () => zoom.set(1.5).unwrap());
 on("zoom-400", () => zoom.set(4).unwrap());
+
+// The machine's power and session events (docs/app-model.md 3.11), in the order the page heard them, and a call that
+// keeps the machine awake for a second through IPower.
+const systemEvents = document.getElementById("system-events");
+const heard = [];
+for (const name of ["suspending", "resumed", "locked", "unlocked", "sessionEnding"]) {
+  system.on(name, () => {
+    heard.push(name);
+    systemEvents.textContent = `System events: ${heard.join(", ")}`;
+  });
+}
+
+const keepAwakeStatus = document.getElementById("keep-awake-status");
+on("keep-awake", () => {
+  keepAwakeStatus.textContent = "Keeping awake";
+  host.keepAwake("Window host test").match({
+    success: () => { keepAwakeStatus.textContent = "Kept awake"; },
+    failure: error => { keepAwakeStatus.textContent = `Keep awake: ${error.kind} ${error.code}`; },
+  });
+});
 
 // A page-drawn title bar (docs/app-model.md 6.9): the kind "titled" sets TitleBar(TitleBar.Custom), as the main window
 // does with --custom-titlebar. The page shows the bar once the SDK marks the window's state, which it does only for such a

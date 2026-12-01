@@ -13,6 +13,7 @@ import { shell } from "./shell.js";
 import { connectSpar } from "./sdk.js";
 import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
+import type { SystemEventName } from "./system.js";
 import { find } from "./find.js";
 import { capture } from "./capture.js";
 import { menus } from "./menus.js";
@@ -161,6 +162,11 @@ export interface FakeSpar {
    */
   zoom(factor: number): void;
   /**
+   * The machine sends a power or session event, as the host does: the page's `system.on(name)` handlers run once it is
+   * delivered (await a microtask).
+   */
+  systemEvent(name: SystemEventName): void;
+  /**
    * A blob for a scripted reply, such as `spar.on(reports.export).succeed(spar.blob(bytes, "text/csv", "report.csv"))`:
    * the page reads its bytes from the fake, and its `url` is the address a real handle would have, which nothing serves
    * in a page test.
@@ -297,6 +303,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     closedWith: () => host.calls(closeWindowCodec).map(request => (request as { readonly value: unknown }).value),
     backendUpdate: update => host.backendUpdate(update ?? {}),
     zoom: factor => host.zoomTo(factor),
+    systemEvent: name => host.systemEvent(name),
     blob: (bytes, contentType, name) => fakeBlob(bytes, contentType, name ?? null),
     file: (name, contents, access) => fakeFile(store, name, contents ?? "", access ?? "read"),
     contents: file => contentsOf(store, file),
@@ -742,6 +749,11 @@ class FakeHost implements BridgeChannel {
   /** The window's zoom changed, as the host reports it. */
   zoomTo(factor: number): void {
     this.#deliver({ type: "event", name: "zoom", payload: JSON.stringify({ factor }) });
+  }
+
+  /** A power or session event, as the host sends it. */
+  systemEvent(name: SystemEventName): void {
+    this.#deliver({ type: "event", name: "system", payload: JSON.stringify({ event: name }) });
   }
 
   #deliver(message: BridgeMessage): void {

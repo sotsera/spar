@@ -63,6 +63,7 @@ internal sealed partial class AppWindow
     private volatile HostWindow? _host;
     private CloseGuard? _guard;
     private ITray? _tray;
+    private Machine.SystemEventHub? _systemEvents;
     private MainLoop? _ui;
     private SchemeServer? _pages;
     private ScriptBridge? _bridge;
@@ -369,6 +370,7 @@ internal sealed partial class AppWindow
 
             _guard = new CloseGuard(_app.Builder.CloseGuard, running.Services, _log.Logger);
             _tray = running.Services.GetService<ITray>();
+            _systemEvents = running.Services.GetService<Machine.SystemEventHub>();
             _hangHook.Start(running.Services);
         }
         catch (Exception exception)

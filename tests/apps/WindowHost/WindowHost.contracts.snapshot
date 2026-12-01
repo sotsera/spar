@@ -1,7 +1,7 @@
 # The contracts of WindowHost as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint 0a485f71ff9bbdfd
+fingerprint 2eaade3bc4ca48a9
 
 contract host (WindowHost.HostService)
   ask() -> string
@@ -9,6 +9,7 @@ contract host (WindowHost.HostService)
   callerWindow() -> string
   echo(string) -> string
   hold(string) -> string
+  keepAwake(string) -> void
   make(int) -> Spar.SparBlob
   note(string) -> void
   pixel(int) -> resource of Spar.SparBlob

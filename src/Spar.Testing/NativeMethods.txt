@@ -22,6 +22,7 @@ DESKTOP_ACCESS_FLAGS
 DestroyWindow
 DispatchMessage
 EnumWindows
+FindWindowEx
 GetClassName
 GetCurrentThreadId
 GetDC

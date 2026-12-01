@@ -103,6 +103,12 @@ step() {
       # The window and black-box tests on CoreCLR, as CI's window step runs them.
       (cd "$repo" && timed dotnet test --project tests/Spar.WindowTests -c Debug --no-build -- "${@:2}")
       census ;;
+    windownet)
+      # The tests that switch the network (NetworkSwitchCollection: the page's events and, since M3f step 2, the app's
+      # own monitor through the black box) under eng/linux-ci/network-switch.sh, as CI's window step runs them.
+      (cd "$repo" && timed sh eng/linux-ci/network-switch.sh dotnet test --project tests/Spar.WindowTests -c Debug --no-build -- \
+        --filter-class Spar.WindowTests.NetworkStatusTests --filter-class Spar.WindowTests.NetworkMonitorBlackBoxTests "${@:2}")
+      census ;;
     windowsession)
       # The window tests on WSLg's own display (its XWayland under WSLg's compositor) instead of a private Xvfb: windows
       # open on the user's desktop, so only when the user allowed it. A watcher reports whether a WebKit process mapped

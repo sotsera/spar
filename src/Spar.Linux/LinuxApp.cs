@@ -66,6 +66,8 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
     /// <summary>The running session end, once a signal started one: its final line and the log's flush.</summary>
     private Task? _sessionEnd;
     private int _sessionEnding;
+    private SystemServices.LogindEvents? _logind;
+    private SystemServices.LinuxNetwork? _network;
     private int _stopped;
 
     /// <summary>Completes once <see cref="Stop"/> has run: the run's last work, which a session end waits for within its budget.</summary>
@@ -359,6 +361,11 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             _ = built.ContinueWith(
                 task => ui.Post(() => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(), "tray"),
                 CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+
+            // The machine's events and network once the services exist: logind is reached off the loop, GIO's monitor on it.
+            _ = built.ContinueWith(
+                task => StartSystemServices(ui, task.Result),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         }
         catch (Exception exception)
         {
@@ -524,6 +531,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         }
 
         builder.Services.TryAddSingleton(_health);
+        builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.LinuxPower(_log, _title));
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -547,6 +555,13 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 
         _relaunches.Start(running.Services);
         return running;
+    }
+
+    /// <summary>The power and session events and the network status, on the pool once the services exist.</summary>
+    private void StartSystemServices(MainLoop ui, SparRunningApp running)
+    {
+        _network = SystemServices.LinuxNetwork.Start(ui, running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
+        _logind = SystemServices.LogindEvents.Start(running.Services.GetRequiredService<Machine.SystemEventHub>(), _log, _title);
     }
 
     /// <summary>On the loop, once the window is gone: the shutdown off the loop, then the watch completed and the loop ended.</summary>
@@ -596,6 +611,8 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
                 _devServer?.Dispose();
             }
 
+            _network?.Stop();
+            _logind?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _log.Step("services disposed");
         }

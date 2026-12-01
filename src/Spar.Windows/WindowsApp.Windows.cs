@@ -94,6 +94,8 @@ internal sealed partial class WindowsApp
     {
         if (_mainDestroyed && _family.Others.Count == 0)
         {
+            _systemEvents?.Destroy();
+            _systemEvents = null;
             PInvoke.PostQuitMessage(0);
         }
     }

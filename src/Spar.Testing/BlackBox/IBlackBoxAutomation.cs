@@ -66,6 +66,13 @@ internal interface IBlackBoxAutomation
     /// </summary>
     Task<bool> EndSessionAsync(int processId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Posts a window message to the app's top-level window titled <paramref name="title"/>, shown or hidden (Windows: the
+    /// hidden window of its power and session events), from a thread on the app's desktop; false when the app has no such
+    /// window, and always on Linux, which has no window messages. For Spar's own tests on a Production executable.
+    /// </summary>
+    Task<bool> PostMessageAsync(int processId, string title, uint message, nuint wParam, CancellationToken cancellationToken = default);
+
     /// <summary>A text dump of every visible top-level window of <paramref name="processIds"/> and the elements under it, for the evidence.</summary>
     Task<string> DumpAsync(IReadOnlyList<int> processIds, CancellationToken cancellationToken = default);
 }

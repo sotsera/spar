@@ -175,7 +175,7 @@ namespace WindowHost
 
     /// <summary>The calls the host tests start from the page.</summary>
     [SparContract]
-    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs)
+    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power)
     {
         /// <summary>Asks from C# (<c>IDialogs</c>) over the calling window: the button chosen, or why there is none.</summary>
         [SparCommand]
@@ -201,6 +201,15 @@ namespace WindowHost
 
         [SparCommand]
         public Task<string> EchoAsync(string text) => Task.FromResult(text);
+
+        /// <summary>Keeps the machine awake for a second (<c>IPower.KeepAwake</c>), then lets it sleep again.</summary>
+        [SparCommand]
+        public async Task KeepAwakeAsync(string reason, CancellationToken cancellationToken)
+        {
+            using var awake = power.KeepAwake(reason);
+            activity.Noted("awake " + reason);
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        }
 
         /// <summary>The id of the window whose page called (<c>ISparCall.Window</c>), or <c>none</c>.</summary>
         [SparCommand]

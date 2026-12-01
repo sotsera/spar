@@ -4,6 +4,7 @@ import { listenForTitleBar } from "./titleBar.js";
 import { listenForZoom } from "./zoom.js";
 import { listenForFind } from "./find.js";
 import { listenForCapture } from "./capture.js";
+import { listenForSystemEvents } from "./system.js";
 import { Connection, type BridgeChannel, type Decoder } from "./connection.js";
 import { callOf, resumes, Result, type Call, type CallOptions, type ErrorCases, type EventCases, type Outcome, type SubscribeOptions } from "./results.js";
 import { openStream, openSubscription, type StreamDecoder } from "./streams.js";
@@ -48,6 +49,7 @@ export { menus, type InlineMenuItem, type MenuEntry, type MenuErrors, type MenuI
 export { dialogs, type DialogsApi, type MessageErrors, type MessageKind, type MessageOptions } from "./dialogs.js";
 export { shell, type OpenLinkError, type ShellApi, type ShellError } from "./shell.js";
 export { diagnostics, type CollectOptions, type DiagnosticsApi, type DiagnosticsError } from "./diagnostics.js";
+export { system, type SystemApi, type SystemEventName } from "./system.js";
 export {
   files,
   type DropError,
@@ -76,6 +78,7 @@ export function connectSpar(channel: BridgeChannel, contracts: string): Connecti
   listenForTitleBar(current);
   listenForFind(current);
   listenForCapture(current);
+  listenForSystemEvents(current);
   // Development only. `vite build` folds the test to false and drops what it guards; written with `?.` because a page
   // can load the SDK without Vite (a test page served as it is), where `import.meta.env` does not exist.
   if (import.meta.env?.DEV === true) {

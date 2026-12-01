@@ -189,6 +189,10 @@ internal sealed class AtSpiAutomation : IBlackBoxAutomation, IDisposable
         return await _endSession(processId);
     }
 
+    /// <summary>Linux has no window messages.</summary>
+    public Task<bool> PostMessageAsync(int processId, string title, uint message, nuint wParam, CancellationToken cancellationToken = default) =>
+        Task.FromResult(false);
+
     public Task<string> DumpAsync(IReadOnlyList<int> processIds, CancellationToken cancellationToken = default) =>
         Run(() =>
         {
