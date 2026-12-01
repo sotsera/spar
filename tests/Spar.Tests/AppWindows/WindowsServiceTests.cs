@@ -79,6 +79,10 @@ public sealed class WindowsServiceTests
         await using var page = await TestBridge.OpenAsync(window: new HostWindow(TimeProvider.System, null) { Handle = handle, Id = "note-1" });
         await using var browser = await TestBridge.OpenAsync(window: new HostWindow(TimeProvider.System, null));
 
+        // A window of the app's tells its page at once whether it can show the taskbar's state.
+        var taskbar = await page.Sent.NextAsync();
+        Assert.Equal((BridgeMessageType.Event, "taskbar"), (taskbar.Type, taskbar.Name));
+
         string[] good =
         [
             """{"action":"minimize"}""",
@@ -150,6 +154,10 @@ public sealed class WindowsServiceTests
 
     private sealed class FakeControl : IWindowControl
     {
+        public bool TaskbarAvailable => true;
+
+        public List<TaskbarState> Taskbar { get; } = [];
+
         public Spar.Files.HostWindow? HostWindow => null;
 
         public List<string> Calls { get; } = [];
@@ -179,5 +187,7 @@ public sealed class WindowsServiceTests
             Calls.Add("close");
             return Task.FromResult(true);
         }
+
+        public void TaskbarChanged(WindowTaskbar taskbar) => Taskbar.Add(taskbar.State);
     }
 }

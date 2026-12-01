@@ -175,7 +175,7 @@ namespace WindowHost
 
     /// <summary>The calls the host tests start from the page.</summary>
     [SparContract]
-    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power)
+    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power, ITaskbar taskbar)
     {
         /// <summary>Asks from C# (<c>IDialogs</c>) over the calling window: the button chosen, or why there is none.</summary>
         [SparCommand]
@@ -201,6 +201,16 @@ namespace WindowHost
 
         [SparCommand]
         public Task<string> EchoAsync(string text) => Task.FromResult(text);
+
+        /// <summary>The calling window's taskbar from C# (<c>ITaskbar</c>): paused at 60 %, with <paramref name="count"/> as its badge.</summary>
+        [SparCommand]
+        public Task PauseTaskbarAsync(int count)
+        {
+            taskbar.SetProgress(0.6);
+            taskbar.SetProgress(TaskbarProgress.Paused);
+            taskbar.SetBadge(count);
+            return Task.CompletedTask;
+        }
 
         /// <summary>Keeps the machine awake for a second (<c>IPower.KeepAwake</c>), then lets it sleep again.</summary>
         [SparCommand]

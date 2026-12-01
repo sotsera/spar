@@ -828,7 +828,10 @@ public sealed class CopyProgressReporter(ITaskbar taskbar)
 }
 ```
 
-- **The badge:** on Windows a count is drawn by Spar as a small numbered overlay in the theme colours, and an app can pass its own icon instead. On Linux the launcher shows the count.
+- **The badge:** on Windows a count is drawn by Spar as a small numbered overlay in the theme's accent colour, "9+" above 9 at the smallest size and "99+" above 99 at larger ones, and screen readers hear the count; `SetBadge(png, description)` puts the app's own icon there instead. On Linux the launcher shows the count.
+- **Which window:** in a command, `ITaskbar` acts on the window whose page called; elsewhere on the main window; `IAppWindow.Taskbar` on the one chosen. The page's `taskbar` acts on its own window, and `taskbar.isAvailable` says whether it can show them.
+- **Where it shows:** on Windows a window's taskbar button, set again after Explorer restarts; a modal window has no button of its own. On Linux the app's launcher entry (the newest change of any window), which docks and panels that support it show, and only when a desktop file named by the app id is installed: before an installer adds one, `IsAvailable` is false.
+- **Testing:** the test host shows nothing: `app.Taskbar.Of("main")` reads a window's progress and badge, and a page test's `spar.taskbarCalls()` what the page asked.
 
 ### 3.11 Native services: power and session events
 

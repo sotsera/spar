@@ -49,10 +49,10 @@ public sealed class WebView2SlotTests
     ];
 
     /// <summary>
-    /// The interfaces from the Windows SDK's headers rather than WebView2's: the file dialogs' (Interop/Shell.cs) and UI
-    /// Automation's provider (Interop/Automation.cs).
+    /// The interfaces from the Windows SDK's headers rather than WebView2's: the file dialogs' (Interop/Shell.cs), the taskbar's
+    /// list (Interop/TaskbarList.cs) and UI Automation's provider (Interop/Automation.cs).
     /// </summary>
-    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple"];
+    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple", "ITaskbarList3"];
 
     [Fact]
     public void Every_declared_method_sits_in_its_header_slot()

@@ -183,3 +183,16 @@ DestroyIcon
 RegisterWindowMessage
 WM_CONTEXTMENU
 WM_NULL
+CreateDIBSection
+CreateCompatibleDC
+SelectObject
+DeleteDC
+CreateFont
+SetTextColor
+SetBkMode
+DrawText
+GetTextExtentPoint32W
+CreateIconIndirect
+CreateBitmap
+GetSysColor
+GdiFlush

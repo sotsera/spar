@@ -23,4 +23,7 @@ public interface ITaskbar
 
     /// <summary>A count, drawn as a small overlay on Windows and shown by the launcher on Linux; null clears it.</summary>
     void SetBadge(int? count);
+
+    /// <summary>The app's own badge on Windows, a PNG with its description for screen readers.</summary>
+    void SetBadge(ReadOnlyMemory<byte> png, string description);
 }

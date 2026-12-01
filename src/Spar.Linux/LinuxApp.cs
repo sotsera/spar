@@ -532,6 +532,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.LinuxPower(_log, _title));
+        builder.Services.TryAddSingleton(new SystemServices.LauncherEntry(_identity, _log));
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)

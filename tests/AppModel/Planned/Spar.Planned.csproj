@@ -14,7 +14,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Spar.Stubs\Taskbar.cs" Link="Stubs\Taskbar.cs" />
     <Compile Include="..\Spar.Stubs\ResourceUsage.cs" Link="Stubs\ResourceUsage.cs" />
   </ItemGroup>
 </Project>

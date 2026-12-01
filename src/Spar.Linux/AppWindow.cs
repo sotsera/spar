@@ -371,6 +371,7 @@ internal sealed partial class AppWindow
             _guard = new CloseGuard(_app.Builder.CloseGuard, running.Services, _log.Logger);
             _tray = running.Services.GetService<ITray>();
             _systemEvents = running.Services.GetService<Machine.SystemEventHub>();
+            ConnectTaskbar(running.Services);
             _hangHook.Start(running.Services);
         }
         catch (Exception exception)

@@ -21,6 +21,15 @@ internal static unsafe partial class GLib
     [LibraryImport(Glib)]
     public static partial nint g_variant_new_uint32(uint value);
 
+    [LibraryImport(Glib)]
+    public static partial nint g_variant_new_int64(long value);
+
+    [LibraryImport(Glib)]
+    public static partial nint g_variant_new_double(double value);
+
+    [LibraryImport(Glib)]
+    public static partial nint g_variant_new_boolean(int value);
+
     /// <summary>A floating <c>v</c> around <paramref name="value"/>, which it consumes if floating.</summary>
     [LibraryImport(Glib)]
     public static partial nint g_variant_new_variant(nint value);

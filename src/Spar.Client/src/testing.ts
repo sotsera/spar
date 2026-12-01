@@ -14,6 +14,7 @@ import { connectSpar } from "./sdk.js";
 import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
 import type { SystemEventName } from "./system.js";
+import { taskbarCallsOf, taskbarCodecs, type FakeTaskbarCalls } from "./testingTaskbar.js";
 import { find } from "./find.js";
 import { capture } from "./capture.js";
 import { menus } from "./menus.js";
@@ -21,6 +22,7 @@ import { dialogs } from "./dialogs.js";
 import { fakeMenus, showMenuCodec, shownMenus, type FakeMenu } from "./testingMenus.js";
 
 export type { FakeMenu, FakeMenuItem } from "./testingMenus.js";
+export type { FakeTaskbarCalls } from "./testingTaskbar.js";
 export type { FakeOpening } from "./testingFiles.js";
 
 /** @internal One command as the generated testing module describes it: its names and its wire functions. */
@@ -167,6 +169,13 @@ export interface FakeSpar {
    */
   systemEvent(name: SystemEventName): void;
   /**
+   * Whether the page's window can show the taskbar's progress and badge, as the host says when the page opens:
+   * `taskbar.isAvailable` reads it once delivered (await a microtask). False until a test says otherwise.
+   */
+  taskbarAvailable(available: boolean): void;
+  /** What the page asked of its taskbar, read back from the wire (`spar.calls` takes only calls that answer). */
+  taskbarCalls(): FakeTaskbarCalls;
+  /**
    * A blob for a scripted reply, such as `spar.on(reports.export).succeed(spar.blob(bytes, "text/csv", "report.csv"))`:
    * the page reads its bytes from the fake, and its `url` is the address a real handle would have, which nothing serves
    * in a page test.
@@ -269,6 +278,10 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     commands.set(action, windowActionCodec);
   }
 
+  for (const [command, codec] of taskbarCodecs) {
+    commands.set(command, codec);
+  }
+
   const host = new FakeHost(commands, fingerprint);
   host.script(colorSchemeCodec, () => ({ kind: "value", value: undefined }));
   host.script(openWindowCodec, () => ({ kind: "value", value: undefined }));
@@ -281,6 +294,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(findPreviousCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
   host.script(findStopCodec, () => ({ kind: "value", value: undefined }));
   host.script(captureCodec, () => ({ kind: "value", value: false }));
+  taskbarCodecs.forEach(([, codec]) => host.script(codec, () => ({ kind: "value", value: undefined })));
   const menuChoices = fakeMenus();
   host.script(showMenuCodec, request => menuChoices.answer(request));
   host.script(showMessageCodec, () => ({ kind: "error", code: "dismissed", payload: undefined }));
@@ -304,6 +318,8 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     backendUpdate: update => host.backendUpdate(update ?? {}),
     zoom: factor => host.zoomTo(factor),
     systemEvent: name => host.systemEvent(name),
+    taskbarAvailable: available => host.taskbarAvailable(available),
+    taskbarCalls: () => taskbarCallsOf(codec => host.calls(codec)),
     blob: (bytes, contentType, name) => fakeBlob(bytes, contentType, name ?? null),
     file: (name, contents, access) => fakeFile(store, name, contents ?? "", access ?? "read"),
     contents: file => contentsOf(store, file),
@@ -749,6 +765,11 @@ class FakeHost implements BridgeChannel {
   /** The window's zoom changed, as the host reports it. */
   zoomTo(factor: number): void {
     this.#deliver({ type: "event", name: "zoom", payload: JSON.stringify({ factor }) });
+  }
+
+  /** The window's taskbar availability, as the host sends it when the page opens. */
+  taskbarAvailable(available: boolean): void {
+    this.#deliver({ type: "event", name: "taskbar", payload: JSON.stringify({ available }) });
   }
 
   /** A power or session event, as the host sends it. */

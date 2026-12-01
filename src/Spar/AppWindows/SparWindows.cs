@@ -6,7 +6,7 @@ namespace Spar.AppWindows;
 /// What a host does to one of its windows for <see cref="IAppWindow"/>; every member may be called from any thread and
 /// posts its work to the window's UI thread, which it never blocks. A window that is gone ignores them.
 /// </summary>
-internal interface IWindowControl
+internal interface IWindowControl : ITaskbarSink
 {
     void Focus();
 
@@ -48,7 +48,29 @@ internal sealed class AppWindowHandle(string id, string kind) : IAppWindow
 
     public bool IsOpen => _control is not null && !_closed;
 
-    public void Attach(IWindowControl control) => _control = control;
+    public ITaskbar Taskbar => WindowTaskbar;
+
+    /// <summary>The window's taskbar state, kept here and sent to its control while it is live.</summary>
+    internal WindowTaskbar WindowTaskbar
+    {
+        get
+        {
+            // Made once, whichever thread asks first: the app's code may reach it before the window exists.
+            if (field is null)
+            {
+                Interlocked.CompareExchange(ref field, new WindowTaskbar(Id, Live), null);
+            }
+
+            return field;
+        }
+    }
+
+    /// <summary>The host's control of the made window; the taskbar state set before goes to it now.</summary>
+    public void Attach(IWindowControl control)
+    {
+        _control = control;
+        WindowTaskbar.Reapply();
+    }
 
     public void MarkClosed() => _closed = true;
 

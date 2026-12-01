@@ -144,3 +144,62 @@ unlock through the new window (the spike saw `WTS_SESSION_LOCK` in the Sandbox; 
 Linux portal and logind against a real desktop (which one GNOME and KDE honour is in the same table); a metered
 connection on either OS; losing the network on a real Windows machine (the Sandbox guest starts offline and cannot
 switch).
+
+## Taskbar progress and badges (step 3)
+
+Built: `ITaskbar` and `TaskbarProgress` (`src/Spar/AppWindows/ITaskbar.cs`), `IAppWindow.Taskbar`, the per-window state
+and the scoped service (`WindowTaskbar.cs`), the page's commands and start event (`TaskbarCommands.cs`); on Windows
+`TaskbarButton`, `BadgeIcon` and `AppWindow.Taskbar.cs` (`src/Spar.Windows/SystemServices/`) with
+`Interop/TaskbarList.cs`; on Linux `LauncherEntry` and `AppWindow.Taskbar.cs` (`src/Spar.Linux/SystemServices/`); the
+SDK's `taskbar` (`src/Spar.Client/src/taskbar.ts`) and the page-test fake's part (`testingTaskbar.ts`:
+`spar.taskbarCalls()`, `spar.taskbarAvailable(…)`); the test host's `app.Taskbar` (`SparTestTaskbar`). WindowHost's page
+has "Show progress" (the page's `taskbar`) and "Pause on the taskbar" (`ITaskbar` in a command). `docs/app-model.md`
+3.10 describes it; its C# stand-in left `Planned`.
+
+Choices made while building (for the M3f record):
+- **The app's own badge** is `ITaskbar.SetBadge(png, description)`, a PNG of at most 1 MiB drawn at the overlay's size;
+  Linux launchers show counts only, so there it clears the badge.
+- **The state is kept per window** on the handle the app's code holds, so a call before the window exists, or before
+  its button does, shows once it can; it goes to the window only when it changes. A command's `ITaskbar` is the calling
+  window's, else the main window's; with no window under the test host, the fake's "main".
+- **Windows:** available for a window with a taskbar button: not a modal (owned by its opener) and not a test window.
+  The first `TaskbarButtonCreated` applies only a state set before it; every later one applies the state again. The
+  drawn badge: a disc in the accent colour Windows stores for the taskbar (`HKCU\Software\Microsoft\Windows\DWM`,
+  `AccentColor`), else the highlight colour, its edge sampled 4 × 4; the count in bold Segoe UI, greyscale-smoothed,
+  as large as fits 86 % of the width, white or black by the disc's luminance; "9+" above 9 at 16 px, "99+" above 99
+  larger. Spar draws it itself: the spike's System.Drawing is not for NativeAOT.
+- **Linux:** one launcher entry per app, sent only when `applications/<app id>.desktop` is installed (checked at
+  start), the newest change of any window; paused shows its value, failed its value with `urgent`, indeterminate no
+  bar. The state is read under the entry's lock, so of two changes made side by side the newest is sent last (found by
+  the black-box test, where the page's two calls ran in parallel).
+- **The page's calls answer nothing** (decoration): a refused one is dropped without an error, and a page in a browser
+  changes nothing. `taskbar.isAvailable` is false until the host's start event says otherwise.
+
+Checked:
+- **Unit tests** (`tests/Spar.Tests/AppWindows/TaskbarTests.cs`, 14 on Windows): the state's changes, clamping and
+  checks; a state kept before the window is made; the service on the calling window and with none on the fake; the
+  page's commands and refusals; the badge's text at each size; the drawn badge's pixels at 16, 24 and 32 px (corners
+  clear, centre opaque, text in another colour); on Linux the desktop file's lookup. `ITaskbarList3` sits in its header
+  slots (the slot-order test, now with it). The whole `Spar.Tests` on Windows: 1,161 passed, 18 skipped.
+- **SDK tests** (`test/taskbar.test.ts`, 4): availability from the start event, the commands sent and their refusals
+  dropped silently, arguments out of range refused on the page, the fake. The whole SDK: 517 tests, the type check with
+  TypeScript 6 and 7.
+- **Window tests on both hosts** (`SystemServices/TaskbarWindowTests.cs`, 3): the page's calls on its own window and
+  available; a command's `ITaskbar` on the calling window and `IAppWindow.Taskbar`; unavailable when the test says.
+  Windows: the whole window suite 189 passed, 128 skipped; Linux in WSL: 248 passed, 68 skipped, 1 failed (the
+  launcher test's first version, fixed as above; then 5 of 5 with the system services' black box).
+- **Linux black box** (`SystemServicesBlackBoxTests`): with a desktop file in `XDG_DATA_DIRS`, the fake session bus
+  heard `Update` for `application://com.example.tests.WindowHost.desktop` with 40 % and a count of 3, then paused at
+  60 % with 4.
+- **Windows Sandbox** (`Sandbox/TaskbarRealTests.cs`, user session): WindowHost's button showed 40 % and a badge of 3
+  with no failed call, the page heard it is available, and after Explorer restarted (3.3 s) the window set both again.
+  The Sandbox suite: 50 of 50.
+- **Build tests:** 8 of 8. **`docs/app-model.md`:** 11 of 11. **`eng/check-size.cs`:** clean, after the taskbar's
+  part of the page-test fake moved to `testingTaskbar.ts` (`testing.ts` had reached 818 lines).
+
+Seen and not from this step: `WireShapes.Tests.GrantsClientTests` failed once in three runs on Windows and once in two
+in WSL, a different test each time, with "The grant is not a file grant of this window" from `SparGrants`' thread-static
+table; no M3f step touches that path.
+
+Not checked: the badge on a taskbar at 125, 150 and 200 % (a row in "Checks that need the user at the PC"); a real dock
+showing the launcher entry (same table); the app's own PNG badge on a real taskbar; Windows 10.

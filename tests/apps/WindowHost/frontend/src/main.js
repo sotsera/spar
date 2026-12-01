@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, system, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, system, taskbar, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -406,6 +406,18 @@ for (const name of ["suspending", "resumed", "locked", "unlocked", "sessionEndin
     systemEvents.textContent = `System events: ${heard.join(", ")}`;
   });
 }
+
+// The window's taskbar (docs/app-model.md 3.10): 40 % done and a badge of 3, and whether the window can show them.
+const taskbarStatus = document.getElementById("taskbar-status");
+on("show-progress", () => {
+  taskbar.setProgress(0.4);
+  taskbar.setBadge(3);
+  taskbarStatus.textContent = `Taskbar: progress shown, ${taskbar.isAvailable ? "available" : "unavailable"}`;
+});
+on("pause-taskbar", () => host.pauseTaskbar(4).match({
+  success: () => { taskbarStatus.textContent = "Taskbar: paused from C#"; },
+  failure: error => { taskbarStatus.textContent = `Taskbar: ${error.kind} ${error.code}`; },
+}));
 
 const keepAwakeStatus = document.getElementById("keep-awake-status");
 on("keep-awake", () => {

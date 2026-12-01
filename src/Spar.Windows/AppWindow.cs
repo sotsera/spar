@@ -175,6 +175,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         AttachHandle();
         _theme = theme;
         _background = PInvoke.CreateSolidBrush(new COLORREF(theme.Background.ColorRef));
+        StartTaskbar();
         var modalOwner = FindModalOwner();
         var (bounds, maximizedAtStart) = StartBounds(modalOwner);
         if (SparTestSession.IsSupported && _offscreen)
@@ -307,6 +308,11 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             return titleBar;
         }
 
+        if (OnTaskbarMessage(message))
+        {
+            return default(LRESULT);
+        }
+
         switch (message)
         {
             case PInvoke.WM_ERASEBKGND:
@@ -356,6 +362,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             case PInvoke.WM_DESTROY:
                 _destroyed = true;
                 EndTitleBar(window);
+                _taskbarButton?.Release();
                 DeleteBackground();
                 _owner.WindowDestroyed();
                 return default(LRESULT);
@@ -521,6 +528,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         }
 
         _guard = new CloseGuard(_app.Builder.CloseGuard, _running.Services, _log.Logger);
+        TaskbarHandle()?.WindowTaskbar.Reapply();
         _hangHook.Start(_running.Services);
         var pageLogger = _running.Services.GetService<ILoggerFactory>()?.CreateLogger(PageErrorLog.Category);
         _pageErrors = new PageErrorLog(pageLogger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System);

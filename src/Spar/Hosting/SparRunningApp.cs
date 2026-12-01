@@ -34,6 +34,10 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton(provider => new SparBlobs(provider.GetRequiredService<SparFolders>()));
         services.TryAddScoped<IFileDialogs, FileDialogs>();
         services.TryAddScoped<IDialogs, Dialogs.SparDialogs>();
+        services.TryAddScoped<ITaskbar>(provider => new AppWindows.SparTaskbar(
+            provider.GetRequiredService<SparCall>(),
+            provider.GetRequiredService<IWindows>(),
+            provider.GetService<AppWindows.ITaskbarRecorder>()));
         services.TryAddSingleton<IShell>(provider => new External.SparShell(
             provider.GetService<ShellOptions>() ?? new ShellOptions(), provider.GetService<External.INativeShell>(), provider.GetService<External.IFileDanger>()));
         services.TryAddSingleton(provider => new TrayIcons.SparTray(

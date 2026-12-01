@@ -113,6 +113,45 @@ public sealed class SystemServicesBlackBoxTests
         Results.Append("system-events.txt", "Linux: fake logind's sleep, wake, lock and unlock on the page; delay inhibitor released and taken again; keep awake through logind, then the portal");
     }
 
+    [Fact]
+    [Trait("OS", "Linux")]
+    public async Task The_launcher_entry_shows_progress_and_a_count_once_a_desktop_file_is_installed()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The launcher entry is Linux's; Windows' taskbar button is checked in Windows Sandbox.");
+        WindowSupport.SkipUnlessBlackBox();
+        Assert.SkipUnless(File.Exists("/usr/bin/dbus-daemon") && File.Exists("/usr/bin/python3"), "Needs dbus-daemon and python3 with GObject introspection.");
+        using var system = FakeSystem.Start();
+
+        // The desktop file the entry names, in a data folder of the test's own put before the standard ones.
+        var data = Directory.CreateTempSubdirectory("spar-launcher-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(data, "applications"));
+            File.WriteAllText(Path.Combine(data, "applications", "com.example.tests.WindowHost.desktop"), "[Desktop Entry]\nType=Application\nName=Window host\nExec=false\n");
+            await using var app = await SparBlackBox.LaunchAsync(Projects.WindowHost, o =>
+            {
+                o.Environment["DBUS_SYSTEM_BUS_ADDRESS"] = system.Address;
+                o.Environment["XDG_DATA_DIRS"] = data + ":/usr/local/share:/usr/share";
+                o.SessionBus = system.SessionAddress;
+            }, Token);
+
+            await app.Window.GetByText("Taskbar: unknown").WaitForAsync(Attached);
+            // The page's two calls run side by side: the entry ends with both, whichever came first.
+            await app.Window.GetByRole(SparRole.Button, new() { Name = "Show progress", Exact = true }).InvokeAsync();
+            system.Expect("launcher application://com.example.tests.WindowHost.desktop count=3 progress=0.40 progress-visible=True urgent=False");
+            await app.Window.GetByText("Taskbar: progress shown, available", new() { Exact = true }).WaitForAsync(Attached);
+
+            await app.Window.GetByRole(SparRole.Button, new() { Name = "Pause on the taskbar", Exact = true }).InvokeAsync();
+            system.Expect("launcher application://com.example.tests.WindowHost.desktop count=4 progress=0.60 progress-visible=True urgent=False");
+            Assert.Equal(0, await app.CloseAsync(Token));
+            Results.Append("system-events.txt", "Linux: the launcher entry's Update with 40 % and a count of 3, then paused at 60 % with 4, for an installed desktop file");
+        }
+        finally
+        {
+            Directory.Delete(data, recursive: true);
+        }
+    }
+
     /// <summary>Posts to the app's hidden events window, from the fixture's thread on the app's desktop.</summary>
     private static async Task PostAsync(SparBlackBoxApp app, uint message, uint kind) =>
         Assert.True(await app.Automation.PostMessageAsync(app.ProcessId, EventWindowTitle, message, kind, Token), "The app's system events window was not found.");
@@ -223,6 +262,10 @@ public sealed class SystemServicesBlackBoxTests
                 if state['names'] == 2:
                     say('ready')
             session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            def launcher(conn, sender, path, iface, signal, params):
+                uri, props = params.unpack()
+                say('launcher %s count=%d progress=%.2f progress-visible=%s urgent=%s' % (uri, props.get('count', 0), props.get('progress', 0.0), props.get('progress-visible', False), props.get('urgent', False)))
+            session.signal_subscribe(None, 'com.canonical.Unity.LauncherEntry', 'Update', None, None, Gio.DBusSignalFlags.NONE, launcher)
             Gio.bus_own_name_on_connection(system, 'org.freedesktop.login1', Gio.BusNameOwnerFlags.NONE, acquired, None)
             Gio.bus_own_name_on_connection(session, 'org.freedesktop.portal.Desktop', Gio.BusNameOwnerFlags.NONE, acquired, None)
             GLib.io_add_watch(0, GLib.IO_IN | GLib.IO_HUP, lines)

@@ -56,13 +56,19 @@ internal static class WindowCommands
 
     public static bool Handles(string command) =>
         command is Open or ShowModal or Close or Params or Action or SetZoom or TitleBarLayoutCommand or CaptureCommands.Set
-        || FindCommands.Handles(command) || MenuCommands.Handles(command) || Dialogs.MessageCommands.Handles(command);
+        || FindCommands.Handles(command) || MenuCommands.Handles(command) || Dialogs.MessageCommands.Handles(command)
+        || TaskbarCommands.Handles(command);
 
     public static async ValueTask<SparOutcome> InvokeAsync(HostWindow? window, string command, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
         if (FindCommands.Handles(command))
         {
             return await FindCommands.InvokeAsync(window, command, payload);
+        }
+
+        if (TaskbarCommands.Handles(command))
+        {
+            return TaskbarCommands.Invoke(window, command, payload);
         }
 
         if (command == CaptureCommands.Set)
@@ -216,6 +222,11 @@ internal static class WindowCommands
         if (window.FindBar)
         {
             yield return (FindCommands.BarEvent, FindCommands.BarPayload);
+        }
+
+        if (window.Handle is { } handle)
+        {
+            yield return (TaskbarCommands.Event, TaskbarCommands.Payload(handle.Taskbar.IsAvailable));
         }
     }
 

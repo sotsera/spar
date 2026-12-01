@@ -172,6 +172,9 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// <summary>The app's credential store: secrets in memory, never Credential Manager or a keyring.</summary>
     public SparTestCredentials Credentials { get; private init; } = null!;
 
+    /// <summary>The windows' taskbar progress and badges: kept here by window id (<c>app.Taskbar.Of("main")</c>), never shown.</summary>
+    public SparTestTaskbar Taskbar { get; private init; } = null!;
+
     /// <summary>Keeping the machine awake: recorded here (<c>app.Power.Holds</c>), never asked of the system.</summary>
     public SparTestPower Power { get; private init; } = null!;
 
@@ -267,6 +270,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var clipboard = new SparTestClipboard();
         var credentials = new SparTestCredentials();
         var power = new SparTestPower();
+        var taskbar = new SparTestTaskbar();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -279,6 +283,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<External.INativeShell>(shell);
                 services.AddSingleton<TrayIcons.INativeTray>(tray);
                 services.AddSingleton<Machine.INativePower>(power);
+                services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -312,6 +317,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             Clipboard = clipboard,
             Credentials = credentials,
             Power = power,
+            Taskbar = taskbar,
             SystemEvents = new SparTestSystemEvents(running.Services.GetRequiredService<Machine.SystemEventHub>()),
             Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
         };

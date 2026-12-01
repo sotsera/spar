@@ -78,6 +78,10 @@ public sealed class CaptureCommandsTests
 
     private sealed class FakeControl : IWindowControl
     {
+        public bool TaskbarAvailable => true;
+
+        public List<TaskbarState> Taskbar { get; } = [];
+
         public Spar.Files.HostWindow? HostWindow => null;
 
         public bool Answer { get; set; }
@@ -119,5 +123,7 @@ public sealed class CaptureCommandsTests
         }
 
         public Task<bool> CloseAsync() => Task.FromResult(true);
+
+        public void TaskbarChanged(WindowTaskbar taskbar) => Taskbar.Add(taskbar.State);
     }
 }

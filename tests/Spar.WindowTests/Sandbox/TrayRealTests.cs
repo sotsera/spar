@@ -133,7 +133,7 @@ public sealed partial class TrayRealTests
     /// stayed on the desktop over the next tests' windows (the capture check's screenshot saw it), so the test starts one
     /// only when no taskbar came back, and closes any File Explorer window after.
     /// </summary>
-    private static long RestartExplorer()
+    internal static long RestartExplorer()
     {
         var clock = Stopwatch.StartNew();
         foreach (var process in Process.GetProcessesByName("explorer"))

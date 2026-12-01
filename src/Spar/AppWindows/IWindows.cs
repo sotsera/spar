@@ -74,6 +74,9 @@ public interface IAppWindow
     /// page's guard, then <c>OnCloseRequested</c>. True once it closed, false when a guard or the user kept it.
     /// </summary>
     Task<bool> CloseAsync();
+
+    /// <summary>The window's taskbar progress and badge (docs/app-model.md 3.10); kept while the window is not made yet.</summary>
+    ITaskbar Taskbar { get; }
 }
 
 /// <summary>Why <see cref="IWindows.OpenAsync"/> opened no window.</summary>
