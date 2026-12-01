@@ -251,5 +251,7 @@ public sealed class LinuxTrayTests
         public Task<bool> CloseAsync() => Task.FromResult(false);
 
         public ITaskbar Taskbar { get; } = new Spar.AppWindows.WindowTaskbar("main", () => null);
+
+        public IPrinting Printing { get; } = new Spar.Printing.WindowPrinting(() => null, () => null);
     }
 }

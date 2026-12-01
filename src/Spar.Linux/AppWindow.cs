@@ -236,6 +236,7 @@ internal sealed partial class AppWindow
             FrameAction = what => _log.Step("title bar: " + what),
             ScriptDialogs = _source is null ? new ScriptDialogs(ui, () => _window, _dialogs, _title, _log) : null,
         };
+        _view.PrintRequested += OnPrintRequested;
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools
             && Spar.Devtools.DevtoolsHost.EngineScript(_app.Catalog.AppAssembly) is { } engine)
         {
@@ -419,6 +420,8 @@ internal sealed partial class AppWindow
             Capture = _capture,
             Menus = _source?.Menus ?? this,
             Messages = app.Services.GetService<Dialogs.INativeMessages>() ?? this,
+            Printer = this,
+            PrintService = app.Services.GetService<Spar.Printing.PrintService>(),
             Zoom = ZoomNow,
         };
     }

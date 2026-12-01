@@ -50,6 +50,7 @@ export { menus, type InlineMenuItem, type MenuEntry, type MenuErrors, type MenuI
 export { dialogs, type DialogsApi, type MessageErrors, type MessageKind, type MessageOptions } from "./dialogs.js";
 export { shell, type OpenLinkError, type ShellApi, type ShellError } from "./shell.js";
 export { diagnostics, type CollectOptions, type DiagnosticsApi, type DiagnosticsError } from "./diagnostics.js";
+export { print, type PdfOptions, type PrintApi, type PrintError, type PrintToPdfError } from "./print.js";
 export { system, type SystemApi, type SystemEventName } from "./system.js";
 export { taskbar, type TaskbarApi, type TaskbarProgressState } from "./taskbar.js";
 export {

@@ -1,6 +1,6 @@
 // Spar's script in every document of the app's window (plan section 3b, "Host-injected scripts"). The Windows host adds
 // it with AddScriptToExecuteOnDocumentCreated, so it runs when the document is created, before any page script and
-// under no page policy. It does three things, in the top document of the app's own origin only:
+// under no page policy. It does four things, in the top document of the app's own origin only:
 // - answers the heartbeat's `ping` with a `pong` of the same seq, from its message handler, so the host sees a page that
 //   hangs from its very first script on (plan section 3, "Hung pages"). The pong's payload is `{"dialog":true}` while the
 //   page shows a modal dialog of its own (an open modal `<dialog>`, or a visible `aria-modal="true"` element), so a close
@@ -18,9 +18,12 @@
 //   once the document reaches its bound. A Development build leaves it unwrapped and reads console errors from the
 //   in-process DevTools Protocol, so the console's links point at the page's code. The events are only listened to,
 //   never cancelled.
-// It defines nothing on `window` and keeps its own references to what it calls, taken before the page runs. Page code
-// can post any message itself through the same port, fake reports included, and the host treats every message as
-// untrusted; so this script gives the page nothing it did not have. `report-uri` is the backstop for what it misses.
+// - makes `window.print()` do what the SDK's `print.show()` does (decision "M3f: the system-services spike's proposals",
+//   item 10): it posts a `print` message and returns at once, and the host shows its own print dialog, so the page never
+//   stops in the browser's preview.
+// Apart from `window.print`, it defines nothing on `window`, and it keeps its own references to what it calls, taken
+// before the page runs. Page code can post any message itself through the same port, fake reports included, and the
+// host treats every message as untrusted; so this script gives the page nothing it did not have. `report-uri` is the backstop for what it misses.
 // Written for every engine Spar supports, without eval, string timers or DOM sinks, so it works under any policy.
 (() => {
   "use strict";
@@ -337,4 +340,8 @@
   // On the window and capturing, so a page listener cannot stop the event before it; neither is ever cancelled here.
   addListener("error", onError, true);
   addListener("unhandledrejection", onRejection, true);
+
+  // `window.print()` as `print.show()`: the host takes the message; the page's call returns at once, with no value.
+  const printMessage = "{\"type\":\"print\"}\t";
+  window.print = { print() { post(printMessage); } }.print;
 })();

@@ -50,6 +50,9 @@ internal sealed class AppWindowHandle(string id, string kind) : IAppWindow
 
     public ITaskbar Taskbar => WindowTaskbar;
 
+    /// <summary>The window's printing, through the window's host once it is made; unavailable before.</summary>
+    public IPrinting Printing => field ??= new Printing.WindowPrinting(() => HostWindow, () => HostWindow?.PrintService);
+
     /// <summary>The window's taskbar state, kept here and sent to its control while it is live.</summary>
     internal WindowTaskbar WindowTaskbar
     {

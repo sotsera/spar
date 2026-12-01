@@ -23,11 +23,19 @@ public enum Paper
     Letter,
 }
 
+public enum PdfMargins
+{
+    Default,
+    None,
+}
+
 public sealed record PdfOptions
 {
     public Paper Paper { get; init; } = Paper.A4;
 
     public bool Landscape { get; init; }
+
+    public PdfMargins Margins { get; init; } = PdfMargins.Default;
 
     public bool Background { get; init; } = true;
 }

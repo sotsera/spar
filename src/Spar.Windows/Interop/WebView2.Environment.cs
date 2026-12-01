@@ -50,7 +50,7 @@ internal partial interface ICoreWebView2Environment10
     EventRegistrationToken AddBrowserProcessExited(ICoreWebView2BrowserProcessExitedEventHandler eventHandler);
     void RemoveBrowserProcessExited(EventRegistrationToken token);
     // ICoreWebView2Environment6
-    [PreserveSig] int Slot014_CreatePrintSettings();
+    nint CreatePrintSettings();
     // ICoreWebView2Environment7
     string GetUserDataFolder();
     // ICoreWebView2Environment8

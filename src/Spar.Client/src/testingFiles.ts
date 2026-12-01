@@ -5,6 +5,7 @@ import { fakeBlob } from "./blobs.js";
 import type { CommandCodec } from "./testing.js";
 import { diagnostics } from "./diagnostics.js";
 import { files, readFile, writeFile, type FileAccess, type PickedFile } from "./files.js";
+import { print } from "./print.js";
 
 /** What a page test reads back of a file the page wrote: its bytes, or undefined for a file the fake does not know. */
 export type FakeContents = Uint8Array | undefined;
@@ -34,6 +35,9 @@ export function fileCommands(): Map<unknown, CommandCodec> {
   dialogs.set(files.openMany, dialogCodec("openFiles", value => `[${(value as readonly PickedFile[]).map(writeFile).join(",")}]`));
   dialogs.set(files.save, dialogCodec("saveFile", value => writeFile(value as PickedFile)));
   dialogs.set(diagnostics.collect, dialogCodec("collectDiagnostics", value => writeFile(value as PickedFile)));
+  // Printing: the print dialog (no value) and the PDF's save dialog, scripted as the file dialogs are.
+  dialogs.set(print.show, dialogCodec("printPage", () => ""));
+  dialogs.set(print.toPdf, dialogCodec("printToPdf", value => writeFile(value as PickedFile)));
   return dialogs;
 }
 

@@ -766,8 +766,13 @@ export async function saveReportAsPdf(): Promise<void> {
 }
 ```
 
-- **C#:** an injectable `IPrinting` writes the page as a PDF into a grant without a dialog, for example `ToPdfAsync(options, folderGrant, "report.pdf", ct)`, returning `Result<FileGrant, PrintError>`.
-- **The cases:** `Dismissed`, `NoPrinter`, `Unavailable`, `Failed`, plus the file cases when the PDF is written.
+- **C#:** an injectable `IPrinting` writes the page as a PDF into a grant without a dialog, for example `ToPdfAsync(options, folderGrant, "report.pdf", ct)`, returning `Result<FileGrant, PrintError>`. In a command it prints the calling window's page, elsewhere the main window's; `IAppWindow.Printing` prints the one chosen.
+- **The options:** `paper` (`"A4"` or `"letter"`), `landscape`, `margins` (`"default"` or `"none"`, so the page's CSS sets the space) and `background`; `PdfOptions` in C#.
+- **The cases:** `Dismissed`, `NoPrinter`, `Unavailable`, `Failed`, plus `WriteFailed` in C# when the PDF cannot be written to the grant; the page's `toPdf` also has the save dialog's `accessDenied` and `busy`.
+- **The dialog:** on Windows Spar shows the system's print dialog over the window; on Linux GTK's print dialog through the desktop's print portal, `unavailable` with the reason where there is none. `print.show()` answers once the job is handed to the printer.
+- **`window.print()`** opens the same dialog and returns at once; the outcome goes to the app's log.
+- **PDF size:** on Linux the engine embeds the page's fonts whole, so a one-page PDF is about 1.5 MB; on Windows about 0.1 MB.
+- **Testing:** the test host shows no dialog and uses no printer: `app.Printing.DialogAnswer` sets how dialogs end and `app.Printing.Dialogs` lists them; a window test's real window writes real PDFs. A page test scripts `print.show` and `print.toPdf` like the file dialogs, with `spar.on(print.show)`.
 - **Later, if an app needs it:** printing a document other than the visible page, rendered in a hidden window.
 
 ### 3.9 Native services: resource usage

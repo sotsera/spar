@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, shell, system, taskbar, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, print, shell, system, taskbar, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -446,6 +446,36 @@ on("show-resources", () => {
     }
   })();
 });
+
+// Printing (docs/app-model.md 3.8): the print dialog, the page's own window.print(), a PDF through the save dialog, and
+// a Letter landscape PDF that C# writes into a folder the page granted.
+const printStatus = document.getElementById("print-status");
+const printErrors = {
+  dismissed: () => "dismissed",
+  noPrinter: () => "no printer",
+  unavailable: e => `unavailable: ${e.reason}`,
+  failed: e => `failed: ${e.reason}`,
+};
+const showPrint = text => { printStatus.textContent = `Printing: ${text}`; };
+on("print-page", () => print.show().match({
+  success: () => "printed",
+  errors: printErrors,
+  failure: error => `${error.kind} ${error.code}`,
+}).then(text => showPrint(text)));
+on("window-print", () => {
+  window.print();
+  showPrint("window.print() returned");
+});
+on("save-pdf", () => print.toPdf({ paper: "A4", suggestedName: "window-host.pdf" }).match({
+  success: file => `saved ${file.name}`,
+  errors: { ...printErrors, accessDenied: e => `access denied: ${e.path}`, busy: () => "busy" },
+  failure: error => `${error.kind} ${error.code}`,
+}).then(text => showPrint(text)));
+on("save-pdf-into", () => files.openFolder({ access: "readWrite" }).match({
+  success: folder => host.savePdfInto(folder).match({ success: text => text, failure: error => `${error.kind} ${error.code}` }),
+  errors: { dismissed: () => "dismissed", accessDenied: () => "access denied", unavailable: e => e.reason, busy: () => "busy" },
+  failure: error => `${error.kind} ${error.code}`,
+}).then(text => showPrint(text)));
 
 function settleText(element, label, call) {
   call.match({

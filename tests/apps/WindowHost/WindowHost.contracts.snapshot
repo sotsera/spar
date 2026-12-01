@@ -1,7 +1,7 @@
 # The contracts of WindowHost as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint 551b093ed29325a2
+fingerprint 061239c7d8bfe679
 
 contract host (WindowHost.HostService)
   ask() -> string
@@ -17,6 +17,7 @@ contract host (WindowHost.HostService)
   pauseTaskbar(int) -> void
   pixel(int) -> resource of Spar.SparBlob
   rows(int) -> stream of WindowHost.HostRow
+  savePdfInto(Spar.FolderGrant) -> string
   size(Spar.FileGrant) -> long
   slow(int) -> string
 

@@ -95,7 +95,7 @@ internal partial interface ICoreWebView2_22
     // ICoreWebView2_6
     [PreserveSig] int Slot079_OpenTaskManagerWindow();
     // ICoreWebView2_7
-    [PreserveSig] int Slot080_PrintToPdf();
+    void PrintToPdf(string resultFilePath, nint printSettings, ICoreWebView2PrintToPdfCompletedHandler handler);
     // ICoreWebView2_8
     [PreserveSig] int Slot081_AddIsMutedChanged();
     [PreserveSig] int Slot082_RemoveIsMutedChanged();
@@ -137,7 +137,7 @@ internal partial interface ICoreWebView2_22
     [PreserveSig] int Slot111_GetFaviconUri();
     [PreserveSig] int Slot112_GetFavicon();
     // ICoreWebView2_16
-    [PreserveSig] int Slot113_Print();
+    void Print(nint printSettings, ICoreWebView2PrintCompletedHandler handler);
     [PreserveSig] int Slot114_ShowPrintUI();
     [PreserveSig] int Slot115_PrintToPdfStream();
     // ICoreWebView2_17

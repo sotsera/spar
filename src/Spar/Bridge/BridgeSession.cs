@@ -174,6 +174,9 @@ internal sealed partial class BridgeSession : IDisposable
             case BridgeMessageType.Errors:
                 PageErrors?.Invoke(decoded.Payload);
                 break;
+            case BridgeMessageType.Print:
+                _files?.PrintFromPage();
+                break;
             case BridgeMessageType.CloseAnswer:
                 CloseAnswered?.Invoke(decoded.Seq!.Value, decoded.Payload);
                 break;

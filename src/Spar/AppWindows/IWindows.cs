@@ -77,6 +77,9 @@ public interface IAppWindow
 
     /// <summary>The window's taskbar progress and badge (docs/app-model.md 3.10); kept while the window is not made yet.</summary>
     ITaskbar Taskbar { get; }
+
+    /// <summary>Prints the window's page (docs/app-model.md 3.8): its PDF into a grant, without a dialog.</summary>
+    IPrinting Printing { get; }
 }
 
 /// <summary>Why <see cref="IWindows.OpenAsync"/> opened no window.</summary>

@@ -19,6 +19,8 @@ interface Fake {
   dispatch(type: string, fields: Record<string, unknown>): void;
   listeners(type: string): number;
   readonly windowListeners: number;
+  /** The fake window, with what the script put on it. */
+  readonly window: Record<string, unknown>;
 }
 
 /** A stand-in for the DOM's Event: the script reads `target` through the prototype's getter, taken before the page runs. */
@@ -124,6 +126,7 @@ function run(options: {
     }),
     dispatch,
     listeners: type => listeners.get(type)?.length ?? 0,
+    window,
     get windowListeners() {
       return listeners.get("securitypolicyviolation")?.length ?? 0;
     },
@@ -453,5 +456,21 @@ describe("a Development build", () => {
 
     expect(page.console.error).toBe(original);
     expect(errorBatches(page.posted)[0]!.groups.map(g => g["kind"])).toEqual(["error"]);
+  });
+});
+
+describe("window.print", () => {
+  test("posts a print message for the host and returns at once, with no value", () => {
+    const fake = run();
+
+    const returned = (fake.window.print as () => unknown)();
+
+    expect(returned).toBeUndefined();
+    expect(fake.posted).toEqual(["{\"type\":\"print\"}\t"]);
+  });
+
+  test("is left alone in a frame or outside the app's origin", () => {
+    expect(run({ top: false }).window.print).toBeUndefined();
+    expect(run({ origin: "https://example.com" }).window.print).toBeUndefined();
   });
 });

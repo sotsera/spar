@@ -35,7 +35,9 @@ public sealed partial class MenuRealInputTests
         await app.Window.ActivateAsync();
         await app.Window.PressAsync("End");
         var area = await app.Window.GetByText("Right-click for the menu", new() { Exact = true }).BoundsAsync();
-        var menuStatus = (string text) => app.Window.GetByText(text, new() { Exact = true }).WaitForAsync(new() { Timeout = 5_000 });
+        // The action line is in an earlier section, scrolled out of view: the text is read from the tree, not on screen.
+        var menuStatus = (string text) => app.Window.GetByText(text, new() { Exact = true })
+            .WaitForAsync(new() { Timeout = 5_000, State = SparWaitForState.Attached });
 
         // The budget: a real right click to the menu's window shown, then Escape.
         var times = new List<double>();

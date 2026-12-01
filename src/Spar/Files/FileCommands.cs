@@ -34,7 +34,8 @@ internal sealed partial class FileCommands(SparDispatcher dispatcher, BlobOwner 
     public const int DefaultDropLimit = 100;
 
     public static bool Handles(string command) => command is OpenFile or OpenFiles or SaveFile or OpenFolder or ReadFile or WriteFile
-        or FileBlob or ListFolder or CreateFolder or DeleteEntry or Dropped or CollectDiagnostics || IsShellCommand(command);
+        or FileBlob or ListFolder or CreateFolder or DeleteEntry or Dropped or CollectDiagnostics or PrintPage or PrintToPdf
+        || IsShellCommand(command);
 
     /// <summary>
     /// Runs one; <paramref name="dropped"/> holds the paths a host read from the drop message itself (WebView2), never
@@ -61,6 +62,7 @@ internal sealed partial class FileCommands(SparDispatcher dispatcher, BlobOwner 
                 CreateFolder or DeleteEntry => await ChangeFolderAsync(command, request, cancellationToken),
                 OpenExternal or OpenWithDefaultApp or Reveal => await ShellAsync(command, request, cancellationToken),
                 CollectDiagnostics => await CollectDiagnosticsAsync(callId, request, cancellationToken),
+                PrintPage or PrintToPdf => await PrintAsync(command, request, callId, cancellationToken),
                 _ => await DropAsync(request, dropped, cancellationToken),
             };
         }

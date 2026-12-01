@@ -86,6 +86,12 @@ internal sealed class HostWindow(TimeProvider time, INativeFileDialogs? dialogs,
     /// <summary>The window as the app's C# code sees it (<see cref="ISparCall.Window"/>); null for a host without windows of its own.</summary>
     public IAppWindow? Handle { get; init; }
 
+    /// <summary>The window's printing (<c>print</c>, <see cref="IPrinting"/>); null for a host that cannot print (loopback).</summary>
+    public Printing.INativePrinter? Printer { get; init; }
+
+    /// <summary>The app's print service, for the window's <see cref="IAppWindow.Printing"/>; null where nothing prints.</summary>
+    public Printing.PrintService? PrintService { get; init; }
+
     /// <summary>The app's windows, which this one's page may open more of; null for a host without windows of its own (loopback).</summary>
     public AppWindows.AppWindowSet? Windows { get; init; }
 

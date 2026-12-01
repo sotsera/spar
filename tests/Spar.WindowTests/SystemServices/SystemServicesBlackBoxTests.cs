@@ -186,6 +186,31 @@ public sealed class SystemServicesBlackBoxTests
         Results.Append("resource-usage.txt", $"{(OperatingSystem.IsWindows() ? "Windows" : "Linux")}: {memoryLine} | {diskLine}");
     }
 
+    [Fact]
+    [Trait("OS", "Linux")]
+    public async Task Without_a_print_portal_print_show_is_unavailable_with_the_reason()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The print portal is Linux's; Windows' dialog is checked in Windows Sandbox.");
+        WindowSupport.SkipUnlessBlackBox();
+        await using var app = await SparBlackBox.LaunchAsync(Projects.WindowHost, cancellationToken: Token);
+        await app.Window.GetByText("Printing: none").WaitForAsync(Attached);
+
+        await app.Window.GetByRole(SparRole.Button, new() { Name = "Print the page", Exact = true }).InvokeAsync();
+        await app.Window.GetByText("Printing: unavailable: no print portal").WaitForAsync(Attached);
+        await app.Window.GetByRole(SparRole.Button, new() { Name = "Window print", Exact = true }).InvokeAsync();
+
+        // Both reached the print service, which logged each: the page's call, then window.print().
+        var started = Stopwatch.GetTimestamp();
+        while (ReadLog(app).Split("Printing (print) in window main: unavailable (no print portal").Length - 1 < 2)
+        {
+            Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(15), "window.print() reached no print service:\n" + ReadLog(app));
+            await Task.Delay(50, Token);
+        }
+
+        Assert.Equal(0, await app.CloseAsync(Token));
+        Results.Append("printing.txt", "Linux: without a print portal, print.show() and window.print() unavailable with the reason, no dialog");
+    }
+
     /// <summary>Posts to the app's hidden events window, from the fixture's thread on the app's desktop.</summary>
     private static async Task PostAsync(SparBlackBoxApp app, uint message, uint kind) =>
         Assert.True(await app.Automation.PostMessageAsync(app.ProcessId, EventWindowTitle, message, kind, Token), "The app's system events window was not found.");

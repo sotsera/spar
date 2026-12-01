@@ -273,3 +273,75 @@ Not checked: Task Manager's grouped total for a running app, and GNOME's and KDE
 need the user at the PC", from the spike); several windows with renderers of their own; Linux with a GPU process; a
 cold file-system cache; Windows 10, where `PROCESS_MEMORY_COUNTERS_EX2` may be missing. Windows Sandbox was not run for
 this step: nothing in it needs a desktop or real input.
+
+## Printing and print to PDF (step 5)
+
+Built: `IPrinting`, `PrintError` (with `WriteFailed(FileAccessError)`), `Paper`, `PdfMargins` and `PdfOptions`
+(`src/Spar/Printing/IPrinting.cs`); `PrintService`, `INativePrinter`, `IPrintRecorder`, `WindowPrinting` and the scoped
+`SparPrinting` (`PrintService.cs`); `IAppWindow.Printing`; the page's commands `printPage` and `printToPdf`
+(`src/Spar/Files/FileCommands.Printing.cs`); the bridge message `print` (C# codec, the SDK's list and the shared
+vectors). Windows: `PrintDialog` (hand-declared `PrintDlgEx`, `EnumPrinters`), `WebView2.Print.cs`
+(`ICoreWebView2PrintSettings2`, the two completions; `CreatePrintSettings`, `Print` and `PrintToPdf` declared in their
+slots), `src/Spar.Windows/Printing/` (the dialog on its own STA thread, the view's print and PDF, the window's
+`INativePrinter`), and `window.print` replaced by the injected script. Linux: `Interop/GtkPrint.cs`, `Portals` (the
+portal check, now shared with the file dialogs), `src/Spar.Linux/Printing/` (the dialog, the print operation, "Print to
+File", the view's `print` signal taken). The SDK's `print` (`src/Spar.Client/src/print.ts`) and the page-test fake's
+part (`testingFiles.ts`); the test host's `app.Printing` (`SparTestPrinting`). WindowHost's System section has
+"Print the page", "Window print", "Save as PDF" and "Save a PDF into a folder" (C#'s `IPrinting`). `docs/app-model.md`
+3.8 describes it; its page block now builds against the real SDK (`tsconfig.real.json` leaves nothing out).
+
+Choices made while building (for the M3f record):
+- **`PdfMargins`** (`Default`, `None`) in C#, `margins` (`"default"`, `"none"`) on the page, as decision item 4 named
+  margins and the spike measured them; `PdfOptions.Margins` joined the stand-in too.
+- **A PDF is made in the cache folder** (`cache/print/<random>.pdf`), then copied through the target grant's safe write
+  and deleted: the engines write to a path, and the grant's write keeps its checks and its temporary-file-then-replace.
+- **One dialog per window:** a print dialog takes the window's dialog slot with the file dialogs; a second is
+  `unavailable` ("another dialog of this window is open").
+- **`window.print()`** is the bridge message `print` (Windows' injected script replaces `window.print`; Linux takes the
+  view's `print` signal), run as `print.show()` with its outcome in the log only, since the page's call has returned.
+- **The test host answers every print dialog** (`app.Printing.DialogAnswer`, printed by default; `app.Printing.Dialogs`
+  lists them) and writes a stand-in PDF only for a window without an engine; a window test's real window writes real
+  PDFs.
+- **Windows:** with no printer at all (`EnumPrinters`, local and connections), `noPrinter` without a dialog: the first
+  Sandbox run showed `PrintDlgEx` opening empty under Windows' "install a printer now?" box, which only Yes or No
+  closes. `PrintDlgEx` is declared by hand (CsWin32 refuses it for AnyCPU: its packing is per architecture), 64-bit
+  layout, 136 bytes, tested. The dialog's printer, copies, collation, orientation, duplex and page ranges go into the
+  print settings; `PRINTER_UNAVAILABLE` is `unavailable`, any other status `failed`. The PDF: A4 8.27 × 11.69 in or
+  Letter 8.5 × 11 in, no header or footer, zero margins for `None`.
+- **Linux:** the print portal is checked first (`org.freedesktop.portal.Print`, as the file dialogs check theirs), so
+  a desktop without one hears why at once; then `GtkPrintDialog`'s setup and a `WebKitPrintOperation` with its
+  settings. The PDF through "Print to File" with `output-uri`; the view's print backgrounds setting is set for the PDF
+  and put back when it finished.
+- **WindowHost's System section** is laid out in two columns, so the Sandbox menu test's targets stay in view at the
+  page's end; that test and the menu status lines it reads now wait for the text in the tree, not on screen.
+
+Checked:
+- **Unit tests** (`tests/Spar.Tests/Printing/PrintingTests.cs`, 7): the page's print and each error; no printer is
+  `unavailable`; the PDF through the save dialog into the chosen file with the page's options, the cache's file gone;
+  a dismissed dialog prints nothing and a wrong option is refused; the `print` message shows the dialog; C# into a
+  writable folder grant, a read-only one refused and a failed print writing nothing; the dialog's layout and its choice's
+  conversions. The slot-order test with the new slots; the shared vectors with `print`. The whole `Spar.Tests` on
+  Windows: 1,178 passed, 19 skipped.
+- **SDK tests** (`test/print.test.ts`, 4; `test/pageScript.test.ts`, 2 more): the commands and their errors, the options
+  sent field by field, the fake; the injected script's `window.print`. The whole SDK: 525 tests; the type check with
+  TypeScript 6 and 7.
+- **Window tests on both hosts** (`SystemServices/PrintWindowTests.cs`, 3): the page's print and `window.print()`
+  reach the test's dialog; real PDFs:
+  - Windows: A4 108,805 bytes, MediaBox 594.96 × 841.92; Letter landscape 110,966 bytes, 792 × 612.
+  - Linux (WSL, Xvfb): A4 1,552,556 bytes, 595 × 842; Letter landscape 1,553,855 bytes, 792 × 612 (the fonts embedded
+    whole, as the spike found).
+- **Linux black box** (`SystemServicesBlackBoxTests`, WindowHost's Production executable, no print portal in WSL):
+  `print.show()` and `window.print()` are `unavailable` with the reason, no dialog, both in the log.
+- **Windows Sandbox** (`Sandbox/PrintRealTests.cs`, user session, no printer in the guest): the first run showed the
+  dialog open, owned by the window, under Windows' "install a printer now?" box that Escape cannot close (hence the
+  printer check); after it, `print.show()` answered `noPrinter` in 317–375 ms and `window.print()` too, with no dialog.
+  The menu test failed in those runs on targets the taller page had scrolled away, fixed as above. The Sandbox suite:
+  51 of 51.
+- **Window suites:** Windows 191 passed, 130 skipped, 2 failed on time in the full run (a hung app's process still
+  running at its check; a find step not counted within 5 s), both passing 3 of 3 alone. Linux in WSL: 254 passed, 69
+  skipped. **Linux lane** (every project but the window and black-box tests): 1,730 passed, 81 skipped.
+- **Build tests:** 8 of 8. **`docs/app-model.md`:** 11 of 11, the printing page block against the real SDK.
+  **`eng/check-size.cs`:** clean.
+
+Not checked: a real printer on either OS and the Linux print dialog accepted (rows in "Checks that need the user at the
+PC"); Windows' print dialog with a printer chosen; a PDF of a page longer than one sheet; Windows 10.

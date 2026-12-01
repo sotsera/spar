@@ -176,7 +176,7 @@ namespace WindowHost
 
     /// <summary>The calls the host tests start from the page.</summary>
     [SparContract]
-    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power, ITaskbar taskbar, IResourceUsage usage, ILogger<HostService> log)
+    public sealed class HostService(Activity activity, ISparCall call, IDialogs dialogs, IPower power, ITaskbar taskbar, IResourceUsage usage, IPrinting printing, ILogger<HostService> log)
     {
         private const long Mebibyte = 1024 * 1024;
 
@@ -196,6 +196,15 @@ namespace WindowHost
                     kinds, memory.TotalBytes / Mebibyte, memory.EngineBytes / Mebibyte, memory.AppBytes / Mebibyte);
                 yield return memory;
             }
+        }
+
+        /// <summary>The calling window's page as a Letter landscape PDF into a folder the page granted (<c>IPrinting</c>).</summary>
+        [SparCommand]
+        public async Task<string> SavePdfIntoAsync(FolderGrant folder, CancellationToken cancellationToken)
+        {
+            var options = new PdfOptions { Paper = Paper.Letter, Landscape = true };
+            var saved = await printing.ToPdfAsync(options, folder, "window-host-letter.pdf", cancellationToken);
+            return saved.TryGetValue(out var file) ? "saved " + file.Name : "error " + saved.Error.GetType().Name;
         }
 
         /// <summary>The data folders' sizes in kilobytes, or why they could not be read; in the log too.</summary>

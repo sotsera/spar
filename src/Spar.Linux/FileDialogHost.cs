@@ -15,18 +15,13 @@ namespace Spar.Linux;
 /// </summary>
 internal sealed class FileDialogHost(MainLoop loop, Func<nint> window, HostLog log) : INativeFileDialogs
 {
-    private const string PortalService = "org.freedesktop.portal.Desktop";
-    private const string PortalPath = "/org/freedesktop/portal/desktop";
     private const string FileChooser = "org.freedesktop.portal.FileChooser";
-
-    /// <summary>How long the portal check waits; the bus may start the portal for it.</summary>
-    private const int PortalMilliseconds = 10_000;
 
     private Pending? _open;
 
     public async Task<Result<IReadOnlyList<string>, FileDialogError>> ShowAsync(FileDialogRequest request, CancellationToken cancellationToken)
     {
-        if (await Task.Run(FindPortal, cancellationToken) is { } missing)
+        if (await Task.Run(() => Portals.Missing(FileChooser, "file-chooser"), cancellationToken) is { } missing)
         {
             log.Warn($"No file dialog: {missing}");
             return new FileDialogError.Unavailable(missing);
@@ -43,42 +38,6 @@ internal sealed class FileDialogHost(MainLoop loop, Func<nint> window, HostLog l
 
     /// <summary>Whether a dialog's answer is still to come, so the window waits for it before it is destroyed.</summary>
     public Task Closed => _open?.Answer.Task ?? Task.CompletedTask;
-
-    /// <summary>Why no file-chooser portal answers, or null when one does (any thread but the loop's: it waits).</summary>
-    private static unsafe string? FindPortal()
-    {
-        nint error = 0;
-        var bus = GLib.g_bus_get_sync(GLib.BusSession, 0, &error);
-        if (bus == 0)
-        {
-            var message = GLib.ErrorMessage(error);
-            GLib.g_error_free(error);
-            return $"there is no session bus, so no file-chooser portal ({message}).";
-        }
-
-        try
-        {
-            var children = stackalloc nint[2];
-            children[0] = GLib.g_variant_new_string(FileChooser);
-            children[1] = GLib.g_variant_new_string("version");
-            var parameters = GLib.g_variant_new_tuple(children, 2);
-            var result = GLib.g_dbus_connection_call_sync(
-                bus, PortalService, PortalPath, "org.freedesktop.DBus.Properties", "Get", parameters, 0, 0, PortalMilliseconds, 0, &error);
-            if (result == 0)
-            {
-                var message = GLib.ErrorMessage(error);
-                GLib.g_error_free(error);
-                return $"no file-chooser portal ({FileChooser}) answers on the session bus ({message}). Install xdg-desktop-portal with a backend for the desktop, such as xdg-desktop-portal-gtk.";
-            }
-
-            GLib.g_variant_unref(result);
-            return null;
-        }
-        finally
-        {
-            GLib.g_object_unref(bus);
-        }
-    }
 
     private unsafe void Start(Pending pending, FileDialogRequest request)
     {

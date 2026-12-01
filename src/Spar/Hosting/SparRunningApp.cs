@@ -52,6 +52,10 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton<IPower>(provider => new Machine.SparPower(provider.GetService<Machine.INativePower>()));
         services.TryAddSingleton(provider => new Machine.SparNetworkStatus(provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<INetworkStatus>(provider => provider.GetRequiredService<Machine.SparNetworkStatus>());
+        services.TryAddSingleton(provider => new Printing.PrintService(
+            folders, provider.GetService<Printing.IPrintRecorder>(), provider.GetRequiredService<ILogger<Printing.PrintService>>()));
+        services.TryAddScoped<IPrinting>(provider => new Printing.SparPrinting(
+            provider.GetRequiredService<SparCall>(), provider.GetRequiredService<IWindows>(), provider.GetRequiredService<Printing.PrintService>()));
         services.TryAddSingleton<IResourceUsage>(provider => new Machine.SparResourceUsage(
             provider.GetService<Machine.IMemorySource>() ?? new Machine.HostMemory(provider.GetService<Machine.IEngineProcesses>()),
             folders,

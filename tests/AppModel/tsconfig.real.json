@@ -1,7 +1,7 @@
 {
   // The document's page blocks against real Spar: the SDK and the generated client that `dotnet build Real` writes,
-  // instead of the stand-ins. Left out until Spar has their APIs: printing (M3f). Vitest is the stand-in, as in the
-  // main check.
+  // instead of the stand-ins. None is left out since M3f step 5 built printing. Vitest is the stand-in, as in the main
+  // check.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "paths": {
@@ -11,8 +11,5 @@
       "vitest": ["./sdk/vitest.ts"]
     }
   },
-  "include": ["frontend/src"],
-  "exclude": [
-    "frontend/src/printing.ts"
-  ]
+  "include": ["frontend/src"]
 }

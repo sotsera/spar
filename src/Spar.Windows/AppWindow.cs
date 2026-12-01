@@ -593,6 +593,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             Find = this,
             Menus = _source?.Menus ?? this,
             Messages = running.Services.GetService<Dialogs.INativeMessages>() ?? this,
+            Printer = this,
+            PrintService = running.Services.GetService<Spar.Printing.PrintService>(),
             FindBar = Options.FindBar,
             Zoom = _view?.ZoomFactor ?? 1,
         };

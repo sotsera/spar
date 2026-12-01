@@ -129,7 +129,11 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
         // The test's own calls come from a window of their own: its grants, and the test's answers to its dialogs.
         var profile = app.Services.GetService<BrowserProfile>();
-        _blobs.Window = new HostWindow(app.Dispatcher.Time, dialogs, profile is null ? null : profile.Contains) { Messages = messages };
+        _blobs.Window = new HostWindow(app.Dispatcher.Time, dialogs, profile is null ? null : profile.Contains)
+        {
+            Messages = messages,
+            PrintService = app.Services.GetService<Spar.Printing.PrintService>(),
+        };
         app.Dispatcher.Blobs.StartTest();
     }
 
@@ -186,6 +190,9 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
     /// <summary>The app's memory: the test's (<c>app.ResourceUsage.Set(…)</c>), never the machine's processes.</summary>
     public SparTestResourceUsage ResourceUsage { get; private init; } = null!;
+
+    /// <summary>Printing: dialogs answered here (<c>app.Printing.DialogAnswer</c>), never shown, and no printer used.</summary>
+    public SparTestPrinting Printing { get; private init; } = null!;
 
     public TimeSpan StartedAfter { get; private set; }
 
@@ -275,6 +282,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var power = new SparTestPower();
         var taskbar = new SparTestTaskbar();
         var resourceUsage = new SparTestResourceUsage();
+        var printing = new SparTestPrinting();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -289,6 +297,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<Machine.INativePower>(power);
                 services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
                 services.AddSingleton<Machine.IMemorySource>(resourceUsage);
+                services.AddSingleton<Spar.Printing.IPrintRecorder>(printing);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -326,6 +335,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             SystemEvents = new SparTestSystemEvents(running.Services.GetRequiredService<Machine.SystemEventHub>()),
             Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
             ResourceUsage = resourceUsage,
+            Printing = printing,
         };
         started = testApp;
 

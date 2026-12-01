@@ -194,6 +194,7 @@ internal sealed partial class BrowserView
             _view, "query-permission-state", (delegate* unmanaged<nint, nint, nint, int>)&OnPermissionQuery, self, 0, 0);
         _menuHandler = Connect(_view, "context-menu", (delegate* unmanaged<nint, nint, nint, nint, int>)&OnContextMenu, self);
         _chooserHandler = Connect(_view, "run-file-chooser", (delegate* unmanaged<nint, nint, nint, int>)&OnFileChooser, self);
+        TakePrintSignal(self);
         if (ScriptDialogs is not null)
         {
             _scriptDialogHandler = Connect(_view, "script-dialog", (delegate* unmanaged<nint, nint, nint, int>)&OnScriptDialog, self);
@@ -353,6 +354,7 @@ internal sealed partial class BrowserView
             GLib.g_signal_handler_disconnect(_view, _queryHandler);
             GLib.g_signal_handler_disconnect(_view, _menuHandler);
             GLib.g_signal_handler_disconnect(_view, _chooserHandler);
+            ReleasePrintSignal();
             if (_scriptDialogHandler != 0)
             {
                 GLib.g_signal_handler_disconnect(_view, _scriptDialogHandler);

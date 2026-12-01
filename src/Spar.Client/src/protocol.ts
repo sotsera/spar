@@ -24,11 +24,12 @@ export type MessageType =
   | "closing"
   | "ping"
   | "close-request"
-  | "close-ended";
+  | "close-ended"
+  | "print";
 
 const knownTypes: ReadonlySet<string> = new Set<MessageType>([
   "hello", "call", "stream", "credits", "cancel", "ready", "closing-done", "pong", "csp", "errors", "close-answer",
-  "open", "result", "items", "end", "failure", "event", "closing", "ping", "close-request", "close-ended",
+  "open", "result", "items", "end", "failure", "event", "closing", "ping", "close-request", "close-ended", "print",
 ]);
 
 /** One bridge message. Fields a type does not use are absent; the payload is located, never parsed. */
