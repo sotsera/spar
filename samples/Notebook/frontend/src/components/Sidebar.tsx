@@ -1,6 +1,6 @@
 import type { PageSummary } from "@spar/app/pages";
 import { files, menus, type PickedFile } from "@spar/app/sdk";
-import { FileDown, FilePlus2, NotebookPen, Search } from "lucide-react";
+import { FileDown, FilePlus2, FolderOutput, NotebookPen, Search } from "lucide-react";
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { notebookActions } from "../actions.js";
 import { markdownExtensions } from "../transfer.js";
@@ -15,6 +15,8 @@ interface SidebarProps {
   /** A page's own menu: in a window of its own, exported, deleted. */
   readonly onOpenInWindow: (id: string) => void;
   readonly onExport: (id: string) => void;
+  /** Exports every page into a folder the person chooses. */
+  readonly onExportAll: () => void;
   readonly onDelete: (id: string) => void;
   readonly onNew: () => void;
   /** Imports Markdown files: the ones dropped on the list, or, called without any, the ones the person chooses. */
@@ -28,7 +30,7 @@ interface SidebarProps {
  * right click on a page opens the OS's own menu of what can be done with that page.
  */
 export const Sidebar = forwardRef<HTMLInputElement, SidebarProps>(function Sidebar(props, searchRef) {
-  const { summaries, selected, query, onQuery, onSelect, onOpenInWindow, onExport, onDelete, onNew, onImport, onNotice } = props;
+  const { summaries, selected, query, onQuery, onSelect, onOpenInWindow, onExport, onExportAll, onDelete, onNew, onImport, onNotice } = props;
   const list = useDropOfMarkdown(onImport, onNotice);
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -36,7 +38,7 @@ export const Sidebar = forwardRef<HTMLInputElement, SidebarProps>(function Sideb
   }, [summaries, query]);
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-line bg-sheet/60 dark:border-line-dark dark:bg-sheet-dark/60">
+    <aside className="flex w-72 shrink-0 flex-col print:hidden border-r border-line bg-sheet/60 dark:border-line-dark dark:bg-sheet-dark/60">
       <header className="flex items-center gap-2 px-4 pt-4 pb-3">
         <NotebookPen aria-hidden className="size-5 text-accent dark:text-accent-dark" />
         <h1 className="text-[15px] font-semibold tracking-tight">Notebook</h1>
@@ -48,6 +50,15 @@ export const Sidebar = forwardRef<HTMLInputElement, SidebarProps>(function Sideb
           className="ml-auto rounded-md p-1.5 text-muted hover:bg-line/60 hover:text-ink dark:text-muted-dark dark:hover:bg-line-dark/60 dark:hover:text-ink-dark"
         >
           <FileDown aria-hidden className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onExportAll}
+          title="Export all pages"
+          aria-label="Export all pages"
+          className="rounded-md p-1.5 text-muted hover:bg-line/60 hover:text-ink dark:text-muted-dark dark:hover:bg-line-dark/60 dark:hover:text-ink-dark"
+        >
+          <FolderOutput aria-hidden className="size-4" />
         </button>
         <button
           type="button"

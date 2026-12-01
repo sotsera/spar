@@ -6074,3 +6074,101 @@ printing (its item 4) and the badge's largest count (its item 5).
 Not measured, and in the plan's table of checks that need the user where a person can run them: real sleep and wake,
 Modern Standby, a display turned off, a real printer on either OS, the Linux print dialog accepted, a real logind and a
 desktop's idle handling, the badge at scales other than 100 %, a metered connection, Windows 10.
+
+## M3f: system and diagnostics (implementation record; choices for review; 2026-12-01)
+
+Built after decisions "M3f's decide-first questions" and "M3f: the system-services spike's proposals", in six steps
+(commits 2d5eb81 … e0d5a31, 2d2cfca and the Notebook's step on `m3`; the test page restyled in 74f82d9;
+`docs/evidence/m3f-system-diagnostics.md`; `docs/design/hosts.md`, "Built in M3f step 2" to "step 5";
+`docs/app-model.md` 3.8 to 3.13). Choices made while building, for review:
+
+Log rotation, crash records, `IAppHealth` and `diagnostics.collect()` (step 1):
+1. **The run mark stays after a clean exit,** saying `"ended": true`, so the next start knows the previous run's id
+   and start; an unended mark with no record of its run becomes "ended unexpectedly", timed at that run's log's last
+   write when that is after its start.
+2. **`LastCrash`** is the newest record of the previous run, or one another process of the app wrote since it started
+   (a relaunch); with no mark (a test run), the newest record.
+3. **A session end marks the run ended,** so a logoff is not a crash; "Exit now" and a killed process are recorded as
+   ended unexpectedly.
+4. **Every process installs the crash handler;** only the single-instance holder writes the mark and rotates. The test
+   host installs neither.
+5. **Rotation is checked before each batch** against the file's size on disk; a file another program holds without
+   sharing deletion is appended to and tried again later. At least two files (`Rotation(files: 2…100, megabytes:
+   1…1024)`). The loopback host does not rotate.
+6. **The zip's entries** are `logs/…`, `crashes/…` (the run mark included), `logging.json` and `about.json` (ids,
+   versions, OS, runtime, engine, time and the folders' sizes); only those files are opened.
+7. **The page's errors** for `diagnostics.collect()` are the save dialog's and the write's, and `notAllowed`.
+
+Power and session events, `KeepAwake` and network status (step 2):
+8. **The hub never waits:** each watcher has a channel of 64 that drops the oldest; a page's events go to its current
+   document only.
+9. **`SessionEnding` once per app,** at the top of the session-end close, before any guard, with a deadline of the
+   close's start plus 4 s.
+10. **Windows: a second hidden top-level window,** "Spar system events", beside the tray's; one `Resumed` per wake; no
+    disconnect or reconnect events; no `RegisterPowerSettingNotification`.
+11. **Linux: logind reached off the main loop,** its session from `GetSessionByPID`, then `XDG_SESSION_ID`; without a
+    system bus, logind or a session, the reason is logged and that kind of event never comes.
+12. **`KeepAwake` on Linux: the desktop portal's `Inhibit` first,** logind's `idle` block inhibitor where no portal takes
+    it; held on the thread pool, so `KeepAwake` never waits. The reason is required, at most 256 characters.
+13. **Network: available unless the level is none or hidden** (unknown and a captive portal count as available);
+    metered when the cost is fixed or variable.
+14. **The test host reaches none of the machine:** `app.SystemEvents.Raise`, `app.Power` and `app.Network.Set`.
+
+Taskbar progress and badges (step 3):
+15. **The app's own badge is `SetBadge(png, description)`,** at most 1 MiB; Linux launchers show counts only.
+16. **The state is kept per window** on the app's handle, applied when the button or window comes, and only on change.
+17. **Windows:** available for a window with a taskbar button (not a modal, not a test window); the badge drawn by
+    Spar in the taskbar's accent colour, "9+" at 16 px and "99+" larger.
+18. **Linux:** one launcher entry per app, only with an installed desktop file of the app id; paused shows its value,
+    failed adds `urgent`, indeterminate shows no bar.
+19. **The page's taskbar calls answer nothing,** a refused one dropped silently; `taskbar.isAvailable` is false until
+    the host says otherwise.
+
+Resource usage (step 4):
+20. **Process kinds are strings with constants** on `ProcessMemory` (`browser`, `renderer`, `gpu`, `network`,
+    `utility`, `other`), keeping the decided `string Kind`.
+21. **A watch yields its first sample,** then a move of more than 1 % or 1 MiB (whichever is larger) of the app's or
+    the engine's part, or a changed set of engine processes; it samples only while its reader waits.
+22. **An interval under 250 ms throws** at the call (`IResourceUsage.MinimumInterval`), rather than being raised to it.
+23. **Every read starts on the thread pool.**
+24. **Windows:** each window's view publishes WebView2's process list on its UI thread, lock-free; samples read them
+    through `PROCESS_QUERY_LIMITED_INFORMATION` handles kept between samples. The crashpad handler is not counted.
+25. **Linux:** the app's children in `/proc` that are WebKit's, `bwrap` or `xdg-dbus-proxy`, with everything under
+    them; a process the app starts itself is not counted; the tree found again every 5 s or after a process ended.
+26. **Disk** is the profile in use (0 in memory), the data and the cache folders; links are not followed, entries that
+    vanish are skipped.
+27. **Under the test host** memory is the test's (`app.ResourceUsage.Set`), disk the test's real folders.
+
+Printing and print to PDF (step 5):
+28. **`PdfMargins` (`Default`, `None`)** and `margins` on the page, as item 4 named margins.
+29. **A PDF is made in the cache folder,** copied through the target grant's safe write, then deleted.
+30. **One dialog per window:** the print dialog shares the file dialogs' slot; a second is `unavailable`.
+31. **`window.print()` is the bridge message `print`** (Windows' injected script) or WebKit's `print` signal (Linux),
+    run as `print.show()` with its outcome only in the log.
+32. **The test host answers every print dialog** (`app.Printing.DialogAnswer`, `Dialogs`); a window test's real window
+    writes real PDFs; a window without an engine gets a stand-in PDF.
+33. **Windows: no printer means `noPrinter` without a dialog** (`EnumPrinters` first): with none, `PrintDlgEx` opens
+    empty under Windows' "install a printer now?" box, which Escape cannot close. `PrintDlgEx` is declared by hand,
+    64-bit, tested at 136 bytes. `PRINTER_UNAVAILABLE` is `unavailable`, any other failure `failed`.
+34. **Linux: the print portal is checked first,** then `GtkPrintDialog` and a `WebKitPrintOperation`; the PDF through
+    "Print to File", the view's print-backgrounds setting restored after it.
+
+The Notebook and the exit (step 6):
+35. **The Notebook prints its page's rendered preview alone** (print styles hide the rest), with "Print…" (Ctrl+P, an
+    app action, so the browser's own key stays off) and "Save as PDF…" in the page's menu, the PDF named after the
+    page's title.
+36. **"Export all pages…"** writes every page into a folder the user picks (`OpenFolderAsync`, read-write), with the
+    export's progress on the window's taskbar, cleared at the end; a page that cannot be written stops it and leaves the
+    taskbar showing failed until the next export.
+37. **"Send diagnostics…"** sits in the settings window (a window's allow-list never limits Spar's own commands); the
+    settings window grows to 440 × 450.
+38. **The budgets are recorded, not asserted:** an A4 PDF through `print.toPdf()` and one resource sample.
+
+Found while building, for the user:
+39. **`taskbar.SetProgress(0)` does not compile:** a literal 0 converts to any enum, so it matches both
+    `SetProgress(double)` and `SetProgress(TaskbarProgress)` (CS0121); the Notebook writes `0.0`. Recommended: rename the
+    state overload to `SetProgressState(TaskbarProgress)` before the API ships (the page's `taskbar` is not affected).
+    Not taken here, since it changes the decided shape of `docs/app-model.md` 3.10.
+40. **Rounded, bordered buttons were not drawn byte for byte the same** in two of a scene's captures on WebView2 (17
+    pixels off by 1); WindowHost's test page keeps square buttons. Recorded as a pitfall; an app's `spar snap` scene with
+    rounded controls may meet it. Not investigated further.

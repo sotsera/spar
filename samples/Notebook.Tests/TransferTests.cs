@@ -30,5 +30,30 @@ public sealed class TransferTests
         Assert.Equal([new SparTestOpening("reveal", target)], app.Shell.Opened);
     }
 
+    [Fact]
+    public async Task Every_page_exports_into_the_chosen_folder_with_its_progress_on_the_taskbar()
+    {
+        await using var app = await SparTestApp.StartAsync<Program>(cancellationToken: Token);
+        var pages = new PagesClient(app);
+        var transfer = new TransferClient(app);
+        await pages.CreateAsync(new CreatePage("Groceries", "- milk\n"), Token);
+        await pages.CreateAsync(new CreatePage("Trips", "# Trips\n"), Token);
+        var folder = Directory.CreateDirectory(Path.Combine(app.Folders.DataRoot, "export-all")).FullName;
+        var count = (await pages.ListAsync(Token)).Count;
+
+        app.FileDialogs.Choose(folder);
+        var exported = await transfer.ExportAllAsync(Token);
+
+        Assert.Equal(count, exported.Value);
+        Assert.Equal("- milk\n", await File.ReadAllTextAsync(Path.Combine(folder, "groceries.md"), Token));
+        Assert.Equal("# Trips\n", await File.ReadAllTextAsync(Path.Combine(folder, "trips.md"), Token));
+
+        // From nothing done to all done, one step per page, then cleared.
+        Assert.Equal("main: progress 0 %, no badge", app.Taskbar.Changes[0]);
+        Assert.Equal("main: progress 100 %, no badge", app.Taskbar.Changes[^2]);
+        Assert.Equal("main: no progress, no badge", app.Taskbar.Changes[^1]);
+        Assert.Equal(count + 2, app.Taskbar.Changes.Count);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 }

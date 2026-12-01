@@ -1,6 +1,6 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { files, type PickedFile } from "@spar/app/sdk";
-import { AlertTriangle, AppWindow, Check, CircleDot, ClipboardCopy, Columns2, Eye, FileUp, LoaderCircle, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
+import { AlertTriangle, AppWindow, Check, CircleDot, ClipboardCopy, Columns2, Eye, FileText, FileUp, LoaderCircle, MoreHorizontal, PencilLine, Printer, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, type ClipboardEvent } from "react";
 import type { SaveState } from "../notebook.js";
 import type { ViewMode } from "../remembered.js";
@@ -28,19 +28,23 @@ interface PageViewProps {
   readonly onAddImageFile: (file: PickedFile) => Promise<string | undefined>;
   readonly onExport: () => void;
   readonly onCopy: () => void;
+  /** Opens the print dialog for the page. */
+  readonly onPrint: () => void;
+  /** Saves the page as a PDF where the person chooses. */
+  readonly onSavePdf: () => void;
   /** Opens the page in a window of its own; a page's own window has no such item. */
   readonly onOpenInWindow?: () => void;
   readonly onNotice: (text: string) => void;
 }
 
 export function PageView(props: PageViewProps) {
-  const { page, draft, save, onEdit, onReload, onKeepMine, onDelete, mode, onMode, onAddImage, onAddImageFile, onExport, onCopy, onOpenInWindow, onNotice } = props;
+  const { page, draft, save, onEdit, onReload, onKeepMine, onDelete, mode, onMode, onAddImage, onAddImageFile, onExport, onCopy, onPrint, onSavePdf, onOpenInWindow, onNotice } = props;
   const editor = useRef<HTMLTextAreaElement>(null);
   const insertImages = useImageInsert(editor, draft, onEdit, onAddImage, onAddImageFile, onNotice, mode !== "Read");
 
   return (
     <section aria-label={page.title} className="flex min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line px-6 py-3 dark:border-line-dark">
+      <header className="flex items-center gap-3 border-b border-line px-6 py-3 print:hidden dark:border-line-dark">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold tracking-tight">{page.title}</h2>
           <p className="text-xs text-muted dark:text-muted-dark" title={when(page.updatedAt)}>
@@ -84,6 +88,22 @@ export function PageView(props: PageViewProps) {
               </Menu.Item>
               <Menu.Separator className="my-1 h-px bg-line dark:bg-line-dark" />
               <Menu.Item
+                onSelect={onPrint}
+                className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-highlighted:bg-line/60 dark:data-highlighted:bg-line-dark/60"
+              >
+                <Printer aria-hidden className="size-4" />
+                Print…
+                <span className="ml-auto pl-4 text-xs text-muted dark:text-muted-dark">Ctrl+P</span>
+              </Menu.Item>
+              <Menu.Item
+                onSelect={onSavePdf}
+                className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-highlighted:bg-line/60 dark:data-highlighted:bg-line-dark/60"
+              >
+                <FileText aria-hidden className="size-4" />
+                Save as PDF…
+              </Menu.Item>
+              <Menu.Separator className="my-1 h-px bg-line dark:bg-line-dark" />
+              <Menu.Item
                 onSelect={onDelete}
                 className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-red-600 outline-none data-highlighted:bg-red-50 dark:text-red-400 dark:data-highlighted:bg-red-950/40"
               >
@@ -97,7 +117,7 @@ export function PageView(props: PageViewProps) {
 
       {save.kind === "conflict" && <ConflictBanner onReload={onReload} onKeepMine={onKeepMine} />}
 
-      <div className={`grid min-h-0 flex-1 ${mode === "Split" ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid min-h-0 flex-1 print:hidden ${mode === "Split" ? "grid-cols-2" : "grid-cols-1"}`}>
         {mode !== "Read" && (
           <label className="flex min-h-0 flex-col border-line dark:border-line-dark [&:not(:last-child)]:border-r">
             <span className="sr-only">Markdown of {page.title}</span>
@@ -118,6 +138,13 @@ export function PageView(props: PageViewProps) {
             </Suspense>
           </div>
         )}
+      </div>
+
+      {/* On paper, the page's rendered preview alone, whatever the view mode; styles.css leaves the rest out. */}
+      <div className="hidden print:block">
+        <Suspense fallback={null}>
+          <Preview pageId={page.id} markdown={draft} />
+        </Suspense>
       </div>
     </section>
   );

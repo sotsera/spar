@@ -3,7 +3,7 @@
 import { images } from "@spar/app/images";
 import { pages, type Page, type PageSummary } from "@spar/app/pages";
 import { preferences } from "@spar/app/preferences";
-import { dialogs, files } from "@spar/app/sdk";
+import { dialogs, files, print } from "@spar/app/sdk";
 import { fakeSpar, type FakeSpar } from "@spar/app/testing";
 import { transfer } from "@spar/app/transfer";
 import { act } from "react";
@@ -361,6 +361,46 @@ test("the open page exports through the save dialog, and copies to the clipboard
   expect(spar.calls(transfer.export)).toEqual([{ id: "welcome" }]);
   expect(exported).toBe("Exported to welcome.md.");
   expect(notebook.notice).toBe("Another program is using the clipboard. Try again.");
+});
+
+test("every page exports into a chosen folder, and a closed dialog says nothing", async () => {
+  spar.on(transfer.exportAll).succeed(2);
+  await start();
+
+  await act(async () => notebook.exportAll());
+  const exported = notebook.notice;
+  act(() => notebook.dismissNotice());
+  spar.on(transfer.exportAll).fail("dismissed");
+  await act(async () => notebook.exportAll());
+
+  expect(exported).toBe("Exported 2 pages.");
+  expect(notebook.notice).toBeUndefined();
+});
+
+test("printing the open page says nothing once printed, and suggests a PDF without a printer", async () => {
+  spar.on(print.show).succeed();
+  await start();
+  await openWelcome();
+
+  await act(async () => notebook.printPage());
+  const printed = notebook.notice;
+  spar.on(print.show).fail("noPrinter");
+  await act(async () => notebook.printPage());
+
+  expect(printed).toBeUndefined();
+  expect(notebook.notice).toBe("No printer is set up on this computer. Save the page as a PDF instead.");
+  expect(spar.calls(print.show)).toHaveLength(2);
+});
+
+test("the open page saves as a PDF named after its title", async () => {
+  spar.on(print.toPdf).succeed(spar.file("Welcome.pdf", "", "readWrite"));
+  await start();
+  await openWelcome();
+
+  await act(async () => notebook.savePdf());
+
+  expect(spar.calls(print.toPdf)).toEqual([{ title: "Save “Welcome” as PDF", suggestedName: "Welcome.pdf" }]);
+  expect(notebook.notice).toBe("Saved as Welcome.pdf.");
 });
 
 test("an image file dropped on the editor is added from its grant", async () => {

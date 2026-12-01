@@ -63,7 +63,8 @@ public closed record CopyError
 /// clipboard as Markdown.
 /// </summary>
 [SparContract]
-public sealed class TransferService(IPageStore store, PageChanges changes, IFileDialogs dialogs, IClipboard clipboard, IShell shell, ExportedFiles exported, TimeProvider time)
+public sealed class TransferService(
+    IPageStore store, PageChanges changes, IFileDialogs dialogs, IClipboard clipboard, IShell shell, ExportedFiles exported, ITaskbar taskbar, TimeProvider time)
 {
     /// <summary>The largest Markdown file a page takes: 1 MiB, far more than a page of notes.</summary>
     public const int MaxImportBytes = 1024 * 1024;
@@ -100,13 +101,7 @@ public sealed class TransferService(IPageStore store, PageChanges changes, IFile
         var target = await dialogs.SaveAsync(options, cancellationToken);
         if (!target.TryGetValue(out var file))
         {
-            return target.Error switch
-            {
-                FileDialogError.Dismissed => new ExportError.Dismissed(),
-                FileDialogError.AccessDenied e => new ExportError.NotSaved($"{e.Path} cannot be written."),
-                FileDialogError.Unavailable e => new ExportError.NotSaved(e.Reason),
-                FileDialogError.Busy => new ExportError.NotSaved("Another dialog is open."),
-            };
+            return NotChosen(target.Error);
         }
 
         var written = await file.WriteTextAsync(page.Markdown, cancellationToken);
@@ -120,6 +115,45 @@ public sealed class TransferService(IPageStore store, PageChanges changes, IFile
             Success => file.Name,
             FileAccessError error => new ExportError.NotSaved(Describe(error)),
         };
+    }
+
+    /// <summary>
+    /// Writes every page's Markdown into a folder the user chooses, each as <c>&lt;page id&gt;.md</c>, with the export's
+    /// progress on the window's taskbar; the result is how many pages were written. A page that cannot be written
+    /// stops the export, and the taskbar shows it failed until the next export.
+    /// </summary>
+    [SparCommand]
+    public async Task<Result<int, ExportError>> ExportAllAsync(CancellationToken cancellationToken)
+    {
+        var chosen = await dialogs.OpenFolderAsync(new OpenFolderOptions { Title = "Export all pages", Access = FolderAccess.ReadWrite }, cancellationToken);
+        if (!chosen.TryGetValue(out var folder))
+        {
+            return NotChosen(chosen.Error);
+        }
+
+        var summaries = await store.ListAsync(cancellationToken);
+        var written = 0;
+        taskbar.SetProgress(0.0);
+        foreach (var summary in summaries)
+        {
+            // A page deleted in another window since the list was read is left out.
+            if (await store.FindAsync(summary.Id, cancellationToken) is not { } page)
+            {
+                continue;
+            }
+
+            if ((await folder.WriteTextAsync($"{page.Id}.md", page.Markdown, cancellationToken)).TryGetError(out var error))
+            {
+                taskbar.SetProgress(TaskbarProgress.Error);
+                return new ExportError.NotSaved($"{page.Title}: {Describe(error)}");
+            }
+
+            written++;
+            taskbar.SetProgress((double)written / summaries.Count);
+        }
+
+        taskbar.ClearProgress();
+        return written;
     }
 
     /// <summary>Shows the file the page was last exported to, selected in its folder (Explorer, or the file manager).</summary>
@@ -203,6 +237,15 @@ public sealed class TransferService(IPageStore store, PageChanges changes, IFile
             }
         }
     }
+
+    /// <summary>A dialog that gave no file or folder, as the export's error.</summary>
+    private static ExportError NotChosen(FileDialogError error) => error switch
+    {
+        FileDialogError.Dismissed => new ExportError.Dismissed(),
+        FileDialogError.AccessDenied e => new ExportError.NotSaved($"{e.Path} cannot be written."),
+        FileDialogError.Unavailable e => new ExportError.NotSaved(e.Reason),
+        FileDialogError.Busy => new ExportError.NotSaved("Another dialog is open."),
+    };
 
     private static string Describe(FileAccessError error) => error switch
     {

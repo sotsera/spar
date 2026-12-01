@@ -26,7 +26,7 @@ var app = SparApplication.Create(args, spar =>
         .Route("/settings")
         .Modal()
         .SingleInstance()
-        .Size(440, 380)
+        .Size(440, 450)
         .Commands(c => c.Allow<PreferencesService>()));
 
     // A page still being written keeps the window until the user decides (docs/app-model.md 6.11).

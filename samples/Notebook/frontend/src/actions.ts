@@ -11,6 +11,7 @@ export interface NotebookActionHandlers {
   search(): void;
   settings(): void;
   exportPage(): void;
+  print(): void;
   hasOpenPage(): boolean;
 }
 
@@ -24,6 +25,7 @@ export const notebookActions = actions.define({
   search: { label: "Search pages", shortcut: "/", run: () => handlers?.search() },
   settings: { label: "Settings", shortcut: "Ctrl+,", run: () => handlers?.settings() },
   exportPage: { label: "Export…", shortcut: "Ctrl+E", run: () => handlers?.exportPage(), enabled: pageIsOpen },
+  print: { label: "Print…", shortcut: "Ctrl+P", run: () => handlers?.print(), enabled: pageIsOpen },
 });
 
 /** The window's handlers for the actions while it is shown; the newest render's. */

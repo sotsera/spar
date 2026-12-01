@@ -20,6 +20,7 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
     search: () => search.current?.focus(),
     settings: () => void notebook.editSettings(),
     exportPage: () => void notebook.exportPage(),
+    print: () => void notebook.printPage(),
     hasOpenPage: () => current.kind === "open",
   });
 
@@ -29,7 +30,7 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
 
   return (
     <>
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col print:h-auto">
         <TitleBar title={title} onSettings={() => void notebook.editSettings()} />
         <div className="flex min-h-0 flex-1">
           <Sidebar
@@ -41,6 +42,7 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
             onSelect={notebook.open}
             onOpenInWindow={id => void notebook.openInWindow(id)}
             onExport={id => void notebook.exportPage(id)}
+            onExportAll={() => void notebook.exportAll()}
             onDelete={id => void notebook.remove(id)}
             onNew={() => setCreating(true)}
             onImport={dropped => void notebook.importFiles(dropped)}
@@ -63,6 +65,8 @@ export function App({ notebook }: { readonly notebook: Notebook }) {
                 onAddImageFile={notebook.addImageFile}
                 onExport={() => void notebook.exportPage()}
                 onCopy={() => void notebook.copyPage()}
+                onPrint={() => void notebook.printPage()}
+                onSavePdf={() => void notebook.savePdf()}
                 onOpenInWindow={() => void notebook.openInWindow()}
                 onNotice={notebook.showNotice}
               />
@@ -122,7 +126,7 @@ export function Empty({ icon, title, text, action }: EmptyProps) {
 /** Lines for the person (a failure nothing else handled, an export's file), announced and shown until dismissed. */
 export function Notice({ text, action, onDismiss }: { readonly text: string | undefined; readonly action?: NoticeAction | undefined; readonly onDismiss: () => void }) {
   return (
-    <div aria-live="assertive" className="pointer-events-none fixed right-4 bottom-4 left-4 flex justify-center">
+    <div aria-live="assertive" className="pointer-events-none fixed right-4 bottom-4 left-4 flex justify-center print:hidden">
       {text !== undefined && (
         <div className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border border-line bg-ink px-4 py-3 text-sm text-paper shadow-lg dark:border-line-dark dark:bg-ink-dark dark:text-paper-dark">
           <p className="flex-1">{text}</p>

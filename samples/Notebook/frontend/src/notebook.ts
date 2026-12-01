@@ -8,7 +8,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PickedFile } from "@spar/app/sdk";
 import { addImage as addPageImage, imageScheme, useRemembered, type ViewMode } from "./remembered.js";
 import type { SettingsResult } from "./components/SettingsWindow.js";
-import { addImageFile as addPageImageFile, chooseAndImport, copyPage as copyPageText, exportPage as exportPageFile, importFiles as importPageFiles, revealExport, type TransferOutcome } from "./transfer.js";
+import { printPage as printOpenPage, savePageAsPdf } from "./printing.js";
+import {
+  addImageFile as addPageImageFile, chooseAndImport, copyPage as copyPageText, exportAll as exportAllPages, exportPage as exportPageFile,
+  importFiles as importPageFiles, revealExport, type TransferOutcome,
+} from "./transfer.js";
 
 /** How long the editor waits after the last keystroke before it saves. */
 const autosaveDelayMs = 800;
@@ -60,8 +64,14 @@ export interface Notebook {
   importFiles(dropped?: readonly PickedFile[]): Promise<void>;
   /** Exports a page, the open one by default, through the save dialog; the notice then offers to show the file. */
   exportPage(id?: string): Promise<void>;
+  /** Exports every page into a folder the person chooses, with its progress on the taskbar. */
+  exportAll(): Promise<void>;
   /** Copies the open page to the clipboard as Markdown. */
   copyPage(): Promise<void>;
+  /** Opens the print dialog for the open page; a problem becomes the notice. */
+  printPage(): Promise<void>;
+  /** Saves the open page as a PDF where the person chooses; the notice names the file. */
+  savePdf(): Promise<void>;
   /** Opens a page, the open one by default, in a window of its own, which edits it as this one does. */
   openInWindow(id?: string): Promise<void>;
   /** Shows the settings, a modal of this window; their view mode applies here once saved. */
@@ -253,6 +263,31 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
       settleTransfer(await copyPageText(state.page.id));
     }
   }, [settleTransfer]);
+
+  const exportAll = useCallback(async () => settleTransfer(await exportAllPages()), [settleTransfer]);
+
+  const printPage = useCallback(async () => {
+    if (currentRef.current.kind !== "open") {
+      return;
+    }
+
+    const line = await printOpenPage();
+    if (line !== undefined) {
+      setNotice(line);
+    }
+  }, [setNotice]);
+
+  const savePdf = useCallback(async () => {
+    const state = currentRef.current;
+    if (state.kind !== "open") {
+      return;
+    }
+
+    const line = await savePageAsPdf(state.page.title);
+    if (line !== undefined) {
+      setNotice(line);
+    }
+  }, [setNotice]);
 
   /**
    * Saves the draft over `baseRevision`; a draft typed while the save was on its way stays unsaved. Resolves with how
@@ -489,7 +524,10 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
     addImageFile,
     importFiles,
     exportPage,
+    exportAll,
     copyPage,
+    printPage,
+    savePdf,
     openInWindow,
     editSettings,
   };

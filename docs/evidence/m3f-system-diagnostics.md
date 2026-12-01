@@ -345,3 +345,44 @@ Checked:
 
 Not checked: a real printer on either OS and the Linux print dialog accepted (rows in "Checks that need the user at the
 PC"); Windows' print dialog with a printer chosen; a PDF of a page longer than one sheet; Windows 10.
+
+## The Notebook and the exit's proof (step 6)
+
+Built: the Notebook prints its open page and saves it as a PDF ("Print…", Ctrl+P, and "Save as PDF…" in the page's menu;
+`frontend/src/printing.ts`; print styles in `styles.css`, `App.tsx`, `PageView.tsx` and `Sidebar.tsx` leave only the
+page's rendered preview on paper); exports every page into a folder with the export's progress on the taskbar
+("Export all pages" in the sidebar; `TransferService.ExportAllAsync` with `ITaskbar`); and "Send diagnostics…" in its
+settings window (`diagnostics.collect()`). A skill of the app-author plugin (`spar-app`, files) now quotes the export's
+dialog-error helper as its own excerpt. Spar's budgets for this slice are in `BudgetTests.System.cs`. The plan's table of
+checks that need the user already had this slice's rows; the printing row names the Notebook's printed page.
+
+Checked:
+- **The Notebook's command tests** (`TransferTests`, 15 in all): every page exported into the chosen folder, with the
+  taskbar at 0 %, a step per page, 100 % and cleared.
+- **The Notebook's page tests** (37): export all and a closed dialog, printing with and without a printer, the PDF
+  named after the page.
+- **The Notebook's window journeys** (`Window/SystemJourneyTests.cs`, 3): Ctrl+P reaches the test's print dialog and,
+  without a printer, the notice; a real PDF through the menu's "Save as PDF…"; every page exported with the taskbar's
+  four steps; "Send diagnostics…" in the settings saving a zip with `about.json`. Windows: 26 of 26 (47 with the
+  browser journeys, one of which failed once on its reload right after a click and passed 3 of 3 alone). Linux in WSL:
+  the new journeys 3 of 3 after the print journey opened the menu only once (its first version failed 2 of 4 runs on a
+  click on "Page actions" that opened nothing); in three full runs, one other journey failed in each of two runs on such
+  a click (the unexplained lost clicks recorded in `docs/evidence/m3d-windows.md`, seen on both trees then).
+- **Windows Sandbox:** 52 of 52, with the Notebook's `PrintRealTests`: a real Ctrl+P in the Production executable
+  reached its print action, and the guest, without a printer, showed the notice and no dialog.
+- **Budgets** (recorded, Debug CoreCLR; rows in the plan's budgets table): a page saved as an A4 PDF through
+  `print.toPdf()`, 124.6 ms median (108.7–197.6, 10 runs) on Windows and 180.9 ms (143.6–202.6) on Linux; one
+  resource-usage sample, 0.2 µs (the app's own process) on Windows and 2.9 µs (with two WebKit processes) on Linux.
+- **`docs/app-model.md` 3.8 to 3.13** build through real Spar with no stand-in left in `Planned`, the printing page
+  block too (steps 4 and 5).
+- **Spar's own suites on this tree:** Windows window tests 194 passed, 130 skipped; Linux 1,729 passed, 82 skipped in
+  the lane (the skill's excerpt, fixed since, and the known `GrantsClientTests` failure); Linux window tests 254
+  passed, 69 skipped, one black-box test failing on an element whose text interface was not there yet (passed alone).
+  The tool's tests 149 of 149 after the skill's fix. **Build tests:** 8 of 8. **`eng/check-size.cs`:** clean.
+
+Found, for the user (in the implementation record): `taskbar.SetProgress(0)` matches both overloads (CS0121), and
+rounded, bordered buttons were not the same bytes in two captures.
+
+Not checked: the Notebook's printed page on a real printer, and its PDF from the Linux print dialog (rows in "Checks that
+need the user at the PC"); a taskbar showing the export's progress for real (the test host's fake took it; Windows
+Sandbox's `TaskbarRealTests` shows WindowHost's).

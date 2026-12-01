@@ -23,16 +23,23 @@ A backend command that asks for the file itself, then writes it:
         var target = await dialogs.SaveAsync(options, cancellationToken);
         if (!target.TryGetValue(out var file))
         {
-            return target.Error switch
-            {
-                FileDialogError.Dismissed => new ExportError.Dismissed(),
-                FileDialogError.AccessDenied e => new ExportError.NotSaved($"{e.Path} cannot be written."),
-                FileDialogError.Unavailable e => new ExportError.NotSaved(e.Reason),
-                FileDialogError.Busy => new ExportError.NotSaved("Another dialog is open."),
-            };
+            return NotChosen(target.Error);
         }
 
         var written = await file.WriteTextAsync(page.Markdown, cancellationToken);
+```
+
+Each way a dialog gives nothing, as the command's own error:
+
+<!-- source: samples/Notebook/Pages/PageTransfer.cs -->
+```csharp
+    private static ExportError NotChosen(FileDialogError error) => error switch
+    {
+        FileDialogError.Dismissed => new ExportError.Dismissed(),
+        FileDialogError.AccessDenied e => new ExportError.NotSaved($"{e.Path} cannot be written."),
+        FileDialogError.Unavailable e => new ExportError.NotSaved(e.Reason),
+        FileDialogError.Busy => new ExportError.NotSaved("Another dialog is open."),
+    };
 ```
 
 The page choosing files, then handing the grants to a command:

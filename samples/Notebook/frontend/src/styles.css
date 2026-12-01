@@ -84,3 +84,21 @@
   vertical-align: middle;
   accent-color: var(--color-accent);
 }
+
+/*
+ * Paper: only the open page's rendered preview (PageView's print-only article). The page draws its own title bar,
+ * which has no place on paper; the window's height no longer applies, so a long page runs onto more sheets.
+ */
+@media print {
+  [data-spar-titlebar] {
+    display: none;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+}

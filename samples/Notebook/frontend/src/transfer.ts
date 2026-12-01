@@ -56,6 +56,19 @@ export async function exportPage(id: string): Promise<TransferOutcome> {
   });
 }
 
+/** Exports every page into a folder the person chooses; the taskbar shows the export's progress meanwhile. */
+export async function exportAll(): Promise<TransferOutcome> {
+  return transfer.exportAll().match({
+    success: (count): TransferOutcome => ({ notice: count === 1 ? "Exported 1 page." : `Exported ${count} pages.` }),
+    errors: {
+      dismissed: (): TransferOutcome => ({}),
+      notSaved: (e): TransferOutcome => ({ notice: `Not all pages were exported: ${e.reason}` }),
+      notFound: (): TransferOutcome => ({}),
+    },
+    failure: (): TransferOutcome => ({ notice: "The pages were not exported: the notebook could not be reached." }),
+  });
+}
+
 /** Shows the file a page was last exported to, selected in its folder; a line only when it could not. */
 export async function revealExport(id: string): Promise<TransferOutcome> {
   return transfer.revealExport({ id }).match({

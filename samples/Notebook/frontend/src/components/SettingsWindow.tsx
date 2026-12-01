@@ -1,9 +1,9 @@
 // The notebook's settings, in a modal window of its own (Program.cs: the "settings" kind). It may call only the
 // preferences contract; Spar's own page commands (the colour scheme, closing its window) stay allowed.
 import { preferences, type Theme, type ViewMode } from "@spar/app/preferences";
-import { setColorScheme, type ColorScheme } from "@spar/app/sdk";
+import { diagnostics, setColorScheme, type ColorScheme } from "@spar/app/sdk";
 import { windows } from "@spar/app/windows";
-import { Columns2, Eye, Monitor, Moon, PencilLine, Sun } from "lucide-react";
+import { Columns2, Eye, LifeBuoy, Monitor, Moon, PencilLine, Sun } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 /** What the settings window hands its opener when the person saves. */
@@ -31,6 +31,7 @@ export function SettingsWindow({ onReady }: { readonly onReady: () => void }) {
   const [viewMode, setViewMode] = useState<ViewMode>();
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const [sent, setSent] = useState<string>();
 
   useEffect(() => {
     void windows.setTitle("Settings").match({ success: () => undefined, failure: () => undefined });
@@ -78,6 +79,23 @@ export function SettingsWindow({ onReady }: { readonly onReady: () => void }) {
       <Choices legend="Theme" name="theme" options={themes} value={theme} onChange={setTheme} />
       <Choices legend="Pages open in" name="view" options={viewModes} value={viewMode} onChange={setViewMode} />
 
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-sm font-medium">Help</legend>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void collect().then(setSent)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm font-medium hover:bg-line/60 dark:border-line-dark dark:hover:bg-line-dark/60"
+          >
+            <LifeBuoy aria-hidden className="size-4" />
+            Send diagnostics…
+          </button>
+          <p aria-live="polite" className="min-w-0 truncate text-xs text-muted dark:text-muted-dark">
+            {sent ?? "Logs and crash reports in one zip, for support."}
+          </p>
+        </div>
+      </fieldset>
+
       {problem !== undefined && (
         <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
           {problem}
@@ -98,6 +116,28 @@ export function SettingsWindow({ onReady }: { readonly onReady: () => void }) {
       </div>
     </form>
   );
+}
+
+/**
+ * Packs the notebook's logs and crash records into a zip saved where the person chooses, to send to whoever helps them.
+ * Called from the button's own click: the SDK reads the user's action there. Resolves with the line to show.
+ */
+async function collect(): Promise<string | undefined> {
+  return diagnostics.collect({ title: "Save diagnostics" }).match({
+    success: file => `Saved ${file.name}. Attach it to your message.`,
+    errors: {
+      dismissed: () => undefined,
+      accessDenied: e => (e === undefined ? "That folder cannot be written." : `${e.path} cannot be written.`),
+      unavailable: e => `No save dialog here: ${e.reason}`,
+      busy: () => undefined,
+      inUse: () => "Another program holds that file.",
+      notFound: () => "That folder is gone.",
+      grantExpired: () => undefined,
+      failed: e => `Not saved: ${e.reason}`,
+      notAllowed: e => `Not saved: ${e.reason}`,
+    },
+    failure: () => "Not saved: the notebook could not be reached.",
+  });
 }
 
 /** Saves both choices; resolves with what to tell the person when one was not saved, or undefined. */

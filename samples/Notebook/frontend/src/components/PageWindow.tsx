@@ -33,6 +33,8 @@ export function PageWindow({ notebook }: { readonly notebook: Notebook }) {
               onAddImageFile={notebook.addImageFile}
               onExport={() => void notebook.exportPage()}
               onCopy={() => void notebook.copyPage()}
+              onPrint={() => void notebook.printPage()}
+              onSavePdf={() => void notebook.savePdf()}
               onNotice={notebook.showNotice}
             />
           ) : current.kind === "missing" ? (
