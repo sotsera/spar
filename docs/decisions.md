@@ -6172,3 +6172,10 @@ Found while building, for the user:
 40. **Rounded, bordered buttons were not drawn byte for byte the same** in two of a scene's captures on WebView2 (17
     pixels off by 1); WindowHost's test page keeps square buttons. Recorded as a pitfall; an app's `spar snap` scene with
     rounded controls may meet it. Not investigated further.
+
+## M3f's choices accepted (user decision, 2026-12-01)
+
+The user accepted all 40 choices of decision "M3f: system and diagnostics (implementation record; choices for review;
+2026-12-01)", item 39's recommendation included: `ITaskbar.SetProgress(TaskbarProgress)` becomes
+`SetProgressState(TaskbarProgress)`, so `SetProgress(0)` means 0 %, and `docs/app-model.md` 3.10 shows it. The page's
+`taskbar` keeps its names.

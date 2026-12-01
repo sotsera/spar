@@ -22,7 +22,7 @@ public sealed class TaskbarTests
 
         taskbar.SetProgress(1.7);
         taskbar.SetProgress(1.0);
-        taskbar.SetProgress(TaskbarProgress.Paused);
+        taskbar.SetProgressState(TaskbarProgress.Paused);
         taskbar.SetBadge(3);
         taskbar.SetBadge(0);
         taskbar.ClearProgress();
@@ -31,7 +31,7 @@ public sealed class TaskbarTests
             ["progress 100 %, no badge", "progress paused at 100 %, no badge", "progress paused at 100 %, badge 3", "progress paused at 100 %, no badge", "no progress, no badge"],
             sink.Seen);
         Assert.Throws<ArgumentOutOfRangeException>(() => taskbar.SetProgress(double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => taskbar.SetProgress((TaskbarProgress)7));
+        Assert.Throws<ArgumentOutOfRangeException>(() => taskbar.SetProgressState((TaskbarProgress)7));
         Assert.Throws<ArgumentOutOfRangeException>(() => taskbar.SetBadge(-1));
         Assert.Throws<ArgumentException>(() => taskbar.SetBadge(ReadOnlyMemory<byte>.Empty, "Mail"));
         Assert.Throws<ArgumentException>(() => taskbar.SetBadge(new byte[] { 1 }, " "));

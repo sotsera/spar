@@ -1,6 +1,6 @@
 namespace Spar;
 
-/// <summary>A progress state besides a value (<see cref="ITaskbar.SetProgress(TaskbarProgress)"/>).</summary>
+/// <summary>A progress state besides a value (<see cref="ITaskbar.SetProgressState"/>).</summary>
 public enum TaskbarProgress
 {
     /// <summary>Work whose share done is not known: a moving bar.</summary>
@@ -31,8 +31,11 @@ public interface ITaskbar
     /// <summary>The share done, from 0 to 1 (clamped), as a normal progress bar.</summary>
     void SetProgress(double value);
 
-    /// <summary>Indeterminate, or paused or failed at the last value.</summary>
-    void SetProgress(TaskbarProgress state);
+    /// <summary>
+    /// Indeterminate, or paused or failed at the last value. A name of its own, so <c>SetProgress(0)</c> means 0 % (a
+    /// literal 0 converts to any enum).
+    /// </summary>
+    void SetProgressState(TaskbarProgress state);
 
     /// <summary>No progress shown.</summary>
     void ClearProgress();

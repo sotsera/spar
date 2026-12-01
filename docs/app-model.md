@@ -825,7 +825,7 @@ public sealed class CopyProgressReporter(ITaskbar taskbar)
     public void Report(long rowsCopied, long rowsTotal) =>
         taskbar.SetProgress(rowsTotal == 0 ? 0 : (double)rowsCopied / rowsTotal);
 
-    public void Failed() => taskbar.SetProgress(TaskbarProgress.Error);
+    public void Failed() => taskbar.SetProgressState(TaskbarProgress.Error);
 
     public void Finished(int tablesWithWarnings)
     {

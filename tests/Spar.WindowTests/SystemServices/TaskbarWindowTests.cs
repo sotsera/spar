@@ -33,7 +33,7 @@ public sealed class TaskbarWindowTests
         await host.ClickAsync("Pause on the taskbar");
         await Expect(host.Page.Locator("#taskbar-status")).ToHaveTextAsync("Taskbar: paused from C#");
         var paused = host.App.Taskbar.Of("main");
-        host.App.Services.GetRequiredService<IWindows>().Main.Taskbar.SetProgress(TaskbarProgress.Error);
+        host.App.Services.GetRequiredService<IWindows>().Main.Taskbar.SetProgressState(TaskbarProgress.Error);
 
         Assert.Equal(new SparTestTaskbarState(0.6, TaskbarProgress.Paused, 4, null), paused);
         Assert.Equal(TaskbarProgress.Error, host.App.Taskbar.Of("main").State);

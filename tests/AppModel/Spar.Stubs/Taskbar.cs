@@ -17,7 +17,7 @@ public interface ITaskbar
     /// <summary>A value from 0 to 1.</summary>
     void SetProgress(double value);
 
-    void SetProgress(TaskbarProgress state);
+    void SetProgressState(TaskbarProgress state);
 
     void ClearProgress();
 

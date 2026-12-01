@@ -94,7 +94,7 @@ internal sealed class WindowTaskbar(string windowId, Func<ITaskbarSink?> sink) :
         Update(state => state with { Progress = TaskbarProgressKind.Normal, Value = clamped });
     }
 
-    public void SetProgress(TaskbarProgress state)
+    public void SetProgressState(TaskbarProgress state)
     {
         var kind = state switch
         {
@@ -172,7 +172,7 @@ internal sealed class SparTaskbar(SparCall call, IWindows windows, ITaskbarRecor
 
     public void SetProgress(double value) => Target.SetProgress(value);
 
-    public void SetProgress(TaskbarProgress state) => Target.SetProgress(state);
+    public void SetProgressState(TaskbarProgress state) => Target.SetProgressState(state);
 
     public void ClearProgress() => Target.ClearProgress();
 

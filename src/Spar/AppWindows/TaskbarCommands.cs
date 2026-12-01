@@ -41,7 +41,7 @@ internal static class TaskbarCommands
             case SetProgress when ReadProgress(payload) is { } progress:
                 if (progress.State is { } state)
                 {
-                    taskbar?.SetProgress(state);
+                    taskbar?.SetProgressState(state);
                 }
                 else
                 {

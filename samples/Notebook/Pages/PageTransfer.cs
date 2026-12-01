@@ -133,7 +133,7 @@ public sealed class TransferService(
 
         var summaries = await store.ListAsync(cancellationToken);
         var written = 0;
-        taskbar.SetProgress(0.0);
+        taskbar.SetProgress(0);
         foreach (var summary in summaries)
         {
             // A page deleted in another window since the list was read is left out.
@@ -144,7 +144,7 @@ public sealed class TransferService(
 
             if ((await folder.WriteTextAsync($"{page.Id}.md", page.Markdown, cancellationToken)).TryGetError(out var error))
             {
-                taskbar.SetProgress(TaskbarProgress.Error);
+                taskbar.SetProgressState(TaskbarProgress.Error);
                 return new ExportError.NotSaved($"{page.Title}: {Describe(error)}");
             }
 

@@ -249,7 +249,7 @@ namespace WindowHost
         public Task PauseTaskbarAsync(int count)
         {
             taskbar.SetProgress(0.6);
-            taskbar.SetProgress(TaskbarProgress.Paused);
+            taskbar.SetProgressState(TaskbarProgress.Paused);
             taskbar.SetBadge(count);
             return Task.CompletedTask;
         }
