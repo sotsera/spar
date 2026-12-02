@@ -21,7 +21,12 @@ public sealed class TaskbarWindowTests
         await host.ClickAsync("Show progress");
 
         await Expect(host.Page.Locator("#taskbar-status")).ToHaveTextAsync("Taskbar: progress shown, available");
-        Assert.Equal(new SparTestTaskbarState(0.4, null, 3, null), host.App.Taskbar.Of("main"));
+
+        // The page's setProgress and setBadge answer nothing, and its status shows once both are sent: the host may not
+        // have both yet (in CI the badge had arrived and the progress not).
+        var expected = new SparTestTaskbarState(0.4, null, 3, null);
+        await Waits.UntilAsync(() => host.App.Taskbar.Of("main") == expected, TimeSpan.FromSeconds(5), "the progress and the badge");
+        Assert.Equal(expected, host.App.Taskbar.Of("main"));
         host.AssertClean();
     }
 
