@@ -347,6 +347,13 @@ public sealed class GeneratorTests
         Assert.Contains("using var grants = global::Spar.Runtime.SparGrants.Begin(call);", Handler(contracts, "HandleImportsImport"), StringComparison.Ordinal);
         Assert.Contains("using var grants = global::Spar.Runtime.SparGrants.Begin(call);", Handler(contracts, "HandleImportsSize"), StringComparison.Ordinal);
         Assert.DoesNotContain("SparGrants.Begin", Handler(contracts, "HandleImportsPick"), StringComparison.Ordinal);
+
+        // The scope is thread-static, so it ends with the read's try block, before the command's await: one disposed
+        // after the await cleared another thread and left a stale scope behind (M3's first CI run).
+        var import = Handler(contracts, "HandleImportsImport");
+        var scope = import.IndexOf("using var grants", StringComparison.Ordinal);
+        Assert.InRange(scope, import.IndexOf("try", StringComparison.Ordinal), import.IndexOf("catch", StringComparison.Ordinal));
+        Assert.True(scope < import.IndexOf("await", StringComparison.Ordinal));
         Assert.Contains("global::Spar.Runtime.SparGrants.ReadFile(ref reader)", contracts, StringComparison.Ordinal);
         Assert.Contains("global::Spar.Runtime.SparGrants.ReadFolder(ref reader)", contracts, StringComparison.Ordinal);
         Assert.Contains("global::Spar.Runtime.SparGrants.Write(writer, value);", contracts, StringComparison.Ordinal);

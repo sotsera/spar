@@ -134,8 +134,9 @@ step() {
       # Every black-box test that can run here, on the Production probe: not those that need the Development build
       # (Probe=Development, blackboxdev's), Windows' own mechanisms (OS=Windows), the measurements (Kind=Measurement), nor
       # what a container keeps read-only (Needs=WritableProcSys: a real denial of user namespaces writes /proc/sys).
+      # Under the network switch, as the window step: the network monitor's black-box test takes the route away.
       (export SPAR_LINUX_WASM_APP=$apps/probe-wasm/BridgeProbe SPAR_LINUX_NOTEBOOK=$apps/notebook/Notebook
-        dotnet_test --no-skips dotnet test --project tests/Spar.WindowTests -c Debug --no-build --filter-trait "Surface=BlackBox" \
+        dotnet_test --no-skips "${switch[@]}" dotnet test --project tests/Spar.WindowTests -c Debug --no-build --filter-trait "Surface=BlackBox" \
           --filter-not-trait "Probe=Development" --filter-not-trait "OS=Windows" --filter-not-trait "Kind=Measurement" \
           --filter-not-trait "Needs=WritableProcSys") || return 1
       dotnet_test --no-skips dotnet test --project samples/Notebook.EndToEndTests -c Debug --no-build --filter-trait "Surface=BlackBox" ;;

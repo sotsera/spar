@@ -107,15 +107,20 @@ public sealed class LinuxNativeServicesTests
         return process;
     }
 
-    /// <summary>Waits until the daemon answers on the bus: its first answer to a lookup is no longer unavailable.</summary>
+    /// <summary>
+    /// Waits until the daemon can store a secret. A lookup is not enough: the daemon answers searches on the bus before
+    /// it has made its login keyring from the password on standard input, and a store then failed with "Object does not
+    /// exist at path /org/freedesktop/secrets/collection/login" (M3's first CI run).
+    /// </summary>
     private static async Task WaitForServiceAsync(LinuxCredentials store)
     {
         var until = DateTime.UtcNow.AddSeconds(10);
         while (true)
         {
-            var probe = await store.ExistsAsync("probe", Token);
+            var probe = await store.SetAsync("probe", "probe", Token);
             if (probe.IsSuccess)
             {
+                Assert.True((await store.DeleteAsync("probe", Token)).IsSuccess);
                 return;
             }
 

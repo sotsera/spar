@@ -18,7 +18,13 @@ namespace Spar.Windows.Testing;
 /// </summary>
 internal sealed class TestPage : IDisposable
 {
-    private const string EngineCall = "function (request) { return globalThis.__sparAutomation.run(request); }";
+    // The world can be announced before the new-document script ran in it: after a renderer was ended and the page
+    // reloaded, a request reached the world without the engine (M3's first CI run). It answers a marker, and the caller
+    // tries again, as for a world that is not there yet.
+    private const string EngineCall =
+        "function (request) { const engine = globalThis.__sparAutomation; return engine === undefined ? " + NotReady + " : engine.run(request); }";
+
+    private const string NotReady = "\"spar:engine-not-ready\"";
 
     private static readonly string[] Events =
     [
@@ -106,7 +112,14 @@ internal sealed class TestPage : IDisposable
                 writer.WriteBoolean("awaitPromise", true);
             });
             ThrowOnException(result.RootElement);
-            return Value(result.RootElement) ?? "null";
+            var value = Value(result.RootElement);
+            if (value == NotReady)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20));
+                return null;
+            }
+
+            return value ?? "null";
         }
         catch (SparTestCallException)
         {

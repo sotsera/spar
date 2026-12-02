@@ -236,13 +236,15 @@ internal static class CatalogEmitter
         if (command.Request is { } request)
         {
             code.Line($"{request.CSharp} request;");
+            code.Open("try");
             if (command.RequestHoldsGrant)
             {
-                // The page's grant ids are resolved to the call's window while the request is read.
+                // The page's grant ids are resolved to the call's window while the request is read. The scope is the
+                // reading thread's, so it ends with the try block, before the command's first await: one disposed
+                // after it would clear another thread and leave this one resolving to a stale window.
                 code.Line("using var grants = global::Spar.Runtime.SparGrants.Begin(call);");
             }
 
-            code.Open("try");
             code.Line($"request = {Runtime}.SparJson.Read(call.Request, SparSerializers.Read{request.Key});");
             code.Close();
             code.Open("catch (global::System.Text.Json.JsonException exception)");

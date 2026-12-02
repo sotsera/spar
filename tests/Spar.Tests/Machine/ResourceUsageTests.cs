@@ -180,12 +180,15 @@ public sealed class ResourceUsageTests : IDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "The /proc reader is Linux's.");
 
-        // sleep, copied under the name WebKit's network process has, so the kernel's comm is "WebKitNetworkPr".
+        // A script named as WebKit's network process: the kernel takes a script's comm from its own name, so it is
+        // "WebKitNetworkPr", and the shell's built-in read waits on standard input without starting a child. Not a
+        // renamed copy of sleep: on Ubuntu 26.04 that is a multicall binary, which exits at once under a name it does
+        // not know (pitfall "A renamed system binary").
         Directory.CreateDirectory(_root);
         var named = Path.Combine(_root, "WebKitNetworkProcess");
-        File.Copy("/bin/sleep", named);
+        File.WriteAllText(named, "#!/bin/sh\nread line\n");
         File.SetUnixFileMode(named, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        using var child = Process.Start(new ProcessStartInfo(named, ["30"]))!;
+        using var child = Process.Start(new ProcessStartInfo(named) { RedirectStandardInput = true })!;
         try
         {
             var processes = new Linux.SystemServices.WebKitProcesses();
