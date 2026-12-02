@@ -167,13 +167,20 @@ public sealed class BlackBoxTests
     private static void SkipOffDesktop() =>
         Assert.SkipUnless(OperatingSystem.IsWindows() || OperatingSystem.IsLinux(), "The black-box fixture runs on Windows and Linux.");
 
+    /// <summary>
+    /// Waits up to 15 s for a line in the app's log; the failure shows the log's end. With 5 s the Linux relaunch's
+    /// line was not there on the CI runner once (M3's CI runs).
+    /// </summary>
     private static async Task WaitForLogAsync(SparBlackBoxApp app, string text)
     {
-        for (var attempt = 0; attempt < 100; attempt++)
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        var log = "";
+        while (started.Elapsed < TimeSpan.FromSeconds(15))
         {
             await using var stream = new FileStream(app.LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
-            if ((await reader.ReadToEndAsync(Token)).Contains(text, StringComparison.Ordinal))
+            log = await reader.ReadToEndAsync(Token);
+            if (log.Contains(text, StringComparison.Ordinal))
             {
                 return;
             }
@@ -181,7 +188,8 @@ public sealed class BlackBoxTests
             await Task.Delay(50, Token);
         }
 
-        Assert.Fail($"The app's log never had '{text}'.");
+        var end = string.Join("\n", log.Split('\n').TakeLast(12));
+        Assert.Fail($"The app's log never had '{text}' within 15 s. Its end:\n{end}");
     }
 
     /// <summary>Every file under a folder with its size and time, or nothing when the folder does not exist.</summary>

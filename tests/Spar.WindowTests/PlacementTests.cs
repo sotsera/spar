@@ -32,7 +32,9 @@ public sealed class PlacementTests
         var reopened = await StateAsync(second.Window, state => state.Width == 700);
         windows.Main.SetSize(820, 610);
         var file = Path.Combine(host.App.Folders.DataRoot, "windows.json");
-        var json = await FileAsync(file, text => text.Contains("\"width\": 820", StringComparison.Ordinal));
+        // Both: the file can be written between the width and the height (CI had 820 and the old height).
+        var json = await FileAsync(file, text =>
+            text.Contains("\"width\": 820", StringComparison.Ordinal) && text.Contains("\"height\": 610", StringComparison.Ordinal));
 
         Assert.Equal((600, 400), (declared.Width, declared.Height));
         Assert.Equal((700, 450), (reopened.Width, reopened.Height));
