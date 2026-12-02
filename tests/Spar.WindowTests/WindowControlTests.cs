@@ -79,7 +79,15 @@ public sealed class WindowControlTests
             await StateAsync(note.Window, state => !state.Minimized);
         }
 
-        await Button(note, "Close this window").ClickAsync();
+        try
+        {
+            await Button(note, "Close this window").ClickAsync();
+        }
+        catch (InvalidOperationException closed) when (closed.Message.StartsWith("The app's window is closed", StringComparison.Ordinal))
+        {
+            // The click closes the window: on the Windows runner it went before the click's last mouse event was answered.
+        }
+
         await note.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
 
         Assert.Equal(("Retitled", 640, 480), (changed.Title, changed.Width, changed.Height));

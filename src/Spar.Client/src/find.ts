@@ -472,15 +472,18 @@ class FindBar {
    */
   #move(direction: "next" | "previous"): void {
     const had = document.activeElement;
-    if (had === this.#field) {
-      this.#field.blur();
-    }
-
-    document.getSelection()?.removeAllRanges();
 
     // A move waits for the search typed last: sent before it was answered, the move went to the older search and the
-    // newer answer then put the active match back on the first (Enter right after typing; M3's second CI run).
-    const go = (): PromiseLike<unknown> => (direction === "next" ? find.next() : find.previous());
+    // newer answer then put the active match back on the first (Enter right after typing; M3's second CI run). The
+    // field gives up its focus and selection only then: the search's own answer gives them back to the field first.
+    const go = (): PromiseLike<unknown> => {
+      if (document.activeElement === this.#field) {
+        this.#field.blur();
+      }
+
+      document.getSelection()?.removeAllRanges();
+      return direction === "next" ? find.next() : find.previous();
+    };
     this.#keepFocus(Promise.resolve(this.#searching).then(go, go), had);
   }
 
