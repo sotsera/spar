@@ -6215,3 +6215,13 @@ The user accepted all eleven recommendations of the plan's M4 section ("Decide f
 11. **The exit's proof:** the Notebook installed from each chosen package on clean machines, its black-box tests against
     the installed app, an update that migrates its data, a notification, a deep link and a file association; the SQL
     Server tool built from Spar's published packages; the checks that need the user listed.
+
+## 2026-12-02, The black-box tree limit raised to 30 s (user decision)
+
+In M3's second CI run (PR sotsera/spar#7, head ebbd3f5), `Spar.PackageTests`' single-file app on the Windows runner
+failed its teardown: "Processes of the app were still running 10 s after it exited" (four process ids, not identified),
+after the app had exited cleanly; the same job passed in the first run. The user raised the limit: the black-box
+fixture now waits 30 s for the app's whole process tree after an exit, and after it ends the tree
+(`SparBlackBoxApp.TreeLimit`, and the default of `WaitForProcessTreeExitAsync`). This replaces "the process tree 10 s
+after an exit" in the black-box fixture's defaults (decision "The black-box fixture (implementation record; choices for
+review)", item 8). A leak still fails the test, 30 s after the exit instead of 10.
