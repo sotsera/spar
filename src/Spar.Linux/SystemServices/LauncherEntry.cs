@@ -24,6 +24,11 @@ internal sealed class LauncherEntry
     private readonly string _path;
     private readonly Lock _gate = new();
 
+    // The session bus, kept for the app's life. GLib keeps the bus connection only while someone holds it: one taken
+    // and released for each update closed with the update still queued, and of a pause's three updates (progress,
+    // paused, count) only the first reached the dock (M3's second CI run).
+    private nint _bus;
+
     public LauncherEntry(string desktopId, HostLog log, IReadOnlyList<string>? dataFolders = null)
     {
         _log = log;
@@ -54,21 +59,17 @@ internal sealed class LauncherEntry
 
         lock (_gate)
         {
-            var bus = DBus.Bus(GLib.BusSession, out var noBus);
-            if (bus == 0)
+            if (_bus == 0)
             {
-                _log.Warn($"Launcher entry: no session bus ({noBus}).");
-                return;
+                _bus = DBus.Bus(GLib.BusSession, out var noBus);
+                if (_bus == 0)
+                {
+                    _log.Warn($"Launcher entry: no session bus ({noBus}).");
+                    return;
+                }
             }
 
-            try
-            {
-                Emit(bus, taskbar.State);
-            }
-            finally
-            {
-                GLib.g_object_unref(bus);
-            }
+            Emit(_bus, taskbar.State);
         }
     }
 

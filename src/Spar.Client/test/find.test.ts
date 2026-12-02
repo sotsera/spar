@@ -204,6 +204,27 @@ describe("find", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
+  test("Enter right after typing moves once the search typed last is answered, not before", async () => {
+    document.body.innerHTML = "<p>needle needle</p>";
+    const host = connected();
+    find.openBar();
+    const field = document.querySelector<HTMLInputElement>("[data-spar-find-field]")!;
+
+    field.value = "needle";
+    field.dispatchEvent(new Event("input"));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(hostCalls(host, "find")).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const movesBeforeTheAnswer = hostCalls(host, "findNext").length;
+    // The engine counts the bar's field too: its answer lands on the page's first match, then Enter moves on.
+    answer(host, hostCalls(host, "find")[0]!.id, { count: 3, index: 2 });
+    await vi.waitFor(() => expect(hostCalls(host, "findNext")).toHaveLength(1));
+    answer(host, hostCalls(host, "findNext")[0]!.id, { count: 3, index: 3 });
+    await vi.waitFor(() => expect(find.matches()).toEqual({ count: 2, index: 2 }));
+
+    expect(movesBeforeTheAnswer).toBe(0);
+  });
+
   test("a search the page has replaced sends no move of its own past the bar's field", async () => {
     document.body.innerHTML = "<p>needle</p>";
     const host = connected();

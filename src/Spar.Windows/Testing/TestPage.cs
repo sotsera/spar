@@ -345,7 +345,9 @@ internal sealed class TestPage : IDisposable
 
     private static bool IsContextGone(DevToolsException exception) =>
         exception.Error is { } error
-        && (error.Contains("context", StringComparison.OrdinalIgnoreCase) || error.Contains("Inspected target navigated", StringComparison.Ordinal));
+        && (error.Contains("context", StringComparison.OrdinalIgnoreCase) || error.Contains("Inspected target navigated", StringComparison.Ordinal)
+            // A renderer ended on purpose (Reload page): its documents are gone until the reload makes new ones.
+            || error.Contains("Target crashed", StringComparison.Ordinal));
 
     private async Task<int> EngineContextAsync(TimeSpan wait)
     {

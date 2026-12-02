@@ -55,7 +55,8 @@ public sealed class LinuxNativeServicesTests
         using var keyring = StartKeyring(daemon);
         try
         {
-            await WaitForServiceAsync(store);
+            await WaitForOwnerAsync(keyring);
+            await WaitForServiceAsync(store, keyring);
             var missing = await store.GetAsync("prod-sql", Token);
             var stored = await store.SetAsync("prod-sql", "p@ss wörd", Token);
             var read = await store.GetAsync("prod-sql", Token);
@@ -86,8 +87,9 @@ public sealed class LinuxNativeServicesTests
     /// <summary>The keyring's daemon on the private session's bus, its keyring unlocked with an empty password.</summary>
     private static Process StartKeyring(string daemon)
     {
-        // Started before the store's first call, so the bus never starts one of its own, whose keyring would be locked.
-        var start = new ProcessStartInfo(daemon, ["--foreground", "--unlock", "--components=secrets"])
+        // With --replace: an earlier test of the run may have made the bus start one of its own (D-Bus activation), whose
+        // keyring is locked and has no login collection; it passed alone and failed in CI's full run (M3's CI runs).
+        var start = new ProcessStartInfo(daemon, ["--replace", "--foreground", "--unlock", "--components=secrets"])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -112,7 +114,7 @@ public sealed class LinuxNativeServicesTests
     /// it has made its login keyring from the password on standard input, and a store then failed with "Object does not
     /// exist at path /org/freedesktop/secrets/collection/login" (M3's first CI run).
     /// </summary>
-    private static async Task WaitForServiceAsync(LinuxCredentials store)
+    private static async Task WaitForServiceAsync(LinuxCredentials store, Process keyring)
     {
         var until = DateTime.UtcNow.AddSeconds(10);
         while (true)
@@ -124,9 +126,65 @@ public sealed class LinuxNativeServicesTests
                 return;
             }
 
-            Assert.True(DateTime.UtcNow < until, $"The Secret Service did not answer within 10 s: {probe.Error}.");
+            if (DateTime.UtcNow >= until)
+            {
+                // Built only now: Describe ends the daemon to read what it said.
+                Assert.Fail($"The Secret Service did not answer within 10 s: {probe.Error}. The keyring daemon: {Describe(keyring)}");
+            }
+
             await Task.Delay(100, Token);
         }
+    }
+
+    /// <summary>
+    /// Waits until <c>org.freedesktop.secrets</c> belongs to the daemon the test started, by its process id
+    /// (<c>GetConnectionUnixProcessID</c>, which starts nothing). In the full run the bus had already started a daemon of
+    /// its own for the name (D-Bus activation, traced with strace in the CI image: <c>--start</c>, before this test), locked
+    /// and without the login collection; any owner was not enough, and the test's store calls went to that one (M3's CI
+    /// runs).
+    /// </summary>
+    private static async Task WaitForOwnerAsync(Process keyring)
+    {
+        var until = DateTime.UtcNow.AddSeconds(10);
+        var owner = "";
+        while (true)
+        {
+            var asked = await Process.RunAndCaptureTextAsync(new ProcessStartInfo("dbus-send",
+                ["--session", "--print-reply", "--dest=org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.GetConnectionUnixProcessID", "string:org.freedesktop.secrets"])
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            }, Token);
+            owner = (asked.StandardOutput + asked.StandardError).Trim();
+            if (owner.EndsWith($"uint32 {keyring.Id}", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (DateTime.UtcNow >= until)
+            {
+                Assert.Fail($"org.freedesktop.secrets was not the test's daemon (pid {keyring.Id}) within 10 s: {owner}; the daemon: {Describe(keyring)}");
+            }
+
+            await Task.Delay(20, Token);
+        }
+    }
+
+    /// <summary>Whether the keyring daemon the test started is still running, and what it said if it ended.</summary>
+    private static string Describe(Process keyring)
+    {
+        var running = !keyring.HasExited;
+        if (running)
+        {
+            keyring.Kill();
+            keyring.WaitForExit(5000);
+        }
+
+        var data = Environment.GetEnvironmentVariable("XDG_DATA_HOME") ?? "";
+        var keyrings = Path.Combine(data, "keyrings");
+        var files = Directory.Exists(keyrings) ? string.Join(", ", Directory.GetFiles(keyrings).Select(Path.GetFileName)) : "no folder";
+        var said = $"{keyring.StandardError.ReadToEnd().Trim()} {keyring.StandardOutput.ReadToEnd().Trim()}";
+        return $"{(running ? "was running, ended by the test" : $"had ended with {keyring.ExitCode}")}; {keyrings}: {files}; it said: {said}";
     }
 
     /// <summary>

@@ -339,6 +339,8 @@ class FindBar {
   #caret: [number, number] = [0, 0];
   /** The find calls of the bar not answered yet. */
   #inFlight = 0;
+  /** The bar's latest search, answered once its own move past the field's matches is done too. */
+  #searching: PromiseLike<unknown> = Promise.resolve();
 
   constructor() {
     const root = document.createElement("div");
@@ -457,7 +459,9 @@ class FindBar {
   }
 
   #search(): void {
-    this.#keepFocus(find.start(this.#field.value));
+    const call = find.start(this.#field.value);
+    this.#searching = call;
+    this.#keepFocus(call);
   }
 
   /**
@@ -474,7 +478,10 @@ class FindBar {
 
     document.getSelection()?.removeAllRanges();
 
-    this.#keepFocus(direction === "next" ? find.next() : find.previous(), had);
+    // A move waits for the search typed last: sent before it was answered, the move went to the older search and the
+    // newer answer then put the active match back on the first (Enter right after typing; M3's second CI run).
+    const go = (): PromiseLike<unknown> => (direction === "next" ? find.next() : find.previous());
+    this.#keepFocus(Promise.resolve(this.#searching).then(go, go), had);
   }
 
   /**
