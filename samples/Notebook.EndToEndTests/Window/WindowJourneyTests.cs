@@ -166,6 +166,9 @@ public sealed class WindowJourneyTests
             Value(await pages.CreateAsync(new CreatePage(title, null), Token));
         }
 
+        // The first page has its three pages before the reload: it answers each change of the list over the bridge, and
+        // answers still on their way when the reload started arrived between documents (a warning; Linux in CI).
+        await Expect(notebook.Sidebar.GetByRole(SparRole.Listitem)).ToHaveCountAsync(3);
         await notebook.Page.ReloadAsync();
         await Expect(notebook.Sidebar.GetByRole(SparRole.Listitem)).ToHaveCountAsync(3);
 

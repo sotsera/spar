@@ -20,10 +20,54 @@ internal sealed partial class BrowserView
     private bool _findStarted;
 
     /// <summary>
+    /// The request with the engine now; the next one waits for it to be answered, as on Linux. Each keystroke in the bar
+    /// starts a search, and starts and moves sent while one was still with the engine left the bar without an answer
+    /// for the last search (the Notebook's journey in M3's CI runs); a move's <c>ActiveMatchIndexChanged</c> does not
+    /// say which request it answers either.
+    /// </summary>
+    private Task _findTurn = Task.CompletedTask;
+
+    /// <summary>The searches asked for: a request whose search was replaced before its turn is answered with no matches.</summary>
+    private int _findSearch;
+
+    /// <summary>
     /// Highlights every match of <paramref name="text"/> and makes the first active. <c>Start</c> completes with the
     /// count already final (M1b step 9).
     /// </summary>
-    public async Task<FindMatches> FindStartAsync(string text, bool matchCase)
+    public Task<FindMatches> FindStartAsync(string text, bool matchCase)
+    {
+        var search = ++_findSearch;
+        return FindTurnAsync(search, () => FindStartNowAsync(text, matchCase));
+    }
+
+    /// <summary>
+    /// Moves the active match forward or back, wrapping. The index changes with <c>ActiveMatchIndexChanged</c>, which
+    /// each move raised in M1b step 9; the move waits for it, at most a second.
+    /// </summary>
+    public Task<FindMatches> FindMoveAsync(bool forward) => FindTurnAsync(_findSearch, () => FindMoveNowAsync(forward));
+
+    /// <summary>
+    /// Runs <paramref name="request"/> once the request before it was answered (UI thread: the turn's continuation runs
+    /// on the thread that ends the previous turn, which is this one). A newer search asked meanwhile answers it with no
+    /// matches without sending it.
+    /// </summary>
+    private async Task<FindMatches> FindTurnAsync(int search, Func<Task<FindMatches>> request)
+    {
+        var previous = _findTurn;
+        var mine = new TaskCompletionSource();
+        _findTurn = mine.Task;
+        try
+        {
+            await previous;
+            return search == _findSearch ? await request() : FindMatches.None;
+        }
+        finally
+        {
+            mine.SetResult();
+        }
+    }
+
+    private async Task<FindMatches> FindStartNowAsync(string text, bool matchCase)
     {
         if (FindSession() is not { } find || _environment is not ICoreWebView2Environment15 environment)
         {
@@ -53,11 +97,7 @@ internal sealed partial class BrowserView
         return MatchesOf(find);
     }
 
-    /// <summary>
-    /// Moves the active match forward or back, wrapping. The index changes with <c>ActiveMatchIndexChanged</c>, which
-    /// each move raised in M1b step 9; the move waits for it, at most a second.
-    /// </summary>
-    public async Task<FindMatches> FindMoveAsync(bool forward)
+    private async Task<FindMatches> FindMoveNowAsync(bool forward)
     {
         if (_find is not { } find || !_findStarted || find.GetMatchCount() == 0)
         {
@@ -83,6 +123,8 @@ internal sealed partial class BrowserView
     /// <summary>Clears the highlights of the last search, if one is open.</summary>
     public void FindStop()
     {
+        // Requests still waiting for their turn belong to the search this ends.
+        _findSearch++;
         if (_find is { } find && _findStarted)
         {
             find.Stop();
