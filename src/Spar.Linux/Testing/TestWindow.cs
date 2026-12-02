@@ -232,7 +232,39 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         var (window, x, y) = await GeometryAsync();
         if (await _process.Input.PointerAsync(window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), pointer))
         {
-            await InputArrivedAsync(before);
+            var answer = await InputArrivedAsync(before);
+            if (pointer.Kind != SparTestPointerKind.Move && (answer is null || answer.Contains("\"seen\":false", StringComparison.Ordinal)))
+            {
+                await NoteUnseenAsync(pointer, window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), answer);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A press, release or wheel event the page did not count within a second: what the display had then (the window
+    /// under the point, a pointer grab by another connection, who held the input), in the window's log and, in a run with
+    /// a results folder (<c>SPAR_TEST_RESULTS</c>, which CI keeps), in <c>linux-input.log</c> there. Clicks that reached
+    /// no page failed tests in CI now and then, and in none of 8 full runs in the CI image locally (32 and 4 CPUs); this
+    /// says what the display was doing. Moves are left out: a move in a drag GDK grabbed, or over an unfocused window, is
+    /// often not counted, and the grab probe is not worth its instant there.
+    /// </summary>
+    private async Task NoteUnseenAsync(SparTestPointer pointer, nuint window, int x, int y, string? answer)
+    {
+        var state = await _process.Input.DescribeAsync(window, x, y);
+        var line = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{DateTime.UtcNow:HH:mm:ss.fff} {_app.Catalog.AppAssembly?.GetName().Name} {pointer.Kind} not seen by the page ({answer ?? "no answer"}): {state}");
+        _log.Warn("Input: " + line);
+        if (Environment.GetEnvironmentVariable("SPAR_TEST_RESULTS") is { Length: > 0 } results)
+        {
+            try
+            {
+                Directory.CreateDirectory(results);
+                await File.AppendAllTextAsync(Path.Combine(results, "linux-input.log"), line + "\n");
+            }
+            catch (IOException)
+            {
+                // Another test process writing the same line's file: the window's log keeps it.
+            }
         }
     }
 

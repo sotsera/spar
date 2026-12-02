@@ -344,6 +344,58 @@ internal sealed class XInput
         }
     }
 
+    /// <summary>
+    /// What the display had at a point, for a pointer event the page did not count: the top-level window under it, whether
+    /// another connection held the pointer (found by trying to grab it for an instant: X has no query), and which window
+    /// held this display's input with how many keys and buttons down.
+    /// </summary>
+    public async Task<string> DescribeAsync(nuint window, int x, int y)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            var root = XDefaultRootWindow(_display);
+            var under = Under(root, x, y);
+            var grab = XGrabPointer(_display, root, 0, 0, 1, 1, 0, 0, 0);
+            if (grab == 0)
+            {
+                XUngrabPointer(_display, 0);
+            }
+
+            XSync(_display, 0);
+            nuint owner;
+            int down;
+            lock (_inputGate)
+            {
+                owner = _inputOwner;
+                down = _inputDown;
+            }
+
+            var pointer = grab switch
+            {
+                0 => "free",
+                1 => "grabbed by another connection",
+                4 => "frozen by another grab",
+                _ => $"not grabbable ({grab})",
+            };
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"target 0x{window:x} at {x},{y}; under the point 0x{under:x}; pointer {pointer}; input held by 0x{owner:x} with {down} down");
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>The top-level window under a point of the root.</summary>
+    private unsafe nuint Under(nuint root, int x, int y)
+    {
+        int tx = 0, ty = 0;
+        nuint child = 0;
+        XTranslateCoordinates(_display, root, root, x, y, &tx, &ty, &child);
+        return child;
+    }
+
     private async Task<bool> SendPointerAsync(nuint window, int x, int y, SparTestPointer pointer)
     {
         await _lock.WaitAsync();
