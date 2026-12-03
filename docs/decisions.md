@@ -6291,3 +6291,37 @@ Proposals 2–6 of the M4 distribution spike (`spikes/distribution/RESULTS.md`),
    exits 3 on a system without WebKitGTK); bundling WebKitGTK was not tried.
 5. **The Linux publication drops the Windows host's symbols:** the Linux publish folder carried `Spar.Windows.pdb`
    beside `Spar.pdb`, `Spar.Linux.pdb` and `Spar.OpenTelemetry.pdb`. Whether symbols ship at all stays M4e's question.
+
+## 2026-12-03, M4a's decide-first questions (user decision)
+
+The user accepted all ten recommendations of M4a, "distribution and upgrades" (plan, "M4a", "Decide first"):
+1. a spike first, `spikes/packaging`, in Windows Sandbox: the MSIX manifest's opt-out of the data root's redirection;
+   makeappx and signtool from `Microsoft.Windows.SDK.BuildTools` and WiX from `WixToolset.Sdk` with no Windows SDK
+   installed; a moved or copied bare executable's tray icon;
+2. a package's facts from the app's project: `SparAppName`, `Version`, `Company`, `Description`, a new `SparAppIcon`
+   (one square PNG of at least 256 px, every icon made from it) and, for MSIX only, `SparMsixPublisher`; a missing
+   fact a format needs is a build error naming the property;
+3. packages from `dotnet publish -p:SparPackages=…` (`exe`, `msix`, `msi` on Windows; `deb`, `rpm`, `flatpak` on
+   Linux) into `bin/Production/packages/`; Windows' tools from NuGet packages Spar pins, if the spike shows they work
+   without an installed SDK; `dpkg-deb` and `rpmbuild` from the build machine, reported by `spar doctor`; Flatpak's
+   files written by Spar and `flatpak-builder` run when installed;
+4. WiX 6.0.2 pinned by Spar, `SparWixVersion` for an app that accepted WiX 7's EULA itself; Spar never accepts it;
+5. one dual-purpose MSI, per machine by default and per user with `MSIINSTALLPERUSER=1`, its upgrade code a
+   name-based GUID of the app id, a major upgrade on every version;
+6. `SparSignCommand` with `{file}`, run on the executable before packing and on each package after, Production only,
+   a failure failing the publish; `msix` without it a build error; Spar's tests sign with a test certificate trusted
+   only inside Windows Sandbox;
+7. upgrades: `app-version.json` in the data root; `spar.OnUpgrade((from, to, services) => …)` once before any window,
+   after the settings records migrated; a failed upgrade exit code 11 with the data left as it was; data newer than
+   the app exit code 12 unless `spar.AllowDowngrade()`; the web profiles kept untouched; both codes added to plan
+   section 3's table;
+8. Spar's packages to nuget.org from a GitHub Actions release workflow with trusted publishing on a `v0.x.y[-preview.n]`
+   tag, SourceLink and deterministic builds, first `0.1.0-preview.1`; the nuget.org account, its trusted-publishing
+   policy, the `Spar.` prefix reservation and the first tag are the user's;
+9. one slice in nine steps: the spike; package facts and the app icon; upgrades; signing with `exe` and `msix`; the
+   MSI; deb and rpm with the Linux publication without `Spar.Windows.pdb`; Flatpak; Spar's packages; the Notebook and
+   the exit's proof;
+10. the exit's proof: every format built by the SDK in CI, installed, upgraded with a data migration, refused on a
+    downgrade and removed in Windows Sandbox and stock Linux containers with the black-box tests against each
+    installed app; Flatpak on a real desktop and signing with the user's certificate or account as checks that need
+    the user.
