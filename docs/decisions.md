@@ -6325,3 +6325,14 @@ The user accepted all ten recommendations of M4a, "distribution and upgrades" (p
     downgrade and removed in Windows Sandbox and stock Linux containers with the black-box tests against each
     installed app; Flatpak on a real desktop and signing with the user's certificate or account as checks that need
     the user.
+
+## 2026-12-03, The MSI needs the app's own WiX (user decision; replaces item 4 of "M4a's decide-first questions")
+
+Item 4 pinned WiX 6.0.2 in Spar because, in the distribution spike, 6.0.2 asked nothing while WiX 7 asks to accept its
+Open Source Maintenance Fee EULA. The premise was wrong: `WixToolset.Sdk` 6.0.2's package declares the same licence
+(`OSMFEULA.txt`, `<license type="file">`), whose terms bind whoever accesses or uses the binary release; WiX 7 only asks
+explicitly. The fee applies only to users that generate revenue with the software. Pinned in Spar, every app's build
+would have agreed to it silently. The user chose: Spar never brings WiX in by itself. The `msi` format works only when
+the app's own project references `WixToolset.Sdk` (the version it chooses) and sets a property saying its owner
+accepted WiX's licence; without both, `msi` is a build error that says so and names the licence. Spar's own tests and
+CI use WiX as non-revenue use. `SparWixVersion` is dropped.

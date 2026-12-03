@@ -1170,6 +1170,9 @@ Known:
 4. **WiX's version.** WiX 7 asks to accept its Open Source Maintenance Fee EULA before it builds; 6.0.2 asked nothing in
    the spike. Recommended: WiX 6.0.2 pinned by Spar, with a property `SparWixVersion` for an app that has accepted
    WiX 7's EULA itself; accepting it is never Spar's. Not taken: WiX 7 by default.
+   **Replaced** (decision "The MSI needs the app's own WiX"): 6.0.2's package carries the same EULA, binding by use, so
+   Spar brings in no WiX; `msi` needs the app's own `WixToolset.Sdk` reference and a property saying its owner
+   accepted WiX's licence.
 5. **The MSI's scope.** Recommended: one dual-purpose MSI (`HKMU`, as in the spike): per machine by default, which is
    what IT deploys, and per user with `msiexec /i … MSIINSTALLPERUSER=1` with no administrator rights; its upgrade
    code a name-based GUID of the app id, so every version upgrades the last; a major upgrade on every version, with
