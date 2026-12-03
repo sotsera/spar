@@ -86,7 +86,7 @@ public sealed class LinuxPackageTests : IDisposable
     }
 
     [Fact]
-    public void The_desktop_file_names_the_app_its_executable_its_icon_and_its_window_class()
+    public void The_desktop_file_names_the_app_its_executable_its_icon_its_window_class_and_its_categories()
     {
         var task = Layout(Publication(), Folder("staging"));
 
@@ -95,9 +95,27 @@ public sealed class LinuxPackageTests : IDisposable
         var desktop = File.ReadAllText(Path.Combine(task.Root, "usr/share/applications/com.example.Notes.desktop"));
         Assert.Equal(
             "[Desktop Entry]\nType=Application\nName=Contoso Notes\nComment=Notes kept on your own machine\n" +
-            "Exec=/usr/lib/com.example.Notes/Notes\nIcon=com.example.Notes\nTerminal=false\nStartupWMClass=com.example.Notes\n",
+            "Exec=/usr/lib/com.example.Notes/Notes\nIcon=com.example.Notes\nTerminal=false\nStartupWMClass=com.example.Notes\n" +
+            "Categories=Office;Finance;\n",
             desktop);
     }
+
+    [Theory]
+    [InlineData("Utility", "Utility")]
+    [InlineData(" Office ; Finance ;", "Office;Finance")]
+    [InlineData("Development;IDE;Development", "Development;IDE")]
+    [InlineData("AudioVideo;Player", "AudioVideo;Player")]
+    public void The_categories_are_the_menu_s_names_with_one_main_category(string value, string expected) =>
+        Assert.Equal(expected, string.Join(';', LinuxPackage.Categories(value)!));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ; ")]
+    [InlineData("Finance")]
+    [InlineData("Office Suite")]
+    [InlineData("Office;X_Tools")]
+    public void Categories_without_a_main_one_or_with_other_characters_are_refused(string value) =>
+        Assert.Null(LinuxPackage.Categories(value));
 
     [Fact]
     public void The_control_file_names_the_package_its_maintainer_its_size_and_the_host_s_libraries()
@@ -280,12 +298,13 @@ public sealed class LinuxPackageTests : IDisposable
         task.AppId = "_contoso.Notes";
         task.Version = "v2";
         task.RuntimeIdentifier = "linux-musl-x64";
+        task.Categories = "Finance";
 
         var (succeeded, engine) = Run(task);
 
         Assert.False(succeeded);
         Assert.All(engine.Errors, error => Assert.Equal("SPAR147", error.Code));
-        string[] properties = ["Company", "SparAppName", "SparAppId '_contoso.Notes'", "Version 'v2'", "RuntimeIdentifier 'linux-musl-x64'"];
+        string[] properties = ["Company", "SparAppName", "SparAppId '_contoso.Notes'", "Version 'v2'", "RuntimeIdentifier 'linux-musl-x64'", "SparAppCategories 'Finance'"];
         Assert.Equal(properties.Length, engine.Errors.Count);
         foreach (var (error, property) in engine.Errors.Zip(properties))
         {
@@ -355,6 +374,7 @@ public sealed class LinuxPackageTests : IDisposable
             Company = "Contoso",
             Description = "Notes kept on your own machine",
             Version = "2.5.1-preview.2",
+            Categories = "Office;Finance",
             RuntimeIdentifier = "linux-x64",
         };
     }

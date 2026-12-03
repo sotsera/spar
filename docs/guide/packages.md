@@ -1,6 +1,6 @@
 ---
 title: Packages and signing
-description: Publish a Spar app as a signed executable, an MSIX package, an MSI, a deb or an rpm, with its name, icon and publisher from the project.
+description: Publish a Spar app as a signed executable, an MSIX package, an MSI, a deb, an rpm or a Flatpak, with its name, icon and publisher from the project.
 ---
 
 # Packages and signing
@@ -14,7 +14,7 @@ dotnet publish Notes -c Release -p:SparPackages=exe%3Bmsix%3Bmsi
 On Linux, the same publish makes the Linux packages:
 
 ```bash
-dotnet publish Notes -c Release -p:SparPackages=deb%3Brpm
+dotnet publish Notes -c Release -p:SparPackages=deb%3Brpm%3Bflatpak
 ```
 
 `%3B` is an escaped `;`, the separator between formats on a command line. The packages go to `Notes/bin/Production/packages/`, named `<app>-<version>-<architecture>.<format>`:
@@ -26,10 +26,11 @@ dotnet publish Notes -c Release -p:SparPackages=deb%3Brpm
 | `msi` | A Windows Installer package, per user by default or per machine, as IT deploys it; Windows 10 too | WiX, referenced by the app (section 2), the facts below |
 | `deb` | A Debian and Ubuntu package, installed with `apt` with the libraries the app needs | `dpkg-deb` on the build machine, the facts below |
 | `rpm` | A Fedora package, installed with `dnf` with the libraries the app needs | `rpmbuild` on the build machine, the facts below |
+| `flatpak` | A single-file Flatpak bundle, for any distribution with Flatpak, running in Flatpak's sandbox on the GNOME runtime | `flatpak-builder`, and the GNOME runtime and SDK on the build machine (section 5), the facts below |
 
 Packages are made on the OS they are for, as the executable is: the Windows formats on Windows, for `win-x64` or `win-arm64`, and the Linux formats on Linux, for `linux-x64` or `linux-arm64`. Only a Production publish (`-c Release`) makes packages or signs.
 
-`dpkg-deb` comes with Debian and Ubuntu; on Fedora, install it with `sudo dnf install dpkg`. `rpmbuild` comes with `sudo dnf install rpm-build` on Fedora, and with `sudo apt install rpm` on Debian and Ubuntu. `spar doctor` says whether each is installed.
+`dpkg-deb` comes with Debian and Ubuntu; on Fedora, install it with `sudo dnf install dpkg`. `rpmbuild` comes with `sudo dnf install rpm-build` on Fedora, and with `sudo apt install rpm` on Debian and Ubuntu. `flatpak-builder` comes with `sudo apt install flatpak flatpak-builder` on Debian and Ubuntu, and with `sudo dnf install flatpak flatpak-builder` on Fedora. `spar doctor` says whether each is installed.
 
 ## 1. The app's facts
 
@@ -53,12 +54,14 @@ A package shows the app's name, icon, publisher and description, in the installe
 - `Version` is the app's version. The Windows packages take their numbers from `FileVersion`, which is the version's numbers and a 0 unless you set it (`1.4.0` gives `1.4.0.0`). The MSIX uses all four, each at most 65535. The MSI uses the first three, as Windows Installer compares only those: the first two at most 255, the third at most 65535. The deb and the rpm take `Version` itself, with `~` for a prerelease's hyphen (`1.4.0-preview.1` becomes `1.4.0~preview.1`), so a prerelease sorts before its release; it may hold letters, digits and `. + -`.
 - `SparAppName` names the Start menu entry and the Linux applications menu's entry and, for the MSI, the install folder, so it cannot hold `< > : " / \ | ? *`.
 - `SparAppIcon` becomes the executable's icon, the MSIX's logos, the MSI's icon in Settings and the Linux packages' icon.
-- `Company` is the publisher people see. The MSIX, the MSI, the deb (its maintainer) and the rpm (its vendor) need it; the MSIX also needs `Description`, which the others show when it is set.
+- `Company` is the publisher people see. The MSIX, the MSI, the deb (its maintainer) and the rpm (its vendor) need it; the MSIX also needs `Description`, which the others show when it is set. The Flatpak names `Company` as its developer when it is set.
 - `SparMsixPublisher` must equal the subject of the certificate that signs the MSIX, or Windows refuses to install it. Read it from the certificate's details, or with `Get-PfxCertificate contoso.pfx | Select-Object Subject` in PowerShell.
 
-The rpm also names the app's licence: set `PackageLicenseExpression`, the [SPDX expression](https://learn.microsoft.com/nuget/reference/msbuild-targets#packing-a-license-expression-or-a-license-file) .NET packages use (`MIT`, for instance); without it the rpm says `NOASSERTION`. The Linux packages are named after `SparAppId`, in lower case with hyphens for underscores (`com.example.notes`): that is the name `apt` and `dnf` show and remove.
+The rpm and the Flatpak also name the app's licence: set `PackageLicenseExpression`, the [SPDX expression](https://learn.microsoft.com/nuget/reference/msbuild-targets#packing-a-license-expression-or-a-license-file) .NET packages use (`MIT`, for instance); without it the rpm says `NOASSERTION` and the Flatpak names none. The deb and the rpm are named after `SparAppId`, in lower case with hyphens for underscores (`com.example.notes`): that is the name `apt` and `dnf` show and remove. The Flatpak is named `SparAppId` itself, which for a Flatpak needs at least three parts, such as `com.example.Notes`.
 
-A fact a format needs and does not have fails the publish, naming the property: SPAR143 for the MSIX, SPAR146 for the MSI, SPAR147 for the deb and the rpm.
+The Linux packages put the app in the applications menu under `SparAppCategories`, one or more [freedesktop.org categories](https://specifications.freedesktop.org/menu-spec/latest/category-registry.html) separated by semicolons, at least one of them a main category such as `Office`, `Development` or `Utility`; it is `Utility` unless you set it (`<SparAppCategories>Office;Finance</SparAppCategories>`).
+
+A fact a format needs and does not have fails the publish, naming the property: SPAR143 for the MSIX, SPAR146 for the MSI, SPAR147 for the deb and the rpm, SPAR148 for the Flatpak.
 
 ## 2. The MSI's WiX
 
@@ -102,7 +105,7 @@ An MSIX must be signed with SHA-256 (`/fd SHA256`), the hash makeappx packs it w
 
 An MSI need not be signed to install; sign it so Windows can name you as its publisher. Before it installs, Windows Installer checks every MSI against the machine's software restriction policy. On a machine with no network that check took about 120 seconds in our tests, signed or not, while the same machine installed an MSIX in a few seconds.
 
-On Linux the command gets the same files, through `/bin/sh`: the executable, then the deb and the rpm. Linux checks no signature on an executable, and `apt` checks the signature of the repository a deb comes from rather than of the deb itself. An rpm can carry a signature of its own, made with a GPG key by `rpmsign --addsign` and checked by `rpm -K`. A command that signs only the rpm can look at `{file}`'s extension and leave the other files as they are.
+On Linux the command gets the same files, through `/bin/sh`: the executable, then the deb, the rpm and the Flatpak. Linux checks no signature on an executable, and `apt` checks the signature of the repository a deb comes from rather than of the deb itself. An rpm can carry a signature of its own, made with a GPG key by `rpmsign --addsign` and checked by `rpm -K`. Flatpak, like `apt`, checks the signatures of the repositories it installs from, and installs a bundle file without one. A command that signs only the rpm can look at `{file}`'s extension and leave the other files as they are.
 
 ## 4. What each package holds
 
@@ -130,7 +133,37 @@ Each version replaces the one installed the same way, a rebuild of the same vers
 
 Keep the `./`: without it, `apt` and `dnf` look for a package of that name in their repositories. A newer version installs over the one installed, also while the app runs: the running app goes on until it exits, and its next start is the new version. `apt` asks before installing an older version than the one installed, and `apt install -y` refuses it unless `--allow-downgrades` is added; `dnf` installs it. The older app then refuses to start on data a newer version wrote, as on Windows. The app keeps its settings and data in `~/.local/share/<app id>`, and removing the package leaves them there.
 
-## 5. Errors
+**`flatpak`:** the signed executable and everything published beside it (debug symbols aside), an entry in the applications menu named `SparAppName`, the app's icon in each size up to `SparAppIcon`'s, and its AppStream description, which software centres show: the name, the first line of `Description` as its summary, `Company` as its developer, the licence and the version. The app runs on the GNOME runtime, which brings GTK 4 and WebKitGTK; The bundle names Flathub as the runtime's source, so a machine without the runtime can get it from there with the app (the runtime and its graphics drivers take about 1.6 GB on disk, once for every app on it).
+
+| Install | Start | Remove |
+|---|---|---|
+| `flatpak install --user ./Notes-1.4.0-x64.flatpak` | from the applications menu, or `flatpak run com.example.Notes` | `flatpak uninstall --user com.example.Notes` |
+
+Without `--user`, Flatpak installs for every user and asks for an administrator. A newer version installs over the one installed, also while the app runs: the running app goes on until it exits, and its next start is the new version. Installing an older bundle replaces the newer one too; the older app then refuses to start on data a newer version wrote, as on Windows. The app keeps its settings and data in `~/.var/app/<app id>/data/<app id>`, Flatpak's folder for the app, and removing it leaves them there (`flatpak uninstall --delete-data` removes them too).
+
+The sandbox lets the app show its window (Wayland, or X11 where there is no Wayland), use the GPU, and reach the desktop services Spar's features use: the notification area's icon, the file manager for "show in folder", and the session's lock and sleep signals. Files the user picks in an open or save dialog reach the app through Flatpak's portal. Nothing else is open: no network, no files beyond the app's own folder and what the user picks, no devices. To open more, add [Flatpak's permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html) to `SparFlatpakPermissions`, separated by semicolons:
+
+```xml
+<PropertyGroup>
+  <!-- The app reaches a server, and reads and writes the user's Documents folder. -->
+  <SparFlatpakPermissions>--share=network;--filesystem=xdg-documents</SparFlatpakPermissions>
+</PropertyGroup>
+```
+
+Each permission widens what the app, and any page or code it runs, can reach on the user's machine, and software centres list them before installing. `--share=network` lets it reach any server and the local network; `--filesystem=home` or `host` lets it read and change all of the user's files, more than any one feature usually needs; `--device=all` gives it every device, cameras and microphones included; `--socket=session-bus` or `system-bus`, and `--talk-name` with a wildcard, let it call any desktop or system service, which can be a way out of the sandbox. Ask for the narrowest one that serves the feature.
+
+## 5. The Flatpak's runtime
+
+`flatpak-builder` builds the app against the GNOME runtime and SDK, version 51 unless `SparFlatpakRuntimeVersion` says another (`<SparFlatpakRuntimeVersion>50</SparFlatpakRuntimeVersion>`). Spar never installs them: install them once on the build machine from Flathub (about 4 GB on disk with the graphics drivers Flatpak adds):
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.gnome.Platform//51 org.gnome.Sdk//51
+```
+
+A publish without them fails with SPAR148, giving this command. The bundle names Flathub as where its runtime comes from, so `flatpak install` on a machine without the runtime fetches it from there.
+
+## 6. Errors
 
 | Code | Meaning |
 |---|---|
@@ -140,4 +173,5 @@ Keep the `./`: without it, `apt` and `dnf` look for a package of that name in th
 | SPAR144 | `SparSignCommand` has no `{file}`, or it failed for a file |
 | SPAR145 | `exe` on a publication that is not a single file |
 | SPAR146 | The MSI has no WiX reference or no `SparWixLicenseAccepted`, lacks a fact, or has one it cannot use |
-| SPAR147 | The deb or the rpm lacks a fact or has one it cannot use, or `dpkg-deb` or `rpmbuild` is not installed |
+| SPAR147 | The deb or the rpm lacks a fact or has one it cannot use, or `dpkg-deb` or `rpmbuild` is not installed; `SparAppCategories` is not a list of menu categories |
+| SPAR148 | The Flatpak lacks a fact or has one it cannot use (`SparAppId` with fewer than three parts, `SparFlatpakPermissions` or `SparFlatpakRuntimeVersion` it cannot read), or `flatpak-builder`, the GNOME runtime or its SDK is not installed |

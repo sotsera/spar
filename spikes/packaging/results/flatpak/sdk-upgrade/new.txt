@@ -1,0 +1,54 @@
+spar info +1.8 ms: [4befe12d] Host started 14 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.9 ms: [4befe12d] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +1.9 ms: [4befe12d] single instance at 1.9 ms
+spar info +5.5 ms: [4befe12d] Inside a Flatpak with the C locale: LC_CTYPE=C.UTF-8, so WebKit's flatpak-spawn reads the sandbox's environment.
+spar info +21.8 ms: [4befe12d] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +22.3 ms: [4befe12d] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+spar info +22.3 ms: [4befe12d] prerequisites checked at 22.3 ms
+spar info +22.3 ms: [4befe12d] WebAssembly off: JSC_useWasm=false.
+spar info +22.3 ms: [4befe12d] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +22.4 ms: [4befe12d] gpu checked at 22.4 ms
+spar info +24.3 ms: [4befe12d] theme read at 24.3 ms
+spar info +25.4 ms: [4befe12d] services built at 25.4 ms
+spar info +25.4 ms: [4befe12d] Upgrade from 1.2.0 to 1.3.0: the app's upgrade hook runs.
+spar info +25.7 ms: [4befe12d] Upgrade from 1.2.0 to 1.3.0 done in 0 ms.
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+spar info +47.6 ms: [4befe12d] gtk ready at 47.6 ms
+
+(com.example.tests.WindowHost:2): Gtk-WARNING **: 21:03:52.482: Use GtkSettings:gtk-interface-color-scheme instead
+spar info +71.8 ms: [4befe12d] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+spar info +73.2 ms: [4befe12d] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/cache/WebKit
+spar info +76.0 ms: [4befe12d] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied, picker cancelled, history cancelled.
+spar info +76.0 ms: [4befe12d] web view created at 76 ms
+spar info +76.0 ms: [4befe12d] Heartbeat every 5000 ms.
+spar info +271.0 ms: [4befe12d] window shown at 271 ms
+spar info +272.8 ms: [4befe12d] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self' 'sha256-02Wj6gmvGZOe9GuBYggCDI4JSAP6Cfgx5gYlAq4FyCg='; img-src 'self'; font-src 'self'; connect-src spar://app; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 
+spar info +272.8 ms: [4befe12d] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+spar info +273.9 ms: [4befe12d] Network: not available.
+spar info +275.6 ms: [4befe12d] system events: sleep and wake without a delay inhibitor (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1), no lock and unlock (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1) at 275.6 ms
+spar info +572.4 ms: [4befe12d] page committed at 572.4 ms
+spar info +572.5 ms: [4befe12d] Bridge: document 03cbdd9ffe7b79ab opened.
+spar info +572.5 ms: [4befe12d] Heartbeat armed for the new document.
+spar info +597.4 ms: [4befe12d] first bridge message at 597.4 ms
+spar info +597.7 ms: [4befe12d] first bridge reply at 597.7 ms
+spar info +597.7 ms: [4befe12d] ui-ready at 597.7 ms
+spar info +597.7 ms: [4befe12d] Bridge: document 03cbdd9ffe7b79ab reported ui-ready.
+spar info +9802.1 ms: [4befe12d] SIGTERM: the session ends at 9802.1 ms
+spar info +9802.3 ms: [4befe12d] session ending at 9802.3 ms
+spar info +9802.4 ms: [4befe12d] close request 1 sent to the page (sessionEnd) at 9802.4 ms
+spar info +9806.6 ms: [4befe12d] close request 1: the page answered Close at 9806.6 ms
+spar info +9806.6 ms: [4befe12d] session end: the page's guard answered Close at 9806.6 ms
+spar info +9806.7 ms: Close request for window main (SessionEnd): the backend's guard answered Close
+spar info +9806.8 ms: [4befe12d] session end: the backend's guard answered Close at 9806.8 ms
+spar info +9806.9 ms: [4befe12d] closing at 9806.9 ms
+spar info +9806.9 ms: [4befe12d] Heartbeat: 1 ticks, 2 pings, longest tick on the UI thread 0.024 ms.
+spar info +9808.3 ms: [4befe12d] page close work done at 9808.3 ms
+spar info +9808.3 ms: [4befe12d] Bridge: document 03cbdd9ffe7b79ab closed (window closing).
+spar info +9808.3 ms: [4befe12d] calls stopped at 9808.3 ms
+spar info +9808.3 ms: [4befe12d] calls settled at 9808.3 ms
+spar info +9809.5 ms: [4befe12d] window destroyed at 9809.5 ms
+spar info +9817.3 ms: [4befe12d] web processes exited after 8 ms at 9817.3 ms
+spar info +9817.6 ms: [4befe12d] services disposed at 9817.6 ms
+spar info +9817.6 ms: [4befe12d] session end: window closed, last work done; SIGTERM held 15 ms at 9817.6 ms
+spar info +9817.6 ms: [4befe12d] exit 0 at 9817.6 ms

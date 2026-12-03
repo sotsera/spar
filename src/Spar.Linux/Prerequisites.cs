@@ -33,6 +33,9 @@ internal static class Prerequisites
 
     private const string GtkComponent = "GTK 4";
 
+    /// <summary>The file Flatpak writes at the root of every sandbox it starts.</summary>
+    private const string FlatpakInfo = "/.flatpak-info";
+
     /// <summary>What a Development build adds to the no-display message; trimmed from Production with the feature switch.</summary>
     internal const string DevelopmentHint =
         " In development, run the page in a browser instead: dotnet run -lp Loopback (or SPAR_HOST=Loopback).";
@@ -110,8 +113,21 @@ internal static class Prerequisites
             return helpers;
         }
 
+        if (InFlatpak(File.Exists))
+        {
+            log.Info("Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.");
+            return null;
+        }
+
         return CheckSandbox(distribution, log);
     }
+
+    /// <summary>
+    /// Whether the app runs inside a Flatpak, which writes <c>/.flatpak-info</c> into every sandbox. There WebKitGTK starts
+    /// its web processes through the Flatpak portal's sub-sandbox (<c>flatpak-spawn --sandbox</c>), never through
+    /// <c>bwrap</c>, which Flatpak's own sandbox refuses (decision "The distribution spike's other proposals", item 3).
+    /// </summary>
+    internal static bool InFlatpak(Func<string, bool> fileExists) => fileExists(FlatpakInfo);
 
     /// <summary>
     /// Whether a message can be shown with GTK 4, for a problem found before the library checks (a relaunch that

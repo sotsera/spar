@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spar Window Host
+Exec=WindowHost
+Icon=com.example.tests.WindowHost
+Terminal=false
+StartupWMClass=com.example.tests.WindowHost
+Categories=Utility;

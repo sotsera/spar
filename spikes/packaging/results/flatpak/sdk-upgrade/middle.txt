@@ -1,0 +1,52 @@
+spar info +1.8 ms: [a55a6c87] Host started 10 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.9 ms: [a55a6c87] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +1.9 ms: [a55a6c87] single instance at 1.9 ms
+spar info +5.4 ms: [a55a6c87] Inside a Flatpak with the C locale: LC_CTYPE=C.UTF-8, so WebKit's flatpak-spawn reads the sandbox's environment.
+spar info +21.4 ms: [a55a6c87] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +21.9 ms: [a55a6c87] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+spar info +22.0 ms: [a55a6c87] prerequisites checked at 22 ms
+spar info +22.0 ms: [a55a6c87] WebAssembly off: JSC_useWasm=false.
+spar info +22.0 ms: [a55a6c87] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +22.1 ms: [a55a6c87] gpu checked at 22.1 ms
+spar info +23.9 ms: [a55a6c87] theme read at 23.9 ms
+spar info +25.0 ms: [a55a6c87] services built at 25 ms
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+spar info +62.5 ms: [a55a6c87] gtk ready at 62.5 ms
+
+(com.example.tests.WindowHost:2): Gtk-WARNING **: 21:03:36.203: Use GtkSettings:gtk-interface-color-scheme instead
+spar info +86.4 ms: [a55a6c87] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+spar info +88.0 ms: [a55a6c87] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/cache/WebKit
+spar info +90.5 ms: [a55a6c87] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied, picker cancelled, history cancelled.
+spar info +90.6 ms: [a55a6c87] web view created at 90.6 ms
+spar info +90.6 ms: [a55a6c87] Heartbeat every 5000 ms.
+spar info +292.1 ms: [a55a6c87] window shown at 292.1 ms
+spar info +293.8 ms: [a55a6c87] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self' 'sha256-02Wj6gmvGZOe9GuBYggCDI4JSAP6Cfgx5gYlAq4FyCg='; img-src 'self'; font-src 'self'; connect-src spar://app; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 
+spar info +293.8 ms: [a55a6c87] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+spar info +294.9 ms: [a55a6c87] Network: not available.
+spar info +296.9 ms: [a55a6c87] system events: sleep and wake without a delay inhibitor (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1), no lock and unlock (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1) at 296.8 ms
+spar info +594.4 ms: [a55a6c87] page committed at 594.4 ms
+spar info +594.4 ms: [a55a6c87] Bridge: document 64e8b18617999211 opened.
+spar info +594.5 ms: [a55a6c87] Heartbeat armed for the new document.
+spar info +619.0 ms: [a55a6c87] first bridge message at 618.9 ms
+spar info +619.2 ms: [a55a6c87] ui-ready at 619.2 ms
+spar info +619.2 ms: [a55a6c87] Bridge: document 64e8b18617999211 reported ui-ready.
+spar info +619.3 ms: [a55a6c87] first bridge reply at 619.3 ms
+spar info +12091.6 ms: [a55a6c87] SIGTERM: the session ends at 12091.6 ms
+spar info +12091.7 ms: [a55a6c87] session ending at 12091.7 ms
+spar info +12091.7 ms: [a55a6c87] close request 1 sent to the page (sessionEnd) at 12091.7 ms
+spar info +12093.7 ms: [a55a6c87] close request 1: the page answered Close at 12093.7 ms
+spar info +12093.8 ms: [a55a6c87] session end: the page's guard answered Close at 12093.8 ms
+spar info +12093.8 ms: Close request for window main (SessionEnd): the backend's guard answered Close
+spar info +12093.9 ms: [a55a6c87] session end: the backend's guard answered Close at 12093.9 ms
+spar info +12094.0 ms: [a55a6c87] closing at 12094 ms
+spar info +12094.0 ms: [a55a6c87] Heartbeat: 2 ticks, 3 pings, longest tick on the UI thread 0.050 ms.
+spar info +12099.4 ms: [a55a6c87] page close work done at 12099.4 ms
+spar info +12099.5 ms: [a55a6c87] Bridge: document 64e8b18617999211 closed (window closing).
+spar info +12099.5 ms: [a55a6c87] calls stopped at 12099.5 ms
+spar info +12099.5 ms: [a55a6c87] calls settled at 12099.5 ms
+spar info +12100.6 ms: [a55a6c87] window destroyed at 12100.6 ms
+spar info +12122.9 ms: [a55a6c87] web processes exited after 22 ms at 12122.9 ms
+spar info +12123.3 ms: [a55a6c87] services disposed at 12123.3 ms
+spar info +12123.3 ms: [a55a6c87] session end: window closed, last work done; SIGTERM held 32 ms at 12123.3 ms
+spar info +12123.4 ms: [a55a6c87] exit 0 at 12123.4 ms

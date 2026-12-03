@@ -195,6 +195,15 @@ jobs:
         if: matrix.lane == 'package-tests' && runner.os == 'Linux'
         run: command -v rpmbuild || { sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm; }
 
+      - name: flatpak-builder and the GNOME runtime for the Flatpak (Linux)
+        # The Flatpak test is skipped without them. The runtime and its SDK, about 4 GB on disk, from Flathub, go to the runner
+        # user's own installation, as the packages guide installs them; Spar never installs them itself.
+        if: matrix.lane == 'package-tests' && runner.os == 'Linux'
+        run: |
+          command -v flatpak-builder || { sudo apt-get update && sudo apt-get install -y --no-install-recommends flatpak flatpak-builder; }
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
+
       - name: Package tests (Spar from its own packages, in a consumer outside the repository)
         # Listed in Spar.slnx but not built or run with it: it packs Spar into a feed of its own and builds an app from it
         # in a temporary folder.

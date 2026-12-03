@@ -1,0 +1,2 @@
+linux packages (deb%3Brpm): executable 6,318,672 B, deb 2,393,044 B, rpm 3,000,079 B
+linux packages (flatpak): executable 6,318,672 B, flatpak 2,410,696 B

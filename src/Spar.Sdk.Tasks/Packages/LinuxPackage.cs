@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Build.Framework;
+using Spar.Sdk.Tasks.Icons;
 
 namespace Spar.Sdk.Tasks.Packages;
 
@@ -16,7 +18,8 @@ internal sealed record LinuxFacts(
     string DebArchitecture,
     string RpmArchitecture,
     string Executable,
-    bool HasIcon);
+    bool HasIcon,
+    IReadOnlyList<string> Categories);
 
 /// <summary>
 /// The files Spar writes for the app's deb and rpm (decisions "M4a's decide-first questions", item 3, and "The
@@ -36,8 +39,16 @@ internal static partial class LinuxPackage
     /// <summary>The spec's file name in the staging folder.</summary>
     public const string SpecFile = "package.spec";
 
+    /// <summary>What <see cref="Categories"/> asks for, after the value in a SPAR147 or SPAR148 message.</summary>
+    public const string CategoriesProblem =
+        "is not a list of menu categories: give one or more freedesktop.org categories separated by semicolons, at least one of them a main category (AudioVideo, Development, Education, Game, Graphics, Network, Office, Science, Settings, System or Utility), such as Office;Finance";
+
     /// <summary>The hicolor sizes the icon is written in, each one the source is at least as large as.</summary>
     public static readonly int[] IconSizes = [16, 24, 32, 48, 64, 128, 256, 512];
+
+    /// <summary>The Desktop Menu Specification's main categories.</summary>
+    private static readonly string[] MainCategories =
+        ["AudioVideo", "Audio", "Video", "Development", "Education", "Game", "Graphics", "Network", "Office", "Science", "Settings", "System", "Utility"];
 
     /// <summary>The folder the publication is installed in.</summary>
     public static string InstallFolder(string appId) => "/usr/lib/" + appId;
@@ -79,30 +90,72 @@ internal static partial class LinuxPackage
     };
 
     /// <summary>
-    /// The desktop file: the app's name and description, its executable by full path (no command is added to
-    /// <c>/usr/bin</c>), its icon by name, and the app id as the window class GTK reports.
+    /// The desktop file: the app's name and description, <paramref name="exec"/> (an <see cref="ExecArgument"/>: the
+    /// executable by full path in the deb and the rpm, which add no command to <c>/usr/bin</c>, and the Flatpak's command,
+    /// which Flatpak rewrites on export), its icon by name, the app id as the window class GTK reports, and its menu
+    /// categories.
     /// </summary>
-    public static byte[] WriteDesktopFile(LinuxFacts facts)
+    public static byte[] WriteDesktopFile(string appId, string name, string description, string exec, bool hasIcon, IReadOnlyList<string> categories)
     {
         var text = new StringBuilder();
         text.Append("[Desktop Entry]\n");
         text.Append("Type=Application\n");
-        text.Append("Name=").Append(DesktopText(facts.Name)).Append('\n');
-        if (facts.Description.Length > 0)
+        text.Append("Name=").Append(DesktopText(name)).Append('\n');
+        if (description.Length > 0)
         {
-            text.Append("Comment=").Append(DesktopText(facts.Description)).Append('\n');
+            text.Append("Comment=").Append(DesktopText(description)).Append('\n');
         }
 
-        var executable = InstallFolder(facts.AppId) + "/" + facts.Executable;
-        text.Append("Exec=").Append(DesktopText(ExecArgument(executable))).Append('\n');
-        if (facts.HasIcon)
+        text.Append("Exec=").Append(DesktopText(exec)).Append('\n');
+        if (hasIcon)
         {
-            text.Append("Icon=").Append(facts.AppId).Append('\n');
+            text.Append("Icon=").Append(appId).Append('\n');
         }
 
         text.Append("Terminal=false\n");
-        text.Append("StartupWMClass=").Append(facts.AppId).Append('\n');
+        text.Append("StartupWMClass=").Append(appId).Append('\n');
+        text.Append("Categories=").Append(string.Join(';', categories)).Append(";\n");
         return Encoding.UTF8.GetBytes(text.ToString());
+    }
+
+    /// <summary>
+    /// <c>SparAppCategories</c> as the desktop file's list: semicolon-separated names of ASCII letters, digits and
+    /// hyphens, at least one of them a main category of the Desktop Menu Specification, which menus file the app under
+    /// (AppStream's check in a Flatpak build refuses a desktop file without one). Null when the value is not such a list.
+    /// </summary>
+    public static IReadOnlyList<string>? Categories(string value)
+    {
+        var names = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToList();
+        if (names.Count == 0 || !names.All(CategoryName().IsMatch))
+        {
+            return null;
+        }
+
+        return names.Any(MainCategories.Contains) ? names : null;
+    }
+
+    /// <summary>
+    /// The app's icon from <c>SparAppIcon</c>, which the executable's build already checked; null without one, and null
+    /// with <paramref name="failed"/> after <paramref name="invalid"/> reported a file that cannot be read.
+    /// </summary>
+    public static RgbaImage? ReadIcon(string icon, TaskEnvironment environment, Action<string, string, string> invalid, out bool failed)
+    {
+        failed = false;
+        if (icon.Trim().Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return PngReader.Read(File.ReadAllBytes(environment.GetAbsolutePath(icon)));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PngFormatException)
+        {
+            invalid("SparAppIcon", icon, $"cannot be read: {exception.Message}");
+            failed = true;
+            return null;
+        }
     }
 
     /// <summary>
@@ -208,7 +261,7 @@ internal static partial class LinuxPackage
     /// One argument of a desktop file's <c>Exec</c>: quoted in double quotes when it has a reserved character, with
     /// <c>" ` $ \</c> escaped inside them, and <c>%</c> doubled (the Desktop Entry Specification, "The Exec key").
     /// </summary>
-    private static string ExecArgument(string argument)
+    internal static string ExecArgument(string argument)
     {
         var doubled = argument.Replace("%", "%%");
         if (!doubled.Any(c => " \t\n\"'\\><~|&;$*?#()`".Contains(c)))
@@ -234,10 +287,13 @@ internal static partial class LinuxPackage
     private static string SpecText(string value) => value.Replace("%", "%%");
 
     /// <summary>A path for <c>/bin/sh</c>, in single quotes.</summary>
-    private static string ShellQuote(string value) => "'" + value.Replace("'", "'\\''") + "'";
+    internal static string ShellQuote(string value) => "'" + value.Replace("'", "'\\''") + "'";
 
     [GeneratedRegex("^[a-z0-9][a-z0-9+.-]+$")]
     private static partial Regex DebianName();
+
+    [GeneratedRegex("^[A-Za-z0-9-]+$")]
+    private static partial Regex CategoryName();
 
     // Debian takes letters, digits and . + ~ in a version without a revision; rpm takes the same.
     [GeneratedRegex("^[0-9][A-Za-z0-9.+~]*$")]

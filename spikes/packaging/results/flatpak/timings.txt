@@ -1,0 +1,37 @@
+   0.02 s  exit 0   repo> git status --porcelain --untracked-files=all
+   1.46 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar/Spar.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   2.26 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Windows/Spar.Windows.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.61 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Linux/Spar.Linux.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.20 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Loopback/Spar.Loopback.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.20 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.OpenTelemetry/Spar.OpenTelemetry.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   2.07 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Testing/Spar.Testing.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.91 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Testing.Browser/Spar.Testing.Browser.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.79 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Sdk/Spar.Sdk.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.00 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Templates/Spar.Templates.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.65 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Tool/Spar.Tool.csproj -c Release -p:VersionSuffix=dev.20261203211328.1 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.48 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar/Spar.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   2.30 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Windows/Spar.Windows.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.61 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Linux/Spar.Linux.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.20 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Loopback/Spar.Loopback.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.13 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.OpenTelemetry/Spar.OpenTelemetry.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.64 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Testing/Spar.Testing.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.81 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Testing.Browser/Spar.Testing.Browser.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.77 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Sdk/Spar.Sdk.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   0.98 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Templates/Spar.Templates.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   1.64 s  exit 0   repo> dotnet pack /home/spar/repo/src/Spar.Tool/Spar.Tool.csproj -c Release -p:VersionSuffix=dev.20261203211328.2 -o /tmp/spar-package-tests/20261203211328/feed -nologo -nr:false -v:q
+   0.02 s  exit 0   repo> git status --porcelain --untracked-files=all
+   0.30 s  exit 0   20261203211328> dotnet new install /tmp/spar-package-tests/20261203211328/feed/Spar.Templates.0.1.0-dev.20261203211328.1.nupkg --debug:custom-hive /tmp/spar-package-tests/20261203211328/template-hive
+   0.26 s  exit 0   20261203211328> dotnet new spar-app -o /tmp/spar-package-tests/20261203211328/Nötes Äpp -n Notes --debug:custom-hive /tmp/spar-package-tests/20261203211328/template-hive --no-update-check
+   0.25 s  exit 0   20261203211328> dotnet new spar-app -o /tmp/spar-package-tests/20261203211328/Packaged Äpp -n Ledger --debug:custom-hive /tmp/spar-package-tests/20261203211328/template-hive --no-update-check
+  10.13 s  exit 0   Packaged Äpp> dotnet publish Ledger -c Release -nologo -p:SparPackages=deb%3Brpm
+   0.00 s  exit 0   Packaged Äpp> dpkg-deb --field /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.deb
+   0.09 s  exit 0   Packaged Äpp> dpkg-deb --contents /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.deb
+   0.10 s  exit 0   Packaged Äpp> dpkg-deb -x /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.deb /tmp/spar-package-tests/20261203211328/deb-extracted
+   0.78 s  exit 1   Packaged Äpp> dotnet publish Ledger -c Release -nologo -p:SparPackages=msi
+   0.86 s  exit 1   Packaged Äpp> dotnet publish Ledger -c Release -nologo -p:SparPackages=flatpak -p:SparAppId=example.Ledger
+   0.00 s  exit 0   Packaged Äpp> rpm -qp --queryformat %{NAME}|%{VERSION}|%{RELEASE}|%{ARCH}|%{VENDOR}|%{LICENSE}|%{SUMMARY} /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.rpm
+   0.00 s  exit 0   Packaged Äpp> rpm -qp --requires /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.rpm
+   0.00 s  exit 0   Packaged Äpp> rpm -qp --dump /tmp/spar-package-tests/20261203211328/Packaged Äpp/Ledger/bin/Production/packages/Ledger-1.4.0-x64.rpm
+   0.02 s  exit 0   20261203211328> sh -c command -v flatpak-builder && flatpak info org.gnome.Sdk//51 && flatpak info org.gnome.Platform//51
+   0.25 s  exit 0   20261203211328> dotnet new spar-app -o /tmp/spar-package-tests/20261203211328/Flatpak Äpp -n Ledger --debug:custom-hive /tmp/spar-package-tests/20261203211328/template-hive --no-update-check
+   9.44 s  exit 0   Flatpak Äpp> dotnet publish Ledger -c Release -nologo -p:SparPackages=flatpak -p:SparAppCategories=Office%3BFinance -p:SparFlatpakPermissions=--share=network

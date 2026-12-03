@@ -249,6 +249,33 @@ public sealed class LinuxHostUnitTests
         Assert.Equal(line, EngineEnvironment.Describe(allowed, inherited));
     }
 
+    /// <summary>
+    /// Inside a Flatpak the character type must be UTF-8, or WebKit's flatpak-spawn refuses Flatpak's non-ASCII PS1 and
+    /// the app aborts: the variable glibc reads first is replaced when it is C or POSIX, LC_CTYPE is added when none is
+    /// set, and a named locale is left as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, null, "LC_CTYPE")]
+    [InlineData(null, null, "", "LC_CTYPE")]
+    [InlineData(null, null, "C", "LANG")]
+    [InlineData(null, "POSIX", "en_US.UTF-8", "LC_CTYPE")]
+    [InlineData("C", "en_US.UTF-8", "en_US.UTF-8", "LC_ALL")]
+    [InlineData(null, null, "it_IT.UTF-8", null)]
+    [InlineData(null, "C.UTF-8", "C", null)]
+    [InlineData("de_DE.UTF-8", null, "C", null)]
+    public void Inside_a_Flatpak_a_C_locale_becomes_C_UTF_8(string? all, string? characterType, string? language, string? replaced)
+    {
+        var environment = new Dictionary<string, string?> { ["LC_ALL"] = all, ["LC_CTYPE"] = characterType, ["LANG"] = language };
+
+        var decided = EngineEnvironment.FlatpakCharacterType(name => environment[name]);
+
+        Assert.Equal(replaced, decided?.Name);
+        if (decided is { } set)
+        {
+            Assert.Equal("C.UTF-8", set.Value);
+        }
+    }
+
     [Fact]
     public void The_environment_overrides_Spar_removes_on_Linux_are_exactly_the_documented_ones()
     {

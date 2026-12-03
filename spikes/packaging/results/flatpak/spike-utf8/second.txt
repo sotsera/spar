@@ -1,0 +1,4 @@
+spar info +1.8 ms: [ee961ad1] Host started 8 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.9 ms: [ee961ad1] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +2.0 ms: [ee961ad1] Handed this launch to the running instance (process 0).
+spar info +2.0 ms: [ee961ad1] exit 0 (handed to the running instance) at 2 ms

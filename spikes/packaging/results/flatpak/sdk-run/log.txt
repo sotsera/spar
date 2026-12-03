@@ -1,0 +1,197 @@
+== install /home/spar/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak
+Installing app/com.example.tests.WindowHost/x86_64/stable
+TIME 1832 ms exit 0: dbus-run-session -- flatpak install --user --noninteractive -y /home/spar/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak
+com.example.tests.WindowHost	1.2.0	6.5?MB
+Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=WindowHost com.example.tests.WindowHost
+Icon=com.example.tests.WindowHost
+StartupWMClass=com.example.tests.WindowHost
+/home/spar/.local/share/flatpak/exports/share/icons/hicolor/128x128/apps/:
+com.example.tests.WindowHost.png
+
+/home/spar/.local/share/flatpak/exports/share/icons/hicolor/16x16/apps/:
+com.example.tests.WindowHost.png
+
+/home/spar/.local/share/flatpak/exports/share/icons/hicolor/24x24/apps/:
+com.example.tests.WindowHost.png
+
+/home/spar/.local/share/flatpak/exports/share/icons/hicolor/256x256/apps/:
+/home/spar/.local/share/flatpak/app/com.example.tests.WindowHost/current/active/files/share/app-info/xmls:
+com.example.tests.WindowHost.xml.gz
+
+/home/spar/.local/share/flatpak/exports/share/../share/metainfo:
+com.example.tests.WindowHost.metainfo.xml
+== run
+dbus-daemon[5602]: [session uid=1000 pid=5602] Activating service name='org.freedesktop.Flatpak' requested by ':1.0' (uid=1000 pid=5617 comm="flatpak run com.example.tests.WindowHost" label="kernel")
+dbus-daemon[5602]: [session uid=1000 pid=5602] Successfully activated service 'org.freedesktop.Flatpak'
+dbus-daemon[5602]: [session uid=1000 pid=5602] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=1000 pid=5617 comm="flatpak run com.example.tests.WindowHost" label="kernel")
+dbus-daemon[5602]: [session uid=1000 pid=5602] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[5602]: [session uid=1000 pid=5602] Activating service name='org.freedesktop.portal.Flatpak' requested by ':1.8' (uid=1000 pid=5643 comm="xdg-dbus-proxy --args=41" label="kernel")
+dbus-daemon[5602]: [session uid=1000 pid=5602] Successfully activated service 'org.freedesktop.portal.Flatpak'
+dbus-daemon[5640]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=5643 comm="xdg-dbus-proxy --args=41" label="kernel")
+dbus-daemon[5640]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+== second launch
+second: exit 0 in 108 ms
+== processes
+   5516       0  3500 bash -lc dbus-run-session -- flatpak uninstall --user --noninteractive -y com.example.tests.WindowHost 2>&1 | tail -1; rm -rf ~/.var/app/com.example.tests.WindowHost; bash /src/s
+   5545    5516  3604 bash /src/spikes/packaging/Flatpak/run.sh /home/spar/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak sdk-1.2.0
+   5546    5516  1992 grep -vE ^/home/spar/.var/app/com.example.tests.WindowHost/(cache|\.ld)
+   5552    5545  1588 tee /home/spar/flatpak/out/sdk-1.2.0/log.txt
+   5601    5545  2616 dbus-run-session -- xvfb-run -a -s -screen 0 1280x800x24 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15   
+   5603    5601  1972 /bin/sh /usr/bin/xvfb-run -a -s -screen 0 1280x800x24 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15     e
+   5616    5603  1924 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15     echo '== second launch'     s=$(date +%s%N); flatpak ru
+   5617    5616  2148 bwrap --args 39 -- WindowHost
+   5626       1  6208 /usr/libexec/flatpak-session-helper
+   5631       1   808 server --sh -n /home/spar/.cache/.flatpak-helper/pkcs11-flatpak-5626 --provider p11-kit-trust.so pkcs11:model=p11-kit-trust?write-protected=yes
+   5642       1  2056 bwrap --args 39 -- xdg-dbus-proxy --args=41
+   5646    5617  1488 bwrap --args 39 -- WindowHost
+   5647    5646 187704 WindowHost
+   5730    5647 59876 /usr/libexec/webkitgtk-6.0/WebKitNetworkProcess 1 16
+   5740       1 16912 /usr/libexec/flatpak-portal
+   5760    5647  6208 flatpak-spawn --forward-fd=19 --expose-pids --watch-bus --sandbox --directory=/ --no-network --sandbox-flag=share-gpu --sandbox-flag=share-display --sandbox-flag=share-sound --sa
+   5764    5740  2204 bwrap --args 40 -- /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 19
+   5787       1  2076 bwrap --args 37 -- xdg-dbus-proxy --args=39
+   5793    5646  1492 bwrap --args 40 -- /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 19
+   5794    5793 126452 /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 19
+879811008	5617	5646	com.example.tests.WindowHost
+4147716873	5818	5827	com.example.tests.WindowHost
+1207903316	5764	5793	com.example.tests.WindowHost
+== after SIGTERM
+   5516 bash -lc dbus-run-session -- flatpak uninstall --user --noninteractive -y com.example.tests.WindowHost 2>&1 | tail -1; rm -rf ~/.var/app/com.example.tests.WindowHost; bash /src/spikes/packaging/Flatpak/run.sh ~/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak sdk-1.2.0 2>&1 | grep -vE "^/home/spar/.var/app/com.example.tests.WindowHost/(cache|\.ld)" | grep -vE "dbus-daemon|INFO  Spar.Host" | 
+   5545 bash /src/spikes/packaging/Flatpak/run.sh /home/spar/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak sdk-1.2.0
+   5546 grep -vE ^/home/spar/.var/app/com.example.tests.WindowHost/(cache|\.ld)
+   5601 dbus-run-session -- xvfb-run -a -s -screen 0 1280x800x24 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15     echo '== second launch'     s=$(date +%s%N); flatpak run com.example.tests.WindowHost --second > '/home/spar/flatpak/out/sdk-1.2.0/second.txt' 2>&1; e=$?     echo "second: exit $e in $(( ($(date +%s%N) - s) / 100
+   5603 /bin/sh /usr/bin/xvfb-run -a -s -screen 0 1280x800x24 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15     echo '== second launch'     s=$(date +%s%N); flatpak run com.example.tests.WindowHost --second > '/home/spar/flatpak/out/sdk-1.2.0/second.txt' 2>&1; e=$?     echo "second: exit $e in $(( ($(date +%s%N) - s) / 100000
+   5616 sh -c      flatpak run com.example.tests.WindowHost > '/home/spar/flatpak/out/sdk-1.2.0/first.txt' 2>&1 &     sleep 15     echo '== second launch'     s=$(date +%s%N); flatpak run com.example.tests.WindowHost --second > '/home/spar/flatpak/out/sdk-1.2.0/second.txt' 2>&1; e=$?     echo "second: exit $e in $(( ($(date +%s%N) - s) / 1000000 )) ms"     sleep 2     echo '== processes'; ps -eo p
+== the first's output
+spar info +1.8 ms: [b2c383b2] Host started 11 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.9 ms: [b2c383b2] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +2.0 ms: [b2c383b2] single instance at 2 ms
+spar info +5.8 ms: [b2c383b2] Inside a Flatpak with the C locale: LC_CTYPE=C.UTF-8, so WebKit's flatpak-spawn reads the sandbox's environment.
+spar info +23.0 ms: [b2c383b2] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +23.5 ms: [b2c383b2] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+spar info +23.5 ms: [b2c383b2] prerequisites checked at 23.5 ms
+spar info +23.5 ms: [b2c383b2] WebAssembly off: JSC_useWasm=false.
+spar info +23.6 ms: [b2c383b2] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +23.6 ms: [b2c383b2] gpu checked at 23.6 ms
+spar info +25.6 ms: [b2c383b2] theme read at 25.6 ms
+spar info +26.8 ms: [b2c383b2] services built at 26.8 ms
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+spar info +66.1 ms: [b2c383b2] gtk ready at 66 ms
+(com.example.tests.WindowHost:2): Gtk-WARNING **: 21:02:56.498: Use GtkSettings:gtk-interface-color-scheme instead
+spar info +90.6 ms: [b2c383b2] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner
+spar info +92.6 ms: [b2c383b2] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/cache/Web
+spar info +95.2 ms: [b2c383b2] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied
+spar info +95.2 ms: [b2c383b2] web view created at 95.2 ms
+spar info +95.2 ms: [b2c383b2] Heartbeat every 5000 ms.
+spar info +303.6 ms: [b2c383b2] window shown at 303.6 ms
+spar info +305.5 ms: [b2c383b2] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self' 'sha256-02Wj6gmvGZO
+spar info +305.5 ms: [b2c383b2] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(),
+spar info +306.6 ms: [b2c383b2] Network: not available.
+spar info +309.1 ms: [b2c383b2] system events: sleep and wake without a delay inhibitor (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1), no lock and unlock (GDBus.Error:org.freedes
+spar info +610.8 ms: [b2c383b2] page committed at 610.8 ms
+spar info +610.9 ms: [b2c383b2] Bridge: document 65b37c7b09d2cd1c opened.
+spar info +610.9 ms: [b2c383b2] Heartbeat armed for the new document.
+spar info +634.9 ms: [b2c383b2] first bridge message at 634.9 ms
+spar info +635.2 ms: [b2c383b2] ui-ready at 635.2 ms
+spar info +635.2 ms: [b2c383b2] Bridge: document 65b37c7b09d2cd1c reported ui-ready.
+spar info +635.2 ms: [b2c383b2] first bridge reply at 635.2 ms
+spar info +14865.8 ms: [b2c383b2] Relaunch with 1 arguments: the window was presented.
+spar info +14865.9 ms: A relaunch with 1 arguments: the app has no relaunch handler
+spar info +16878.9 ms: [b2c383b2] SIGTERM: the session ends at 16878.9 ms
+spar info +16879.1 ms: [b2c383b2] session ending at 16879 ms
+spar info +16879.1 ms: [b2c383b2] close request 1 sent to the page (sessionEnd) at 16879.1 ms
+spar info +16881.1 ms: [b2c383b2] close request 1: the page answered Close at 16881.1 ms
+spar info +16881.2 ms: [b2c383b2] session end: the page's guard answered Close at 16881.2 ms
+== the second's output
+spar info +1.8 ms: [36b9a432] Host started 5 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.9 ms: [36b9a432] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +2.0 ms: [36b9a432] Handed this launch to the running instance (process 0).
+spar info +2.0 ms: [36b9a432] exit 0 (handed to the running instance) at 2 ms
+== data
+/home/spar/.var/app/com.example.tests.WindowHost
+/home/spar/.var/app/com.example.tests.WindowHost/.ld.so
+/home/spar/.var/app/com.example.tests.WindowHost/.ld.so/active
+/home/spar/.var/app/com.example.tests.WindowHost/.ld.so/f80e4f321b162699ba9480994052f22c47b5b43744d3219a8004c2204c7b8252
+/home/spar/.var/app/com.example.tests.WindowHost/.local
+/home/spar/.var/app/com.example.tests.WindowHost/.local/state
+/home/spar/.var/app/com.example.tests.WindowHost/cache
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/3830d5c3ddfd5cd38a049b759396e72e-le64.cache-10
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/3830d5c3ddfd5cd38a049b759396e72e-le64.cache-11
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/3830d5c3ddfd5cd38a049b759396e72e-le64.cache-12
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/3830d5c3ddfd5cd38a049b759396e72e-le64.cache-9
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/4c599c202bc5c08e2d34565a40eac3b2-le64.cache-10
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/4c599c202bc5c08e2d34565a40eac3b2-le64.cache-11
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/4c599c202bc5c08e2d34565a40eac3b2-le64.cache-12
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/4c599c202bc5c08e2d34565a40eac3b2-le64.cache-9
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-10
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-11
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-12
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-9
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/d589a48862398ed80a3d6066f4f56f4c-le64.cache-10
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/d589a48862398ed80a3d6066f4f56f4c-le64.cache-11
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/d589a48862398ed80a3d6066f4f56f4c-le64.cache-12
+/home/spar/.var/app/com.example.tests.WindowHost/cache/fontconfig/d589a48862398ed80a3d6066f4f56f4c-le64.cache-9
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/08
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/08/1a3f4c1f6356ed8da9e1566be7ea8cdb13c2d251094c1767167337a0bea786
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/0f
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/0f/0186dd62de6f5ae7a5bc2befa604059091b015f495a0ad391c3d69afd8d051
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/0f/b4fd61bd082d61af3aff36921dcd62ccbd9f3b8104bc16780678eadb3ef360
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/15
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/15/219ef1a70a34ed0c404bf6ac19c4c673c1ad1b3d48ef3dc97c082b8bc01275
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/37
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/37/0387df0e8174b562ed01a45f4e09ffdf2a01aa8d74c05f65cac792e6d0b0df
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/4c
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/4c/8edcd92beaea9a1d766a7152c0690dfe207b7c4c334931f1d71c8d521a7f8e
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/bc
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/bc/ccfeb667cf20e4a02dc1db2bf917414138d969a3ef53bd4f9ff2d88c2f56e0
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/ca
+/home/spar/.var/app/com.example.tests.WindowHost/cache/mesa_shader_cache/ca/9b5188f100f49da13f05495ac200d7684cd595a1ae868ee1c4bdadb61c8b12
+-- /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/logs/app.log
+2026-12-03T21:02:56.424Z INFO  Spar.Host  [b2c383b2] Host started 11 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+2026-12-03T21:02:56.424Z INFO  Spar.Host  [b2c383b2] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+2026-12-03T21:02:56.424Z INFO  Spar.Host  [b2c383b2] single instance at 2 ms
+2026-12-03T21:02:56.428Z INFO  Spar.Host  [b2c383b2] Inside a Flatpak with the C locale: LC_CTYPE=C.UTF-8, so WebKit's flatpak-spawn reads the sandbox's environment.
+2026-12-03T21:02:56.445Z INFO  Spar.Host  [b2c383b2] GTK 4.24.1, WebKitGTK 2.54.3.
+2026-12-03T21:02:56.445Z INFO  Spar.Host  [b2c383b2] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+2026-12-03T21:02:56.445Z INFO  Spar.Host  [b2c383b2] prerequisites checked at 23.5 ms
+2026-12-03T21:02:56.445Z INFO  Spar.Host  [b2c383b2] WebAssembly off: JSC_useWasm=false.
+2026-12-03T21:02:56.446Z INFO  Spar.Host  [b2c383b2] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+2026-12-03T21:02:56.446Z INFO  Spar.Host  [b2c383b2] gpu checked at 23.6 ms
+2026-12-03T21:02:56.448Z INFO  Spar.Host  [b2c383b2] theme read at 25.6 ms
+2026-12-03T21:02:56.449Z INFO  Spar.Host  [b2c383b2] services built at 26.8 ms
+2026-12-03T21:02:56.488Z INFO  Spar.Host  [b2c383b2] gtk ready at 66 ms
+2026-12-03T21:02:56.513Z INFO  Spar.Host  [b2c383b2] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBu
+2026-12-03T21:02:56.515Z INFO  Spar.Host  [b2c383b2] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.test
+2026-12-03T21:02:56.517Z INFO  Spar.Host  [b2c383b2] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut 
+2026-12-03T21:02:56.517Z INFO  Spar.Host  [b2c383b2] web view created at 95.2 ms
+2026-12-03T21:02:56.517Z INFO  Spar.Host  [b2c383b2] Heartbeat every 5000 ms.
+2026-12-03T21:02:56.726Z INFO  Spar.Host  [b2c383b2] window shown at 303.6 ms
+2026-12-03T21:02:56.727Z INFO  Spar.Host  [b2c383b2] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self
+2026-12-03T21:02:56.727Z INFO  Spar.Host  [b2c383b2] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(
+2026-12-03T21:02:56.729Z INFO  Spar.Host  [b2c383b2] Network: not available.
+2026-12-03T21:02:56.731Z INFO  Spar.Host  [b2c383b2] system events: sleep and wake without a delay inhibitor (GDBus.Error:org.freedesktop.DBus.Error.Spawn.ChildExited: Launch helper exited with unknown return code 1), no lock and unlock (GD
+2026-12-03T21:02:57.033Z INFO  Spar.Host  [b2c383b2] page committed at 610.8 ms
+2026-12-03T21:02:57.033Z INFO  Spar.Host  [b2c383b2] Bridge: document 65b37c7b09d2cd1c opened.
+2026-12-03T21:02:57.033Z INFO  Spar.Host  [b2c383b2] Heartbeat armed for the new document.
+2026-12-03T21:02:57.057Z INFO  Spar.Host  [b2c383b2] first bridge message at 634.9 ms
+2026-12-03T21:02:57.057Z INFO  Spar.Host  [b2c383b2] ui-ready at 635.2 ms
+2026-12-03T21:02:57.057Z INFO  Spar.Host  [b2c383b2] Bridge: document 65b37c7b09d2cd1c reported ui-ready.
+2026-12-03T21:02:57.057Z INFO  Spar.Host  [b2c383b2] first bridge reply at 635.2 ms
+2026-12-03T21:03:11.287Z INFO  Spar.Host  [36b9a432] Host started 5 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+2026-12-03T21:03:11.287Z INFO  Spar.Host  [36b9a432] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+2026-12-03T21:03:11.288Z INFO  Spar.Host  [36b9a432] Handed this launch to the running instance (process 0).
+2026-12-03T21:03:11.288Z INFO  Spar.Host  [36b9a432] exit 0 (handed to the running instance) at 2 ms
+2026-12-03T21:03:11.288Z INFO  Spar.Host  [b2c383b2] Relaunch with 1 arguments: the window was presented.
+2026-12-03T21:03:11.288Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-03T21:03:13.301Z INFO  Spar.Host  [b2c383b2] SIGTERM: the session ends at 16878.9 ms
+2026-12-03T21:03:13.301Z INFO  Spar.Host  [b2c383b2] session ending at 16879 ms
+2026-12-03T21:03:13.301Z INFO  Spar.Host  [b2c383b2] close request 1 sent to the page (sessionEnd) at 16879.1 ms
+2026-12-03T21:03:13.303Z INFO  Spar.Host  [b2c383b2] close request 1: the page answered Close at 16881.1 ms
+== remove
+Uninstalling app/com.example.tests.WindowHost/x86_64/stable
+TIME 571 ms exit 0: dbus-run-session -- flatpak uninstall --user --noninteractive -y com.example.tests.WindowHost
+2.4M	/home/spar/.var/app/com.example.tests.WindowHost

@@ -6558,3 +6558,85 @@ evidence `docs/evidence/m4a-linux-packages.md`). The choices they left to the im
     `Spar.PackageTests`' `LinuxPackagesTests` (Linux only: a new app with the guide's facts published as `deb;rpm`
     from a folder with a space and non-ASCII letters, read back with `dpkg-deb` and `rpm`, the signing order, the
     wrong requests); `Spar.Tool.Tests` for the doctor's findings.
+
+## 2026-12-03, Flatpak: the user's choices (M4a step 7)
+
+Plan M4a, step 7, built on decision "M4a's decide-first questions", item 3 (Spar writes the manifest, the desktop file
+and the metainfo under `obj/` and runs `flatpak-builder` when it is installed). Four questions the step raised, asked
+before building it; the user took the recommended option of each:
+1. **The runtime:** Spar pins the GNOME runtime 51 (`org.gnome.Platform//51`, GTK 4.24.1 and WebKitGTK 2.54.3, the
+   versions the spike ran on), and the app's `SparFlatpakRuntimeVersion` overrides it. Not taken: the newest runtime
+   installed on the build machine, which makes the build depend on the machine; no default.
+2. **A missing runtime or SDK:** a build error (SPAR148) giving the `flatpak install --user flathub …` command, and the
+   `flatpak remote-add` line for a machine without Flathub. Spar never changes the developer's Flatpak installation.
+   Not taken: installing them during the build (about 4 GB on disk with the graphics drivers, and a change to the user's installation).
+3. **The sandbox's permissions:** the display (Wayland, X11 as fallback), the GPU and IPC, plus the D-Bus names Spar's
+   own features use: the notification area's watcher (`org.kde.StatusNotifierWatcher`, talk, and the app's own
+   `StatusNotifierItem` name, own), the file manager (`org.freedesktop.FileManager1`, talk, for "show in folder") and
+   logind on the system bus (`org.freedesktop.login1`, talk, for sleep and lock). Network, files and devices come
+   only through the app's `SparFlatpakPermissions`, whose documentation in the packages guide names the risk of each.
+   Not taken: network on by default; only the display.
+4. **Menu categories:** a new property, `SparAppCategories`, freedesktop.org categories separated by semicolons,
+   `Utility` unless the app sets it, written into the deb's, the rpm's and the Flatpak's desktop files. The spike's
+   build failed without one: flatpak-builder's AppStream step refuses a desktop file with no main category
+   (`no-valid-category`). Not taken: a fixed `Utility`; categories for the Flatpak only.
+
+## 2026-12-03, Flatpak: the implementation's choices (M4a step 7)
+
+Decision "Flatpak: the user's choices (M4a step 7)" built (`src/Spar.Sdk/Sdk/Packages.targets`,
+`src/Spar.Sdk.Tasks/Packages/FlatpakPackage.cs`, `SparFlatpakLayout.cs` and `LinuxTree.cs`, shared with the deb and
+the rpm; `src/Spar.Linux/Prerequisites.cs` and `EngineEnvironment.cs`; evidence `docs/evidence/m4a-flatpak.md`). The
+choices left to the implementation:
+1. **The checks before NativeAOT:** `flatpak-builder` from `PATH` (`command -v`), then the runtime and the SDK with
+   `flatpak info --arch=<arch>`, in the user's or the system's installation; either missing is SPAR148, with the apt
+   and dnf packages or the install command. An app id with fewer than three parts, which Flatpak refuses, is SPAR148
+   there too, naming an id that would do. The facts the layout task reads (`SparAppName`, `Version`, the categories,
+   the runtime version, the permissions) are SPAR148 when they cannot be used, after NativeAOT, as the deb's are.
+   `spar doctor` reports `flatpak-builder` as information (`linux-flatpak-builder`), with the same install command.
+2. **The tree and the manifest:** the layout task stages `files/` (the publication without `.pdb` and `.dbg` in
+   `lib/<app id>/`, the desktop file, the metainfo, the icon in the hicolor theme) and writes the manifest as JSON
+   beside it, with one `simple` module that copies `files/` into `/app` and links `/app/bin/<executable>`, so the
+   manifest holds no path from the project and the build reads nothing outside the staging folder. The desktop file's
+   `Exec` is the executable's name; Flatpak rewrites it to `flatpak run --branch=stable --arch=<arch>
+   --command=<executable> <app id>` when it exports it (seen in the container).
+3. **The metainfo:** a `desktop-application` component: the id, `SparAppName`, the description's first line as summary
+   (the name without one), each description line as a paragraph, `Company` as the developer (its id the app id's first
+   two parts), `CC0-1.0` as metadata licence, `PackageLicenseExpression` as project licence only when set (no
+   `NOASSERTION`, which AppStream would show as a licence), the launchable desktop id, an empty `oars-1.1` content
+   rating, and the release with the version and the build's date.
+4. **Build and bundle:** `flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --arch=<arch>`
+   into a repository and a state folder under the staging folder (nothing in `~/.cache` or the project), then
+   `flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo`, so installing the bundle on a
+   machine without the runtime fetches it from Flathub. Both run with `LC_ALL=C.UTF-8`. The branch is `stable`, as
+   Flathub's apps are. The bundle goes to the packages folder as `<app>-<version>-<arch>.flatpak` (`x86_64`,
+   `aarch64`) and is given to `SparSignCommand` after the deb and the rpm. Spar adds no GPG signature to the bundle:
+   Flatpak verifies repositories, and installs a bundle file without one.
+5. **Start-up inside the sandbox:** the Linux host recognises a Flatpak by `/.flatpak-info`. It skips the bwrap trial
+   (Flatpak refuses new namespaces; WebKitGTK sandboxes its web processes through the Flatpak portal with
+   `flatpak-spawn --sandbox`), and when the character type is C or POSIX (`LC_ALL`, `LC_CTYPE` or `LANG`, the first one
+   set, or none at all) it sets that variable to `C.UTF-8` before GTK starts: `flatpak-spawn` passes every environment
+   variable as an argument, Flatpak's own `PS1` holds a non-ASCII character, and under the C locale `flatpak-spawn`
+   stopped with "Invalid byte sequence in conversion input", so the app aborted (exit 134) before its window. A
+   locale the user chose is left alone. Failing to set it is a start-up failure with its message.
+6. **The tray's name:** inside the sandbox the app is process 2, so its `StatusNotifierItem` name is
+   `org.kde.StatusNotifierItem-2-1`, which the manifest lets it own. Not checked on a desktop with a tray (a check
+   that needs the user).
+7. **A known limit:** inside the sandbox the web process is a child of the Flatpak portal, outside the app's process
+   tree, so the host's list of its WebKit processes (the resource-usage report, the exit-now path) holds only the
+   network process. The web process ended with the app in every run (`flatpak-spawn --watch-bus`). Not fixed in this
+   step.
+8. **Measured** (`docs/evidence/m4a-flatpak.md`, in Spar's CI image with Flatpak 1.14.6 and flatpak-builder 1.4.2 under
+   Docker Desktop's WSL 2 kernel, Xvfb and a private session bus): WindowHost's bundle 2,386,688 B; the SDK's publish
+   with the bundle 15–19 s per version; installed per user in 1.8 s, started to `ui-ready` in 635 ms with no locale
+   set (the C.UTF-8 path taken), a second launch handed to the running instance in 108 ms, ended by SIGTERM through
+   the page's close guard, removed in 0.6 s with the data folder (`~/.var/app/<id>/data/<id>`) kept; 1.3.0 installed
+   over a running 1.2.0 in 2.3 s with the running app untouched and the upgrade hook run at the next start; 1.1.0
+   installed over 1.3.0 in 2.1 s, which then refused the newer data (NewerData, "Exit code 12") and showed its dialog.
+9. **Tests:** `Spar.Sdk.Tasks.Tests`' `FlatpakPackageTests` (the tree, the manifest, the default and added
+   permissions, the desktop file, the metainfo with and without a developer and licence, escaping, the permissions'
+   and the id's checks, every SPAR148 fact, a removed file, modes on Linux) and `LinuxPackageTests`' categories;
+   `Spar.Tests` for the Flatpak path (no bwrap trial; which variable becomes `C.UTF-8`); `Spar.PackageTests`'
+   `LinuxPackagesTests` (a second new app published as a Flatpak where flatpak-builder and the GNOME 51 runtime are
+   installed, its build folder read back; a two-part id refused before NativeAOT), which CI's Linux package-test lane
+   runs after installing `flatpak`, `flatpak-builder` and the runtime per user (not yet run on GitHub's runner, where
+   flatpak-builder's bwrap under the runner's AppArmor is unverified); `Spar.Tool.Tests` for the doctor's finding.

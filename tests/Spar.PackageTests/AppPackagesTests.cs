@@ -116,8 +116,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         (string[] Arguments, string Code, string Text)[] cases =
         [
             (["-p:SparPackages=msix%3Bzip"], "SPAR141", "SparPackages names 'zip', which Spar does not build."),
-            (["-p:SparPackages=deb"], "SPAR141", "SparPackages names a Linux format (deb or rpm), which is built on Linux"),
-            (["-p:SparPackages=flatpak"], "SPAR141", "SparPackages names 'flatpak', which this version of Spar does not build yet"),
+            (["-p:SparPackages=flatpak"], "SPAR141", "SparPackages names a Linux format (deb, rpm or flatpak), which is built on Linux"),
             (["-p:SparPackages=msix"], "SPAR143", "The MSIX package needs SparSignCommand"),
             (["-p:SparPackages=msi", "-p:SparWixLicenseAccepted=false"], "SPAR146", "The MSI package is built by WiX, whose licence, the Open Source Maintenance Fee EULA"),
             (["-p:SparPackages=exe", "-p:SparVariant=Development", "-p:SparAllowNonProductionPublish=true"], "SPAR142", "Packages and signing are for Production publications"),

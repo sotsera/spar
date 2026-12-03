@@ -123,11 +123,13 @@ public sealed class PlatformCheckTests
         Assert.Equal("Install it with: sudo apt install zlib1g-dev", findings[FindingIds.Zlib].Fix);
         Assert.Equal("Install it with: sudo apt install libicu-dev", findings[FindingIds.Icu].Fix);
 
-        // The packers are information either way: only a publish asking for a deb or an rpm needs them.
+        // The packers are information either way: only a publish asking for a deb, an rpm or a Flatpak needs them.
         Assert.Equal(Severity.Info, findings[FindingIds.DpkgDeb].Severity);
         Assert.Equal("Install it with: sudo apt install dpkg", findings[FindingIds.DpkgDeb].Fix);
         Assert.Equal("Install it with: sudo apt install rpm", findings[FindingIds.RpmBuild].Fix);
         Assert.Contains("-p:SparPackages=rpm", findings[FindingIds.RpmBuild].Message, StringComparison.Ordinal);
+        Assert.Equal(Severity.Info, findings[FindingIds.FlatpakBuilder].Severity);
+        Assert.Equal("Install it with: sudo apt install flatpak-builder", findings[FindingIds.FlatpakBuilder].Fix);
     }
 
     [Fact]
@@ -140,13 +142,14 @@ public sealed class PlatformCheckTests
         machine.Libraries["libwebkitgtk-6.0.so.4"] = new LibraryAnswer(true, new Version(2, 50, 1));
         machine.Libraries["libssl.so.3"] = new LibraryAnswer(true, null);
         machine.WithFile("/usr/bin/bwrap", "/usr/bin/xdg-dbus-proxy", "/usr/bin/clang", "/usr/lib64/libz.so", "/usr/lib64/libicuuc.so.74",
-            "/usr/bin/dpkg-deb", "/usr/bin/rpmbuild");
+            "/usr/bin/dpkg-deb", "/usr/bin/rpmbuild", "/usr/bin/flatpak-builder");
 
         var findings = LinuxChecks.Check(machine).ToList();
 
         Assert.All(findings, finding => Assert.Equal(Severity.Info, finding.Severity));
         Assert.Contains(findings, f => f.Message == "WebKitGTK 6.0 2.50.1.");
         Assert.Contains(findings, f => f.Id == FindingIds.RpmBuild && f.Message.EndsWith("rpmbuild, for the app's rpm package.", StringComparison.Ordinal) && f.Fix is null);
+        Assert.Contains(findings, f => f.Id == FindingIds.FlatpakBuilder && f.Message.EndsWith("flatpak-builder, for the app's flatpak package.", StringComparison.Ordinal) && f.Fix is null);
         Assert.Equal("Install it with: sudo dnf install rpm-build", LinuxChecks.Install(LinuxChecks.Family("ID=fedora"), LinuxChecks.Package.RpmBuild));
         Assert.Equal("Install it with: sudo dnf install zlib-devel", LinuxChecks.Install(LinuxChecks.Family("ID=fedora"), LinuxChecks.Package.Zlib));
         Assert.StartsWith("Install the distribution's package", LinuxChecks.Install(LinuxChecks.Family("ID=arch"), LinuxChecks.Package.Gtk), StringComparison.Ordinal);

@@ -17,7 +17,13 @@
       id and the icon in the hicolor theme, packed by dpkg-deb and rpmbuild from the build machine's PATH (SPAR147 names
       the package to install); both depend on GTK 4 and WebKitGTK 6.0 at the host's minimums, desktop-file-utils and
       shared-mime-info, and are signed when the app signs.
-    - flatpak (step 7) is named and refused until it is built.
+    - flatpak: a single-file bundle on the GNOME runtime (SparFlatpakRuntimeVersion, 51 by default), built by
+      flatpak-builder from the build machine's PATH with the runtime and its SDK installed (SPAR148 names the commands):
+      the publication without debug symbols under /app/lib/<app id>/, the desktop file, the AppStream metainfo file and
+      the icons; its sandbox allows the display, the GPU and the D-Bus names Spar's own features use, and what else the
+      app lists in SparFlatpakPermissions; signed when the app signs.
+
+    Every Linux format's desktop file names the app's menu categories, SparAppCategories (Utility by default).
 
     A publication carries no symbols of the other OS's host: Spar.Windows.pdb leaves a Linux publish, Spar.Linux.pdb a
     Windows one (decision "The distribution spike's other proposals", item 5).
@@ -32,6 +38,7 @@
     <_SparPackageMsi Condition="$(_SparPackageList.Contains(';msi;'))">true</_SparPackageMsi>
     <_SparPackageDeb Condition="$(_SparPackageList.Contains(';deb;'))">true</_SparPackageDeb>
     <_SparPackageRpm Condition="$(_SparPackageList.Contains(';rpm;'))">true</_SparPackageRpm>
+    <_SparPackageFlatpak Condition="$(_SparPackageList.Contains(';flatpak;'))">true</_SparPackageFlatpak>
     <_SparPackaging Condition="'$(SparPackages.Trim())' != '' or '$(SparSignCommand.Trim())' != ''">true</_SparPackaging>
 
     <!-- BaseOutputPath's own trailing separator trimmed: on Linux, bin\ then the next part gave bin//Production. -->
@@ -43,6 +50,16 @@
     <_SparMsixStaging>$(IntermediateOutputPath)spar\msix\</_SparMsixStaging>
     <_SparMsiStaging>$(IntermediateOutputPath)spar\msi\</_SparMsiStaging>
     <_SparLinuxStaging>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'spar', 'linux'))</_SparLinuxStaging>
+    <_SparFlatpakStaging>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'spar', 'flatpak'))</_SparFlatpakStaging>
+    <_SparFlatpakArchitecture Condition="'$(RuntimeIdentifier)' == 'linux-x64'">x86_64</_SparFlatpakArchitecture>
+    <_SparFlatpakArchitecture Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">aarch64</_SparFlatpakArchitecture>
+    <_SparFlathubRepository>https://dl.flathub.org/repo/flathub.flatpakrepo</_SparFlathubRepository>
+  </PropertyGroup>
+
+  <!-- The app's choices for its Linux packages, with Spar's defaults (decision "Flatpak: the user's choices"). -->
+  <PropertyGroup Condition="'$(SparIsApp)' == 'true'">
+    <SparAppCategories Condition="'$(SparAppCategories.Trim())' == ''">Utility</SparAppCategories>
+    <SparFlatpakRuntimeVersion Condition="'$(SparFlatpakRuntimeVersion.Trim())' == ''">51</SparFlatpakRuntimeVersion>
   </PropertyGroup>
 
   <!-- makeappx, from the package Spar pins: restored only when the app asks for an MSIX, so other apps download nothing. -->
@@ -88,6 +105,11 @@
              Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
   <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparLinuxLayout" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
              Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparFlatpakLayout" AssemblyFile="$(SparTasksAssembly)"
+             Runtime="NET" TaskFactory="TaskHostFactory"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparFlatpakLayout" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
 
   <!--
     The other OS's host symbols: NativeAOT compiles only this OS's host into the executable, but the publish still
@@ -113,13 +135,14 @@
       <!-- Split, not the property itself: a property function's result and an escaped -p:SparPackages=exe%3Bmsix stay one item. -->
       <_SparPackageFormat Include="$(SparPackages.ToLowerInvariant().Replace(' ', '').Split(';'))" />
       <_SparPackageUnknown Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;deb;rpm;flatpak" />
-      <_SparPackageLater Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;deb;rpm;@(_SparPackageUnknown)" />
       <_SparWixReference Include="@(PackageReference->WithMetadataValue('Identity', 'WixToolset.Sdk'))" />
     </ItemGroup>
 
     <PropertyGroup>
       <_SparPackageWindows Condition="'$(_SparPackageExe)' == 'true' or '$(_SparPackageMsix)' == 'true' or '$(_SparPackageMsi)' == 'true'">true</_SparPackageWindows>
-      <_SparPackageLinux Condition="'$(_SparPackageDeb)' == 'true' or '$(_SparPackageRpm)' == 'true'">true</_SparPackageLinux>
+      <_SparPackageLinux Condition="'$(_SparPackageDeb)' == 'true' or '$(_SparPackageRpm)' == 'true' or '$(_SparPackageFlatpak)' == 'true'">true</_SparPackageLinux>
+      <_SparFlatpakChecked Condition="'$(_SparPackageFlatpak)' == 'true' and $([MSBuild]::IsOSPlatform('Linux')) and '$(_SparFlatpakArchitecture)' != ''">true</_SparFlatpakChecked>
+      <_SparFlatpakRefs>org.gnome.Platform//$(SparFlatpakRuntimeVersion.Trim()) org.gnome.Sdk//$(SparFlatpakRuntimeVersion.Trim())</_SparFlatpakRefs>
     </PropertyGroup>
 
     <!-- The Linux packers, from the build machine's PATH: exit code 0 when found. -->
@@ -131,11 +154,20 @@
           Condition="'$(_SparPackageRpm)' == 'true' and $([MSBuild]::IsOSPlatform('Linux'))">
       <Output TaskParameter="ExitCode" PropertyName="_SparRpmBuildFound" />
     </Exec>
+    <Exec Command="command -v flatpak-builder" EchoOff="true" IgnoreExitCode="true" StandardOutputImportance="low"
+          Condition="'$(_SparFlatpakChecked)' == 'true'">
+      <Output TaskParameter="ExitCode" PropertyName="_SparFlatpakBuilderFound" />
+    </Exec>
+
+    <!-- The runtime and its SDK, from the user's or the system's Flatpak installation: never installed by Spar. -->
+    <Exec Command="flatpak info --arch=$(_SparFlatpakArchitecture) org.gnome.Sdk//$(SparFlatpakRuntimeVersion.Trim()) &amp;&amp; flatpak info --arch=$(_SparFlatpakArchitecture) org.gnome.Platform//$(SparFlatpakRuntimeVersion.Trim())"
+          EchoOff="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low"
+          Condition="'$(_SparFlatpakChecked)' == 'true' and '$(_SparFlatpakBuilderFound)' == '0'">
+      <Output TaskParameter="ExitCode" PropertyName="_SparFlatpakRuntimeFound" />
+    </Exec>
 
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' != ''"
            Text="SparPackages names '@(_SparPackageUnknown, ', ')', which Spar does not build. The formats are exe, msix and msi on Windows, and deb, rpm and flatpak on Linux." />
-    <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' == '' and '@(_SparPackageLater)' != ''"
-           Text="SparPackages names '@(_SparPackageLater, ', ')', which this version of Spar does not build yet: it builds exe, msix and msi on Windows, and deb and rpm on Linux." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageWindows)' == 'true' and !$([MSBuild]::IsOSPlatform('Windows'))"
            Text="SparPackages names a Windows format (exe, msix or msi), which is built on Windows: NativeAOT publishes each OS's executable on that OS." />
@@ -144,10 +176,10 @@
            Text="SparPackages names a Windows format (exe, msix or msi), but this publish is for $(RuntimeIdentifier): publish for win-x64 or win-arm64." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageLinux)' == 'true' and !$([MSBuild]::IsOSPlatform('Linux'))"
-           Text="SparPackages names a Linux format (deb or rpm), which is built on Linux: NativeAOT publishes each OS's executable on that OS." />
+           Text="SparPackages names a Linux format (deb, rpm or flatpak), which is built on Linux: NativeAOT publishes each OS's executable on that OS." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageLinux)' == 'true' and $([MSBuild]::IsOSPlatform('Linux')) and !$(RuntimeIdentifier.StartsWith('linux-'))"
-           Text="SparPackages names a Linux format (deb or rpm), but this publish is for $(RuntimeIdentifier): publish for linux-x64 or linux-arm64." />
+           Text="SparPackages names a Linux format (deb, rpm or flatpak), but this publish is for $(RuntimeIdentifier): publish for linux-x64 or linux-arm64." />
     <Error Code="SPAR142" File="$(MSBuildProjectFullPath)" Condition="'$(SparVariant)' != 'Production'"
            Text="Packages and signing are for Production publications, and this one is the app's $(SparVariant) variant: publish with -c Release and no SparVariant." />
     <Error Code="SPAR143" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsix)' == 'true' and '$(SparSignCommand.Trim())' == ''"
@@ -164,6 +196,13 @@
            Text="The deb package is built by dpkg-deb, which is not on PATH. Install it with: sudo apt install dpkg (Debian, Ubuntu), or sudo dnf install dpkg (Fedora)." />
     <Error Code="SPAR147" File="$(MSBuildProjectFullPath)" Condition="'$(_SparRpmBuildFound)' != '' and '$(_SparRpmBuildFound)' != '0'"
            Text="The rpm package is built by rpmbuild, which is not on PATH. Install it with: sudo dnf install rpm-build (Fedora), or sudo apt install rpm (Debian, Ubuntu)." />
+    <Error Code="SPAR148" File="$(MSBuildProjectFullPath)" Condition="'$(_SparFlatpakBuilderFound)' != '' and '$(_SparFlatpakBuilderFound)' != '0'"
+           Text="The Flatpak is built by flatpak-builder, which is not on PATH. Install it with: sudo apt install flatpak flatpak-builder (Debian, Ubuntu), or sudo dnf install flatpak flatpak-builder (Fedora)." />
+    <Error Code="SPAR148" File="$(MSBuildProjectFullPath)" Condition="'$(_SparFlatpakRuntimeFound)' != '' and '$(_SparFlatpakRuntimeFound)' != '0'"
+           Text="The Flatpak is built on the GNOME runtime $(SparFlatpakRuntimeVersion.Trim()) for $(_SparFlatpakArchitecture) with its SDK, and they are not both installed. Install them, about 4 GB on disk, with: flatpak install --user flathub $(_SparFlatpakRefs) (add Flathub first, if it is not set up, with: flatpak remote-add --user --if-not-exists flathub $(_SparFlathubRepository)). Spar never installs them itself; SparFlatpakRuntimeVersion chooses another version." />
+    <Error Code="SPAR148" File="$(MSBuildProjectFullPath)"
+           Condition="'$(_SparPackageFlatpak)' == 'true' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SparAppId)', '\..*\.'))"
+           Text="SparAppId '$(SparAppId)' cannot name a Flatpak, whose ids have at least three parts, such as com.example.$(MSBuildProjectName.Replace('-', '_').Replace(' ', '_'))." />
     <Error Code="SPAR145" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageExe)' == 'true' and '$(PublishAot)' != 'true' and '$(PublishSingleFile)' != 'true'"
            Text="The exe package is the executable alone, and this publication is not one file: keep PublishAot, Spar's default, or set PublishSingleFile to true." />
@@ -178,7 +217,7 @@
 
   <Target Name="SparPackages"
           AfterTargets="Publish"
-          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix;SparPackageMsi;SparPackageDeb;SparPackageRpm"
+          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix;SparPackageMsi;SparPackageDeb;SparPackageRpm;SparPackageFlatpak"
           Condition="'$(SparIsApp)' == 'true' and '$(SparPackages.Trim())' != ''" />
 
   <Target Name="SparPackageExe" Condition="'$(_SparPackageExe)' == 'true'">
@@ -254,7 +293,7 @@
     <SparLinuxLayout PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparLinuxStaging)" Executable="$(_SparPackageExecutable)"
                      Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
                      Description="$(_SparProjectDescription)" Version="$(Version)" License="$(PackageLicenseExpression)"
-                     RuntimeIdentifier="$(RuntimeIdentifier)">
+                     Categories="$(SparAppCategories)" RuntimeIdentifier="$(RuntimeIdentifier)">
       <Output TaskParameter="Root" PropertyName="_SparLinuxRoot" />
       <Output TaskParameter="Spec" PropertyName="_SparRpmSpec" />
     </SparLinuxLayout>
@@ -286,5 +325,37 @@
     <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparRpmPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
 
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparRpmPackage)" />
+  </Target>
+
+  <!--
+    The Flatpak: Spar's manifest and the tree under obj/…/spar/flatpak/ (SparFlatpakLayout), built by flatpak-builder
+    into a repository of its own there, emptied first so it never grows, then exported as a single-file bundle whose
+    runtime comes from Flathub when it is installed. rofiles-fuse is off: it needs FUSE, which containers and CI runners
+    lack, and Spar's module only copies files. Both tools run in a UTF-8 locale, which their option parsing needs for a
+    path with non-ASCII letters.
+  -->
+  <Target Name="SparPackageFlatpak" Condition="'$(_SparPackageFlatpak)' == 'true'">
+    <PropertyGroup>
+      <_SparFlatpakPackage>$(SparPackagesDirectory)$(_SparPackageName).flatpak</_SparFlatpakPackage>
+    </PropertyGroup>
+
+    <SparFlatpakLayout PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparFlatpakStaging)" Executable="$(_SparPackageExecutable)"
+                       Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
+                       Description="$(_SparProjectDescription)" Version="$(Version)" License="$(PackageLicenseExpression)"
+                       Categories="$(SparAppCategories)" RuntimeVersion="$(SparFlatpakRuntimeVersion)"
+                       Permissions="$(SparFlatpakPermissions)" RuntimeIdentifier="$(RuntimeIdentifier)">
+      <Output TaskParameter="Manifest" PropertyName="_SparFlatpakManifest" />
+      <Output TaskParameter="Architecture" PropertyName="_SparFlatpakBuiltArchitecture" />
+    </SparFlatpakLayout>
+
+    <RemoveDir Directories="$(_SparFlatpakStaging)repo;$(_SparFlatpakStaging)build" />
+    <Exec Command="flatpak-builder --disable-rofiles-fuse --force-clean --arch=$(_SparFlatpakBuiltArchitecture) --default-branch=stable --repo=&quot;$(_SparFlatpakStaging)repo&quot; --state-dir=&quot;$(_SparFlatpakStaging)state&quot; &quot;$(_SparFlatpakStaging)build&quot; &quot;$(_SparFlatpakManifest)&quot;"
+          WorkingDirectory="$(_SparFlatpakStaging)" EnvironmentVariables="LC_ALL=C.UTF-8" StandardOutputImportance="low" />
+    <MakeDir Directories="$(SparPackagesDirectory)" />
+    <Exec Command="flatpak build-bundle --arch=$(_SparFlatpakBuiltArchitecture) --runtime-repo=$(_SparFlathubRepository) &quot;$(_SparFlatpakStaging)repo&quot; &quot;$(_SparFlatpakPackage)&quot; $(SparAppId) stable"
+          EnvironmentVariables="LC_ALL=C.UTF-8" StandardOutputImportance="low" />
+    <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparFlatpakPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparFlatpakPackage)" />
   </Target>
 </Project>

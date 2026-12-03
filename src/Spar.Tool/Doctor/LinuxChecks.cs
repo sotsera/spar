@@ -5,8 +5,8 @@ namespace Spar.Tool.Doctor;
 /// <summary>
 /// Linux: what the Linux host loads and runs (GTK 4, WebKitGTK 6.0, and the sandbox's <c>bwrap</c> and
 /// <c>xdg-dbus-proxy</c>), what .NET itself loads (ICU, OpenSSL), what NativeAOT links with (<c>clang</c>, zlib's
-/// development library) and what packs the deb and the rpm (<c>dpkg-deb</c>, <c>rpmbuild</c>), each with the install
-/// command for the distribution's family in <c>/etc/os-release</c>:
+/// development library) and what packs the deb, the rpm and the Flatpak (<c>dpkg-deb</c>, <c>rpmbuild</c>,
+/// <c>flatpak-builder</c>), each with the install command for the distribution's family in <c>/etc/os-release</c>:
 /// apt on Debian and Ubuntu, dnf on Fedora (the host's own messages use the same names), the package's name otherwise.
 /// </summary>
 internal static class LinuxChecks
@@ -34,6 +34,7 @@ internal static class LinuxChecks
         yield return Zlib(machine, family);
         yield return Packer(machine, family, FindingIds.DpkgDeb, "dpkg-deb", "deb", Package.Dpkg);
         yield return Packer(machine, family, FindingIds.RpmBuild, "rpmbuild", "rpm", Package.RpmBuild);
+        yield return Packer(machine, family, FindingIds.FlatpakBuilder, "flatpak-builder", "flatpak", Package.FlatpakBuilder);
     }
 
     internal static Finding Versioned(IMachine machine, string family, string id, string component, string library, string prefix, string minimum, Package package, Severity severity)
@@ -138,6 +139,7 @@ internal static class LinuxChecks
             Package.Zlib => ("zlib1g-dev", "zlib-devel"),
             Package.Dpkg => ("dpkg", "dpkg"),
             Package.RpmBuild => ("rpm", "rpm-build"),
+            Package.FlatpakBuilder => ("flatpak-builder", "flatpak-builder"),
             _ => ("", ""),
         };
         return family switch
@@ -159,5 +161,6 @@ internal static class LinuxChecks
         Zlib,
         Dpkg,
         RpmBuild,
+        FlatpakBuilder,
     }
 }

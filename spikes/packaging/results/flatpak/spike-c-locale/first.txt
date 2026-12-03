@@ -1,0 +1,30 @@
+spar info +2.7 ms: [a646ea07] Host started 9 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +2.8 ms: [a646ea07] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +2.9 ms: [a646ea07] single instance at 2.9 ms
+spar info +30.7 ms: [a646ea07] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +31.7 ms: [a646ea07] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+spar info +31.7 ms: [a646ea07] prerequisites checked at 31.7 ms
+spar info +31.8 ms: [a646ea07] WebAssembly off: JSC_useWasm=false.
+spar info +31.8 ms: [a646ea07] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +31.8 ms: [a646ea07] gpu checked at 31.8 ms
+spar info +34.0 ms: [a646ea07] theme read at 34 ms
+spar info +35.2 ms: [a646ea07] services built at 35.2 ms
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+spar info +126.8 ms: [a646ea07] gtk ready at 126.8 ms
+
+(com.example.tests.WindowHost:2): Gtk-WARNING **: 20:30:02.582: Use GtkSettings:gtk-interface-color-scheme instead
+spar info +157.0 ms: [a646ea07] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+spar info +180.4 ms: [a646ea07] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/cache/WebKit
+spar info +185.2 ms: [a646ea07] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied, picker cancelled, history cancelled.
+spar info +185.3 ms: [a646ea07] web view created at 185.3 ms
+spar info +185.3 ms: [a646ea07] Heartbeat every 5000 ms.
+flatpak-spawn: Invalid byte sequence in conversion input
+Try "flatpak-spawn --help" for more information.
+spar info +394.6 ms: [a646ea07] window shown at 394.5 ms
+spar warn +394.7 ms: [a646ea07] System events: no system bus (Could not connect: No such file or directory); no sleep, wake, lock or unlock.
+spar info +396.4 ms: [a646ea07] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self' 'sha256-02Wj6gmvGZOe9GuBYggCDI4JSAP6Cfgx5gYlAq4FyCg='; img-src 'self'; font-src 'self'; connect-src spar://app; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 
+spar info +396.4 ms: [a646ea07] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+spar info +397.2 ms: [a646ea07] Network: not available.
+
+** (com.example.tests.WindowHost:2): ERROR **: 20:30:02.842: Connection: failed to receive credentials: Expecting to read a single byte for receiving credentials but read zero bytes

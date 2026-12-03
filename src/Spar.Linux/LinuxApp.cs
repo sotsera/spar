@@ -253,6 +253,12 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             return AppWindow.StartFailedExitCode;
         }
 
+        if (Prerequisites.InFlatpak(File.Exists) && EngineEnvironment.ApplyFlatpakLocale(_log) is { } noLocale)
+        {
+            _log.Error(noLocale);
+            return AppWindow.StartFailedExitCode;
+        }
+
         var distribution = Distribution.Read();
         if (Prerequisites.CheckLibraries(distribution, _log, out var gtkUsable) is { } missing)
         {

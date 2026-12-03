@@ -1,0 +1,53 @@
+spar info +1.7 ms: [9ecb3754] Host started 6 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 061239c7d8bfe679.
+spar info +1.8 ms: [9ecb3754] App id com.example.tests.WindowHost, folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost
+spar info +1.8 ms: [9ecb3754] single instance at 1.8 ms
+spar info +24.9 ms: [9ecb3754] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +25.5 ms: [9ecb3754] Inside a Flatpak: WebKitGTK sandboxes the web content through the Flatpak portal; no bwrap trial.
+spar info +25.5 ms: [9ecb3754] prerequisites checked at 25.5 ms
+spar info +25.5 ms: [9ecb3754] WebAssembly off: JSC_useWasm=false.
+spar info +25.6 ms: [9ecb3754] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +25.6 ms: [9ecb3754] gpu checked at 25.6 ms
+spar info +27.5 ms: [9ecb3754] theme read at 27.5 ms
+spar info +28.6 ms: [9ecb3754] services built at 28.6 ms
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+spar info +48.0 ms: [9ecb3754] gtk ready at 48 ms
+
+(com.example.tests.WindowHost:2): Gtk-WARNING **: 20:31:49.715: Use GtkSettings:gtk-interface-color-scheme instead
+spar info +73.6 ms: [9ecb3754] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+spar info +75.3 ms: [9ecb3754] Browser data folder /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/WebKit, cache /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost/cache/WebKit
+spar info +77.5 ms: [9ecb3754] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied, picker cancelled, history cancelled.
+spar info +77.5 ms: [9ecb3754] web view created at 77.5 ms
+spar info +77.5 ms: [9ecb3754] Heartbeat every 5000 ms.
+spar info +284.8 ms: [9ecb3754] window shown at 284.8 ms
+spar warn +285.0 ms: [9ecb3754] System events: no system bus (Could not connect: No such file or directory); no sleep, wake, lock or unlock.
+spar info +286.4 ms: [9ecb3754] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-GLbYd8cpJBaOAgMt6bO+orSzYLNH2yU8cwZ/Jorjm+E=' 'sha256-JrTwqZuazLh1gia4bFvLVffeUY5ubxLYk2Ynb9+bmlw='; style-src 'self' 'sha256-02Wj6gmvGZOe9GuBYggCDI4JSAP6Cfgx5gYlAq4FyCg='; img-src 'self'; font-src 'self'; connect-src spar://app; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 
+spar info +286.4 ms: [9ecb3754] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+spar info +287.2 ms: [9ecb3754] Network: not available.
+spar info +591.5 ms: [9ecb3754] page committed at 591.5 ms
+spar info +591.5 ms: [9ecb3754] Bridge: document 8f240d32c79dbb8e opened.
+spar info +591.6 ms: [9ecb3754] Heartbeat armed for the new document.
+spar info +617.1 ms: [9ecb3754] first bridge message at 617.1 ms
+spar info +617.4 ms: [9ecb3754] first bridge reply at 617.4 ms
+spar info +617.5 ms: [9ecb3754] ui-ready at 617.5 ms
+spar info +617.5 ms: [9ecb3754] Bridge: document 8f240d32c79dbb8e reported ui-ready.
+spar info +14953.9 ms: [9ecb3754] Relaunch with 1 arguments: the window was presented.
+spar info +14954.0 ms: A relaunch with 1 arguments: the app has no relaunch handler
+spar info +16966.8 ms: [9ecb3754] SIGTERM: the session ends at 16966.8 ms
+spar info +16966.9 ms: [9ecb3754] session ending at 16966.9 ms
+spar info +16967.0 ms: [9ecb3754] close request 1 sent to the page (sessionEnd) at 16967 ms
+spar info +16969.0 ms: [9ecb3754] close request 1: the page answered Close at 16969 ms
+spar info +16969.1 ms: [9ecb3754] session end: the page's guard answered Close at 16969.1 ms
+spar info +16969.1 ms: Close request for window main (SessionEnd): the backend's guard answered Close
+spar info +16969.2 ms: [9ecb3754] session end: the backend's guard answered Close at 16969.2 ms
+spar info +16969.3 ms: [9ecb3754] closing at 16969.3 ms
+spar info +16969.3 ms: [9ecb3754] Heartbeat: 3 ticks, 4 pings, longest tick on the UI thread 0.032 ms.
+spar info +16974.3 ms: [9ecb3754] page close work done at 16974.3 ms
+spar info +16974.4 ms: [9ecb3754] Bridge: document 8f240d32c79dbb8e closed (window closing).
+spar info +16974.4 ms: [9ecb3754] calls stopped at 16974.4 ms
+spar info +16974.4 ms: [9ecb3754] calls settled at 16974.4 ms
+spar info +16975.4 ms: [9ecb3754] window destroyed at 16975.4 ms
+spar info +16993.3 ms: [9ecb3754] web processes exited after 18 ms at 16993.3 ms
+spar info +16993.6 ms: [9ecb3754] services disposed at 16993.6 ms
+spar info +16993.6 ms: [9ecb3754] session end: window closed, last work done; SIGTERM held 27 ms at 16993.6 ms
+spar info +16993.7 ms: [9ecb3754] exit 0 at 16993.7 ms

@@ -105,6 +105,13 @@ public sealed class LinuxStartupUnitTests : IDisposable
         Assert.Contains("did not finish within 5 seconds", timedOut!.Details, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Inside_a_Flatpak_the_sandbox_is_the_portals_and_no_bwrap_trial_runs()
+    {
+        Assert.True(Prerequisites.InFlatpak(path => path == "/.flatpak-info"));
+        Assert.False(Prerequisites.InFlatpak(_ => false));
+    }
+
     [Theory]
     [InlineData("ID=ubuntu\nID_LIKE=debian\n", "sudo apt install libwebkitgtk-6.0-4")]
     [InlineData("ID=debian\n", "sudo apt install libwebkitgtk-6.0-4")]

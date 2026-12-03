@@ -1,0 +1,11 @@
+Downloading sources
+Initializing build dir
+Committing stage init to cache
+Starting build of com.example.tests.WindowHost
+fuse: device not found, try 'modprobe fuse' first
+========================================================================
+Building module app in /home/spar/flatpak/Äpp check/state/build/app-1
+========================================================================
+Running: mkdir -p /app/lib/com.example.tests.WindowHost /app/bin
+error: Build directory /home/spar/flatpak/Äpp check/state/rofiles/rofiles-UcgRDD not initialized, use flatpak build-init
+Error: module app: Child process exited with code 1
