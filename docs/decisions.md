@@ -6374,3 +6374,30 @@ Windows 10 Enterprise LTSC 2021 and IoT Enterprise LTSC 2021 are build 19044 (su
 floor at 22H2, build 19045, rather than lower it to 19044: Windows 10 22H2's commercial ESU runs to October 2028 and
 WebView2 updates it until at least then, and a lower floor would add a Windows to check for no named consumer. The floor
 stays provisional until M4c's run on a real Windows 10 22H2 (the user's VDI, build 19045.6216).
+
+## 2026-12-03, Upgrades: the implementation's choices (M4a step 3)
+
+Decision "M4a's decide-first questions", item 7, built. The choices it left to the implementation:
+1. **Where the check runs:** every host (Windows, Linux, loopback, the test host) reads `app-version.json` once it holds
+   the single instance and its prerequisites are checked, before the theme, the window placements or the services read
+   the data root; a newer version's data is refused there (exit 12), before anything else of the app's is read.
+2. **When the record is written:** once the services are built (the settings records read) and the hook, if one ran,
+   returned, still before the window opens. "After a successful start" is read as this point: the record says which
+   version's data the folder holds, so a window that later fails to start must not run a hook that already migrated
+   the data again. Without a due upgrade the services build beside the window starting, as before (the record costs a
+   staged write on the pool); with one, the host waits for the build and the hook before showing the window.
+3. **A failed hook** disposes the services it was given, records nothing and reports `UpgradeFailed` (exit 11) through
+   the start-up message, the app's `OnStartupProblem` hook included, which now runs after the services existed in this
+   one case. The hook gets a scope of its own and no `CancellationToken`: nothing can cancel a start, and a cut-short
+   hook must already be safe to run again.
+4. **An allowed downgrade keeps the newer record:** the data is still the newer version's, so returning to it runs no
+   upgrade, and a third, middle version is compared with the newer one.
+5. **Versions** are the project's `Version`, read by the generator (`CompilerVisibleProperty`) into
+   `SparBuildIdentity.AppVersion` and the catalog: one to four numbers, a SemVer prerelease label, build metadata
+   ignored. A `Version` outside that is logged and nothing is checked or recorded, rather than failing the start. A record
+   that cannot be read (not one JSON object with a `version` string, or anything after it) is set aside as
+   `app-version.json.unreadable-<time>` and the data counts as new.
+6. **Tests:** `SparTestOptions.DataVersion` records a version before the app starts; a refused start or a failed upgrade
+   makes `SparTestApp.StartAsync` throw `SparStartupException` with the problem and its exit code. WindowHost's
+   Production executable checks exit 12 with its message, and exit 11 followed by a start that upgrades (1.2 s and 0.6 s
+   for the two black-box tests on Windows 11, build 26320).

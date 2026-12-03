@@ -6,6 +6,7 @@ using Spar.Hosting;
 using Spar.HotReload;
 using Spar.Logging;
 using Spar.Runtime;
+using Spar.Upgrades;
 using Windows.Win32;
 using FILETIME = System.Runtime.InteropServices.ComTypes.FILETIME;
 
@@ -310,6 +311,14 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _health.EngineVersion = engine is null ? null : "WebView2 Runtime " + engine;
 
         _log.Phase("prerequisites checked");
+
+        // Before anything reads the app's data: a newer version's data stops the start (exit 12).
+        var upgrade = AppUpgrade.Check(builder, _app.Catalog.AppVersion, _folders.DataRoot, _log.Info, _log.Warn);
+        if (upgrade.Refusal is { } newerData)
+        {
+            return StartupFailure.Report(newerData, Startup);
+        }
+
         if (DevServer.DevServerSettings.IsSupported && StartDevServer() is { } noNode)
         {
             return StartupFailure.Report(noNode, Startup);
@@ -329,8 +338,19 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             _tray = new WindowsTray(builder.AppId, executable, _log);
         }
 
-        var built = Task.Run(() => Build(_folders));
+        var built = Task.Run(() => upgrade.Build(() => Build(_folders)));
         _built = built;
+
+        // An upgrade runs before any window: the services and the app's hook first, the window after.
+        if (upgrade.WaitWhenDue(built) is { } failedUpgrade)
+        {
+            // The upgrade disposed the services, which Stop must not reach; the development server and devtools stop as at
+            // any exit.
+            _running = null;
+            Stop();
+            return StartupFailure.Report(failedUpgrade, Startup);
+        }
+
         _windowSet = new AppWindowSet(builder, this, message => _log.Warn(message))
         {
             Placements = PlacementStore.Open(_folders.DataRoot, message => _log.Warn(message)),

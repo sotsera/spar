@@ -54,6 +54,30 @@ public sealed class BuildIdentityTests
         Assert.Contains($"variant=Production {expected} fingerprint=", run.Files["Spar.BuildIdentity.g.cs"], StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("1.4.0-preview.2", "\"1.4.0-preview.2\"")]
+    [InlineData("", "\"\"")]
+    [InlineData("2.0\"; evil", "\"2.0\\\"; evil\"")]
+    public void The_projects_version_reaches_the_catalog_beside_the_block(string version, string literal)
+    {
+        var run = GeneratorHarness.Generate(Program, "Production", version: version);
+
+        Assert.Empty(run.Errors);
+        Assert.Contains($"public static string AppVersion => {literal};", run.Files["Spar.BuildIdentity.g.cs"], StringComparison.Ordinal);
+        Assert.Contains("    AppVersion = SparBuildIdentity.AppVersion,", run.Files["Spar.Contracts.g.cs"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_new_version_changes_neither_the_contracts_code_nor_the_shape()
+    {
+        var one = GeneratorHarness.Generate(Program, version: "1.0.0");
+        var two = GeneratorHarness.Generate(Program, version: "2.0.0");
+
+        Assert.NotEqual(one.Files["Spar.BuildIdentity.g.cs"], two.Files["Spar.BuildIdentity.g.cs"]);
+        Assert.Equal(one.Files["Spar.Contracts.g.cs"], two.Files["Spar.Contracts.g.cs"]);
+        Assert.Equal(one.Files["Spar.ContractShape.g.cs"], two.Files["Spar.ContractShape.g.cs"]);
+    }
+
     [Fact]
     public void A_new_revision_or_tree_state_changes_neither_the_contracts_code_nor_the_shape()
     {

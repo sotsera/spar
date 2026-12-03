@@ -27,12 +27,25 @@ public enum StartupProblemKind
 
     /// <summary>The app is already running for another user on the same data folder. Exit code 9.</summary>
     OtherUser,
+
+    /// <summary>
+    /// The app's upgrade hook (<c>spar.OnUpgrade</c>) failed: the app's services exist, but no window opened and no
+    /// version was recorded, so the next start runs the upgrade again. Exit code 11.
+    /// </summary>
+    UpgradeFailed,
+
+    /// <summary>
+    /// The app's data was last used by a newer version, and the app does not allow starting on it
+    /// (<c>spar.AllowDowngrade()</c>). Nothing was read or written. Exit code 12.
+    /// </summary>
+    NewerData,
 }
 
 /// <summary>
 /// Why the app cannot start, as <c>spar.OnStartupProblem</c> receives it (<c>docs/app-model.md</c> section 3.15). It
-/// arrives before the app's services exist. Standard error and the per-user log get it whatever the hook does, and the
-/// process exits with the code of <see cref="Kind"/>, which no app can change.
+/// arrives before the app's services exist, except a failed upgrade, which comes once they do. Standard error and the
+/// per-user log get it whatever the hook does, and the process exits with the code of <see cref="Kind"/>, which no app
+/// can change.
 /// </summary>
 /// <param name="Kind">What went wrong.</param>
 /// <param name="Component">What it concerns, for example "WebView2 Runtime", "Windows" or "WebKitGTK".</param>
@@ -58,6 +71,8 @@ public sealed record StartupProblem(
         StartupProblemKind.OsTooOld => 7,
         StartupProblemKind.NotResponding => 8,
         StartupProblemKind.OtherUser => 9,
+        StartupProblemKind.UpgradeFailed => 11,
+        StartupProblemKind.NewerData => 12,
         _ => 5,
     };
 }

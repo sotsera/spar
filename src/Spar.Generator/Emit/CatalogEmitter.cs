@@ -35,6 +35,7 @@ internal static class CatalogEmitter
 
         // By name only: the identity's values are in their own file, so they never change this one (ShapeEmitter).
         code.Line("    BuildIdentity = SparBuildIdentity.Block.ToArray(),");
+        code.Line("    AppVersion = SparBuildIdentity.AppVersion,");
         if (appId.Length > 0)
         {
             code.Line($"    AppId = {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(appId, quote: true)},");

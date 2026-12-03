@@ -1204,7 +1204,7 @@ Known:
 9. **One slice, built in steps, with one exit.** Recommended, in this order:
    1. the spike (decision 1);
    2. the package facts and the app icon (decision 2), the executable's icon on Windows; **built** (design, section 1, "The app's facts and icon"): `SparAppName` and `SparAppIcon`, the `.ico` and the window's icons, SPAR131; `Company`, `Description` and `SparMsixPublisher` are checked by the formats that need them (steps 4–7);
-   3. upgrades and data migration (decision 7);
+   3. upgrades and data migration (decision 7); **built** (`docs/app-model.md` 3.23; decision "Upgrades: the implementation's choices"): `app-version.json`, `spar.OnUpgrade`, `spar.AllowDowngrade()`, exit codes 11 and 12, `SparTestOptions.DataVersion`;
    4. signing and the `exe` and `msix` packages (decisions 3 and 6), with the data root as the spike decides;
    5. the MSI (decisions 4 and 5);
    6. deb and rpm, with the Linux publication without `Spar.Windows.pdb`;

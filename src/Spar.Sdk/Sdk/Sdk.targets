@@ -163,6 +163,9 @@
   <ItemGroup Condition="'$(SparIsApp)' == 'true'">
     <CompilerVisibleProperty Include="SparBuildRevision" />
     <CompilerVisibleProperty Include="SparBuildDirty" />
+
+    <!-- The app's version, which the data root records for upgrades and downgrades (plan, M4a step 3). -->
+    <CompilerVisibleProperty Include="Version" />
   </ItemGroup>
 
   <Target Name="SparBuildIdentity"

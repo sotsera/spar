@@ -113,7 +113,7 @@ public sealed class SparGenerator : IIncrementalGenerator
         var identity = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
         {
             string Read(string name) => options.GlobalOptions.TryGetValue("build_property." + name, out var value) ? value : "";
-            return new IdentityModel(Read("SparVariant"), Read("SparBuildRevision"), Read("SparBuildDirty"));
+            return new IdentityModel(Read("SparVariant"), Read("SparBuildRevision"), Read("SparBuildDirty"), Read("Version"));
         });
         context.RegisterSourceOutput(contracts.Combine(identity), static (output, input) =>
             output.AddSource("Spar.BuildIdentity.g.cs", IdentityEmitter.Emit(input.Right, CatalogEmitter.Fingerprint(input.Left))));

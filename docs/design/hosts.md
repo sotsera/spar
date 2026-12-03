@@ -75,6 +75,8 @@ The core (contracts, dispatch, protocol, SDK) is host-neutral. Each host provide
   - 8 already running but not responding (single instance: no acknowledgement within 2 s, or still closing after about 5 s);
   - 9 already running for another user on the same data folder (decided, user, 2026-11-17; decision "The relaunch handler").
   - 10 shutdown did not finish and the user chose "Exit now" (decided, user, 2026-11-17; decision "Hangs: the page's hook, the Production stall probe and "Exit now"").
+  - 11 the app's upgrade hook (`spar.OnUpgrade`) failed; nothing recorded, so the next start runs it again (decision "M4a's decide-first questions", item 7; built in M4a step 3).
+  - 12 the data was last used by a newer version, and the app does not call `spar.AllowDowngrade()` (same decision).
 
   Apps cannot change them.
 - **Windows, in order** (built in M1b step 2; decision "Start-up: prerequisites, single instance and theme"):

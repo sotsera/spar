@@ -9,6 +9,7 @@ using Spar.Hosting;
 using Spar.HotReload;
 using Spar.Logging;
 using Spar.Runtime;
+using Spar.Upgrades;
 
 namespace Spar.Loopback;
 
@@ -95,6 +96,13 @@ internal sealed class LoopbackApp
         // anything registers a signal handler: one registered while the process had no console never saw the Ctrl+C.
         ConsoleInterrupt.TryAttach(_log);
 
+        // Before anything reads the app's data: a newer version's data stops the start (exit 12).
+        var upgrade = AppUpgrade.Check(builder, _app.Catalog.AppVersion, folders.DataRoot, _log.Info, _log.Warn);
+        if (upgrade.Refusal is { } newerData)
+        {
+            return Report(newerData);
+        }
+
         DevServerSession? devServer = null;
         SparFrontend? frontend = null;
         if (DevServerSettings.IsSupported && DevServerSettings.Read() is { } settings)
@@ -115,7 +123,7 @@ internal sealed class LoopbackApp
             }
         }
 
-        var built = Task.Run(() => Build(folders, levels));
+        var built = Task.Run(() => upgrade.Build(() => Build(folders, levels)));
         var address = LoopbackSession.Resolve(_sessionFile, Environment.GetEnvironmentVariable, DateTimeOffset.UtcNow, out var addressProblem);
         if (address is null)
         {
@@ -127,6 +135,11 @@ internal sealed class LoopbackApp
         try
         {
             running = await built.ConfigureAwait(false);
+        }
+        catch (StartupProblemException failed)
+        {
+            devServer?.Dispose();
+            return Report(failed.Problem);
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or AggregateException)
         {

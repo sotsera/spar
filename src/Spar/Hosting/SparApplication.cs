@@ -403,8 +403,8 @@ public sealed partial class SparBuilder
 
     /// <summary>
     /// Runs when the app cannot start (<c>docs/app-model.md</c> 3.15): a missing, old or broken prerequisite, an
-    /// operating system that is too old, or a relaunch that cannot reach the running app. It runs before the app's
-    /// services exist, on a thread of its own. Return true when it showed the app's own message, and Spar shows none;
+    /// operating system that is too old, a relaunch that cannot reach the running app, data a newer version wrote, or a
+    /// failed upgrade. It runs on a thread of its own, before the app's services exist except after a failed upgrade. Return true when it showed the app's own message, and Spar shows none;
     /// return false to let Spar show its message. Standard error and the per-user log are written either way, the
     /// process exits with the problem's fixed code, and in the automated mode the hook is not called.
     /// </summary>
