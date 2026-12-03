@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Spar.Hosting;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -6,14 +7,17 @@ using Windows.Win32.Foundation;
 namespace Spar.Windows;
 
 /// <summary>
-/// The two-stage close of the main window (decision "Two-stage close"; <c>docs/app-model.md</c> 6.11): the page's
-/// guards, then the backend's, each closing, keeping or asking, one native confirmation per ask, and the teardown only
-/// for an approved request. A second request joins the open one. When Windows ends the session (<c>WM_ENDSESSION</c>
+/// The two-stage close of each of the app's windows (decision "Two-stage close"; <c>docs/app-model.md</c> 6.11): first
+/// the windows that close before it (the main window's others, a window's own modals; <c>AppWindow.Family.cs</c>), each
+/// through its own request, then the page's guards, then the backend's with the window's kind in the request, each
+/// closing, keeping or asking, one native confirmation per ask, and the teardown only for an approved request. A
+/// second request joins the open one. When Windows ends the session (<c>WM_ENDSESSION</c>
 /// with <c>TRUE</c>) the close is a non-cancellable, best-effort phase within 4 s of the message's start (decision
 /// "Window tests: closing, session-end budget, test theme and any-character keys"): the page's guard gets at most 2 s
 /// and shares 3 s with the backend's, nothing asks or keeps, then the teardown and the owner's last work (an app
 /// disposes its services) until 4 s; then the window procedure returns, whatever is left, since Windows may end the
-/// process once it has.
+/// process once it has. With several windows the session end runs once, through the main window, and every window's
+/// page hears it within the same budget.
 /// </summary>
 internal sealed partial class AppWindow
 {
@@ -32,6 +36,9 @@ internal sealed partial class AppWindow
     /// <summary>The open close request, which a second one joins.</summary>
     private Task<CloseReport>? _closeRequest;
 
+    /// <summary>1 while a Ctrl+C's <c>WM_CLOSE</c> is on its way: it closes as the app's own close, never to the tray.</summary>
+    private int _consoleClose;
+
     /// <summary>
     /// A close request (UI thread): <see cref="CloseReason.User"/> for the close button and Alt+F4, or a window test's
     /// request with its reason and mode. <paramref name="questions"/> answers what would otherwise be a native dialog.
@@ -42,6 +49,11 @@ internal sealed partial class AppWindow
         if (_state == State.Closing)
         {
             return Task.FromResult(new CloseReport(closed: true, null, false));
+        }
+
+        if (reason == CloseReason.User && HidesToTray())
+        {
+            return Task.FromResult(new CloseReport(closed: false, null, false));
         }
 
         if (_closeRequest is { IsCompleted: false } open)
@@ -69,7 +81,9 @@ internal sealed partial class AppWindow
             return false;
         }
 
-        // PostMessage may be called from any thread; the request itself runs on the UI thread.
+        // PostMessage may be called from any thread; the request itself runs on the UI thread, as the app's own close: a
+        // main window that closes to the tray still closes for Ctrl+C.
+        Interlocked.Exchange(ref _consoleClose, 1);
         PInvoke.PostMessage(window, PInvoke.WM_CLOSE, default, default);
         return true;
     }
@@ -79,7 +93,8 @@ internal sealed partial class AppWindow
     {
         if (_state != State.Closing)
         {
-            _ = RequestCloseAsync(CloseReason.User, _automated, questions: null);
+            var reason = Interlocked.Exchange(ref _consoleClose, 0) == 1 ? CloseReason.App : CloseReason.User;
+            _ = RequestCloseAsync(reason, _automated, questions: null);
         }
     }
 
@@ -93,8 +108,19 @@ internal sealed partial class AppWindow
         var unanswered = false;
         try
         {
-            var request = new CloseRequest("main", reason, automated);
+            var request = new CloseRequest(Name, reason, automated);
             _log.Step($"close requested ({reason}{(automated ? ", automated" : "")})");
+
+            // The main window's others, or this window's own modals, first, each through its own guards.
+            if (await CloseOthersFirstAsync(reason, automated, questions) is { } kept)
+            {
+                return kept;
+            }
+
+            if (_state == State.Closing)
+            {
+                return new CloseReport(closed: true, question, unanswered);
+            }
 
             var page = _watch is null ? PageCloseResult.NoPage : await _watch.AskPageAsync(reason, automated, questions, TimeSpan.Zero);
             unanswered = page.Unanswered;
@@ -186,34 +212,67 @@ internal sealed partial class AppWindow
     }
 
     /// <summary>
-    /// Windows ends the session (<c>WM_ENDSESSION</c> with <c>TRUE</c>): the session-end close, while the message is
-    /// held, pumping, until the page and its controller are closed and its owner's last work is done, or 4 s from the
-    /// message's start. The window itself stays until the message returns (see <see cref="TeardownAsync"/>).
+    /// Windows ends the session (<c>WM_ENDSESSION</c> with <c>TRUE</c>), which it sends to each of the app's windows.
+    /// The session end runs once for all of them, through the main window, which asks every other window's guards with
+    /// its own and closes them before itself (<see cref="SessionEndAsync"/>). The first message on the UI thread holds,
+    /// pumping, until every session end on the thread is done or 4 s from its start (<see cref="SessionEndHold"/>); a
+    /// message that comes while one is held, or once the app's session end runs, returns at once, so no window's hold
+    /// nests inside another's (decision "M3d's decide-first questions", item 4). A test process's windows share one UI
+    /// thread, so a second test's session end joins the first one's hold rather than nesting in it.
     /// </summary>
     private void EndSession()
     {
         var start = Stopwatch.GetTimestamp();
+        var target = Family?.Main ?? this;
+        if (target._sessionEnding)
+        {
+            _log.Step("session ending: already under way for the app's windows");
+            return;
+        }
+
+        target.StartSessionEnd(start);
+        var ui = _ui!;
+        if (ui.SessionEnd is { } held)
+        {
+            held.Add(target);
+            target._log.Step("session ending: it joins the session end already held on this UI thread");
+            return;
+        }
+
+        var hold = new SessionEndHold(start);
+        hold.Add(target);
+        ui.SessionEnd = hold;
+        try
+        {
+            hold.Run();
+        }
+        finally
+        {
+            ui.SessionEnd = null;
+        }
+    }
+
+    /// <summary>The session end reaches this window, the main one or one alone: its close starts now.</summary>
+    private void StartSessionEnd(long start)
+    {
         _sessionEnding = true;
         _log.Step("session ending");
 
         // Windows ends the browser's processes too: nothing is recovered from here on.
         _view?.EndRecovery();
-        var limit = start + Stopwatch.Frequency * SessionEndMilliseconds / 1_000;
         if (_state != State.Closing)
         {
             _closeRequest = SessionEndAsync(start, _automated);
         }
+    }
 
-        var quit = MessagePump.Until(() => _destroyed || _tornDown, limit);
+    /// <summary>
+    /// The hold is over for this window: the outcome logged, the log's queued lines written within what is left of the
+    /// budget (Windows may end the process once the message returns), and a torn-down window destroyed only after it.
+    /// </summary>
+    private void SessionEndHeld(double held, bool finished)
+    {
         var closed = _destroyed || _tornDown;
-        var finished = false;
-        if (closed && _owner.SessionEnded() is { } remaining)
-        {
-            quit = MessagePump.Until(() => remaining.IsCompleted, limit) ?? quit;
-            finished = remaining.IsCompleted;
-        }
-
-        var held = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         var outcome = !closed ? "the window did not close in time" : finished ? "window closed, last work done" : "window closed, last work still running";
         _log.Step($"session end: {outcome}; WM_ENDSESSION held {held:0} ms");
         if (SparTestSession.IsSupported)
@@ -221,31 +280,43 @@ internal sealed partial class AppWindow
             _source?.OnPhase?.Invoke($"session end held {held:0} ms");
         }
 
-        // Windows may end the process once this returns: the log's queued lines go to the disk first, within the budget.
         _owner.SessionEndLogged(TimeSpan.FromMilliseconds(SessionEndMilliseconds - held));
         if (_tornDown && !_destroyed)
         {
-            // Destroyed only after this returns, should the process outlive the session end.
+            // Destroyed only after the message returns, should the process outlive the session end.
             PInvoke.PostMessage(_window, DestroyAfterSessionEnd, default, default);
-        }
-
-        if (quit is { } code)
-        {
-            // The loop below this one ends when it sees the quit message the pump took.
-            PInvoke.PostQuitMessage(code);
         }
     }
 
     /// <summary>
-    /// The session-end close: the page's guard with <c>sessionEnd</c> (at most 2 s), the backend's in what is left of
-    /// 3 s, neither able to keep the window or ask, then the teardown, cut short at 4 s from <paramref name="start"/>.
+    /// The session-end close: every window that closes before this one hears it at the same time, each through its own
+    /// guards, then the teardown, which takes them first, cut short at 4 s from <paramref name="start"/>.
     /// </summary>
     private async Task<CloseReport> SessionEndAsync(long start, bool automated)
     {
+        // The app hears it once, before any guard is asked, with what is left of the 4 s (decision "M3f's decide-first
+        // questions", item 6).
+        var left = TimeSpan.FromMilliseconds(SessionEndMilliseconds) - Stopwatch.GetElapsedTime(start);
+        _running?.Services.GetService<Machine.SystemEventHub>()?.SessionEnding(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+
+        var others = Family?.AskAtSessionEndAsync(this, start) ?? Task.CompletedTask;
+        var question = await AskGuardsAtSessionEndAsync(start, automated);
+        await others;
+        await TeardownAsync(0, start + Stopwatch.Frequency * SessionEndMilliseconds / 1_000);
+        return new CloseReport(closed: true, question, false);
+    }
+
+    /// <summary>
+    /// The window's guards at session end: the page's with <c>sessionEnd</c> (at most 2 s), the backend's in what is left
+    /// of 3 s, neither able to keep the window or ask. Returns the question either would have asked.
+    /// </summary>
+    private async Task<string?> AskGuardsAtSessionEndAsync(long start, bool automated)
+    {
         string? question = null;
+        _view?.EndRecovery();
         try
         {
-            var request = new CloseRequest("main", CloseReason.SessionEnd, automated);
+            var request = new CloseRequest(Name, CloseReason.SessionEnd, automated);
             var page = _watch is null
                 ? PageCloseResult.NoPage
                 : await _watch.AskPageAsync(CloseReason.SessionEnd, automated, questions: null, Remaining(start, SessionEndPageMilliseconds));
@@ -256,15 +327,14 @@ internal sealed partial class AppWindow
                 ? CloseVerdict.Close
                 : await _guard.DecideAsync(request, _stopping.Token, Remaining(start, SessionEndGuardsMilliseconds));
             question = verdict.Question ?? question;
-            _log.Step($"session end: the backend's guard answered {verdict.Kind}; closing");
+            _log.Step($"session end: the backend's guard answered {verdict.Kind}");
         }
         catch (Exception exception)
         {
             _log.Error("The session-end close failed", exception);
         }
 
-        await TeardownAsync(0, start + Stopwatch.Frequency * SessionEndMilliseconds / 1_000);
-        return new CloseReport(closed: true, question, false);
+        return question;
     }
 
     /// <summary>What is left of <paramref name="milliseconds"/> from <paramref name="start"/>, never negative.</summary>
@@ -285,5 +355,62 @@ internal sealed partial class AppWindow
 
         var left = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), end);
         return left <= TimeSpan.Zero ? TimeSpan.Zero : left < wait ? left : wait;
+    }
+
+    /// <summary>
+    /// The session end held on one UI thread: the windows whose session end it waits for (each the main window of its
+    /// app, or a window alone), each closed and its owner's last work done (an app disposes its services), until 4 s
+    /// from the first message's start. A session end that starts while it pumps joins it.
+    /// </summary>
+    internal sealed class SessionEndHold(long start)
+    {
+        private readonly List<AppWindow> _windows = [];
+        private readonly Dictionary<AppWindow, Task?> _lastWork = [];
+
+        public void Add(AppWindow window) => _windows.Add(window);
+
+        /// <summary>Pumps until every window's session end is done, or the budget ends; then each window's last steps.</summary>
+        public void Run()
+        {
+            var limit = start + Stopwatch.Frequency * SessionEndMilliseconds / 1_000;
+            var quit = MessagePump.Until(Done, limit);
+            var held = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            foreach (var window in _windows)
+            {
+                var finished = _lastWork.TryGetValue(window, out var work) && work is not { IsCompleted: false };
+                window.SessionEndHeld(held, finished);
+            }
+
+            if (quit is { } code)
+            {
+                // The loop below this one ends when it sees the quit message the pump took.
+                PInvoke.PostQuitMessage(code);
+            }
+        }
+
+        /// <summary>Whether every window is closed and its owner's last work, started once it closed, is done.</summary>
+        private bool Done()
+        {
+            var done = true;
+            for (var index = 0; index < _windows.Count; index++)
+            {
+                var window = _windows[index];
+                if (!(window._destroyed || window._tornDown))
+                {
+                    done = false;
+                    continue;
+                }
+
+                if (!_lastWork.TryGetValue(window, out var work))
+                {
+                    work = window._owner.SessionEnded();
+                    _lastWork[window] = work;
+                }
+
+                done &= work is not { IsCompleted: false };
+            }
+
+            return done;
+        }
     }
 }

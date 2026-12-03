@@ -1,0 +1,78 @@
+{
+  "hidden": {
+    "suspendResume": true,
+    "displayState": true,
+    "session": true
+  },
+  "message-only": {
+    "suspendResume": true,
+    "displayState": true,
+    "session": true
+  },
+  "events": [
+    {
+      "window": "hidden",
+      "at": 0,
+      "message": "0x0218",
+      "wParam": 32787,
+      "setting": "6fe69556-704a-47a0-8f24-c28d936fda47",
+      "value": 1
+    },
+    {
+      "window": "message-only",
+      "at": 1.9,
+      "message": "0x0218",
+      "wParam": 32787,
+      "setting": "6fe69556-704a-47a0-8f24-c28d936fda47",
+      "value": 1
+    },
+    {
+      "window": "hidden",
+      "at": 6141.6,
+      "message": "0x02B1",
+      "wParam": 7
+    },
+    {
+      "window": "message-only",
+      "at": 6142,
+      "message": "0x02B1",
+      "wParam": 7
+    },
+    {
+      "window": "hidden",
+      "at": 16535,
+      "message": "0x02B1",
+      "wParam": 4
+    },
+    {
+      "window": "message-only",
+      "at": 16535.5,
+      "message": "0x02B1",
+      "wParam": 4
+    },
+    {
+      "window": "hidden",
+      "at": 20376.7,
+      "message": "0x02B1",
+      "wParam": 3
+    },
+    {
+      "window": "message-only",
+      "at": 20378.9,
+      "message": "0x02B1",
+      "wParam": 3
+    },
+    {
+      "window": "hidden",
+      "at": 21087.3,
+      "message": "0x02B1",
+      "wParam": 8
+    },
+    {
+      "window": "message-only",
+      "at": 21088,
+      "message": "0x02B1",
+      "wParam": 8
+    }
+  ]
+}

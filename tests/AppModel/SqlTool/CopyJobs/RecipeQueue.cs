@@ -21,4 +21,7 @@ public sealed class RecipeQueue
     }
 
     public bool TryTake([NotNullWhen(true)] out string? path) => _files.TryDequeue(out path);
+
+    /// <summary>Forgets the recipes not started yet: the tray's "Clear queued recipes" (3.5).</summary>
+    public void Clear() => _files.Clear();
 }

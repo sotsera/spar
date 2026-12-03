@@ -97,13 +97,20 @@ internal sealed class NotebookPage : IAsyncDisposable
 
     public ILocator Status => Page.GetByRole(AriaRole.Status);
 
-    /// <summary>Creates a page through the dialog, as a person would.</summary>
+    /// <summary>
+    /// Creates a page through the dialog, as a person would, and waits for the outcome: the new page's editor, or the
+    /// dialog's explanation. Without the wait, a second "New page" click came while the first creation was finishing,
+    /// and its dialog never showed its field (the Windows runner, M3's CI runs).
+    /// </summary>
     public async Task CreateAsync(string title)
     {
         await Page.GetByRole(AriaRole.Button, new() { Name = "New page" }).First.ClickAsync();
         var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "New page" });
         await dialog.GetByLabel("Title").FillAsync(title);
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Create page" }).ClickAsync();
+
+        var created = Page.GetByRole(AriaRole.Textbox, new() { Name = "Markdown of " + title.Trim(), Exact = true });
+        await created.Or(dialog.GetByRole(AriaRole.Alert)).First.WaitForAsync();
     }
 
     /// <summary>Types at the end of the page's Markdown, where a person clicking below the text would.</summary>

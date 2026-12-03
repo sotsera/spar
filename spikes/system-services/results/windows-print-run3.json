@@ -1,0 +1,699 @@
+{
+  "windowPrint": {
+    "callMs": 1.9587,
+    "uiGapMs": 31.4,
+    "appeared": [],
+    "pageEvents": [
+      {
+        "type": "print-called",
+        "at": 247.39999999999418,
+        "ticks": 12,
+        "online": true,
+        "hostAt": 783.5
+      },
+      {
+        "type": "beforeprint",
+        "at": 248.09999999997672,
+        "ticks": 12,
+        "online": true,
+        "hostAt": 784.2
+      },
+      {
+        "type": "afterprint",
+        "at": 3291.5,
+        "ticks": 12,
+        "online": true,
+        "hostAt": 3826.8
+      },
+      {
+        "type": "print-returned",
+        "at": 3291.5999999999767,
+        "ticks": 12,
+        "online": true,
+        "hostAt": 3826.9
+      }
+    ]
+  },
+  "showPrintUiBrowser": {
+    "callMs": 0.7006,
+    "uiGapMs": 31.3,
+    "appeared": [],
+    "pageEvents": [
+      {
+        "type": "beforeprint",
+        "at": 4768.6999999999825,
+        "ticks": 87,
+        "online": true,
+        "hostAt": 5304
+      },
+      {
+        "type": "afterprint",
+        "at": 7790.399999999994,
+        "ticks": 238,
+        "online": true,
+        "hostAt": 8325.7
+      }
+    ]
+  },
+  "showPrintUiSystem": {
+    "callMs": 0.2267,
+    "uiGapMs": 31.5,
+    "appeared": [
+      {
+        "class": "Chrome_WidgetWin_1",
+        "title": "",
+        "process": "msedgewebview2",
+        "own": false
+      }
+    ],
+    "pageEvents": [
+      {
+        "type": "beforeprint",
+        "at": 9282.099999999977,
+        "ticks": 313,
+        "online": true,
+        "hostAt": 9817.5
+      },
+      {
+        "type": "afterprint",
+        "at": 9283.899999999994,
+        "ticks": 313,
+        "online": true,
+        "hostAt": 9819
+      }
+    ]
+  },
+  "ownDialogEscape": {
+    "timedOut": "no answer within 25 s",
+    "openWindows": [
+      {
+        "class": "Shell_TrayWnd",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "WindowsForms10.Window.8.app.0.21b46d2_r3_ad1",
+        "title": "system spike",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Printers",
+        "process": "rundll32",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "EdgeUiInputTopWndClass",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "Progman",
+        "title": "Program Manager",
+        "process": "explorer",
+        "own": false
+      }
+    ],
+    "callMs": 25009.855,
+    "uiGapMs": 32.2,
+    "appeared": [
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      }
+    ],
+    "pageEvents": []
+  },
+  "ownDialogPrint": {
+    "timedOut": "no answer within 25 s",
+    "openWindows": [
+      {
+        "class": "Shell_TrayWnd",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "NativeHWNDHost",
+        "title": "Add a device",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "WindowsForms10.Window.8.app.0.21b46d2_r3_ad1",
+        "title": "system spike",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Printers",
+        "process": "rundll32",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "EdgeUiInputTopWndClass",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "Progman",
+        "title": "Program Manager",
+        "process": "explorer",
+        "own": false
+      }
+    ],
+    "callMs": 25019.1274,
+    "uiGapMs": 237.6,
+    "appeared": [
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      }
+    ],
+    "pageEvents": []
+  },
+  "printUnknownPrinter": {
+    "status": "PrinterUnavailable",
+    "callMs": 12.6807,
+    "uiGapMs": 31,
+    "appeared": [],
+    "pageEvents": []
+  },
+  "printDefault": {
+    "status": "PrinterUnavailable",
+    "callMs": 2.5638,
+    "uiGapMs": 18.1,
+    "appeared": [],
+    "pageEvents": []
+  },
+  "pdf": {
+    "a4-portrait-0": {
+      "ok": true,
+      "ms": 74.0506,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 30.9
+    },
+    "a4-portrait-1": {
+      "ok": true,
+      "ms": 56.5798,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 32
+    },
+    "a4-portrait-2": {
+      "ok": true,
+      "ms": 57.5633,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 27
+    },
+    "letter-landscape-0": {
+      "ok": true,
+      "ms": 58.503,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 33.6
+    },
+    "letter-landscape-1": {
+      "ok": true,
+      "ms": 57.2411,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 35.3
+    },
+    "letter-landscape-2": {
+      "ok": true,
+      "ms": 58.4216,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 32.3
+    },
+    "a4-no-margins-no-background-0": {
+      "ok": true,
+      "ms": 58.3283,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 36.4
+    },
+    "a4-no-margins-no-background-1": {
+      "ok": true,
+      "ms": 67.931,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 33.4
+    },
+    "a4-no-margins-no-background-2": {
+      "ok": true,
+      "ms": 57.9139,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 37.1
+    },
+    "stream": {
+      "ms": 61.1021,
+      "bytes": 21059
+    }
+  },
+  "windowPrintRouted": {
+    "callMs": 513.4307,
+    "uiGapMs": 21.6,
+    "appeared": [],
+    "pageEvents": [
+      {
+        "type": "print-called",
+        "at": 1019.6000000000058,
+        "ticks": 50,
+        "online": true,
+        "hostAt": 76234.6
+      },
+      {
+        "type": "print-routed",
+        "hostAt": 76234.6
+      },
+      {
+        "type": "print-returned",
+        "at": 1019.7000000000116,
+        "ticks": 50,
+        "online": true,
+        "hostAt": 76234.6
+      }
+    ]
+  },
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 196.59999999997672,
+      "ticks": 9,
+      "online": true,
+      "hostAt": 755.1
+    },
+    {
+      "type": "print-called",
+      "at": 247.39999999999418,
+      "ticks": 12,
+      "online": true,
+      "hostAt": 783.5
+    },
+    {
+      "type": "beforeprint",
+      "at": 248.09999999997672,
+      "ticks": 12,
+      "online": true,
+      "hostAt": 784.2
+    },
+    {
+      "type": "afterprint",
+      "at": 3291.5,
+      "ticks": 12,
+      "online": true,
+      "hostAt": 3826.8
+    },
+    {
+      "type": "print-returned",
+      "at": 3291.5999999999767,
+      "ticks": 12,
+      "online": true,
+      "hostAt": 3826.9
+    },
+    {
+      "type": "beforeprint",
+      "at": 4768.6999999999825,
+      "ticks": 87,
+      "online": true,
+      "hostAt": 5304
+    },
+    {
+      "type": "afterprint",
+      "at": 7790.399999999994,
+      "ticks": 238,
+      "online": true,
+      "hostAt": 8325.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 9282.099999999977,
+      "ticks": 313,
+      "online": true,
+      "hostAt": 9817.5
+    },
+    {
+      "type": "afterprint",
+      "at": 9283.899999999994,
+      "ticks": 313,
+      "online": true,
+      "hostAt": 9819
+    },
+    {
+      "type": "beforeprint",
+      "at": 73848.5,
+      "ticks": 3540,
+      "online": true,
+      "hostAt": 74384.9
+    },
+    {
+      "type": "afterprint",
+      "at": 73853.4,
+      "ticks": 3540,
+      "online": true,
+      "hostAt": 74388.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 73949.59999999998,
+      "ticks": 3545,
+      "online": true,
+      "hostAt": 74485
+    },
+    {
+      "type": "afterprint",
+      "at": 73952.59999999998,
+      "ticks": 3545,
+      "online": true,
+      "hostAt": 74488
+    },
+    {
+      "type": "beforeprint",
+      "at": 74028.29999999999,
+      "ticks": 3549,
+      "online": true,
+      "hostAt": 74563.6
+    },
+    {
+      "type": "afterprint",
+      "at": 74032.09999999998,
+      "ticks": 3549,
+      "online": true,
+      "hostAt": 74567.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 74108.9,
+      "ticks": 3553,
+      "online": true,
+      "hostAt": 74644.2
+    },
+    {
+      "type": "afterprint",
+      "at": 74112.5,
+      "ticks": 3553,
+      "online": true,
+      "hostAt": 74647.8
+    },
+    {
+      "type": "beforeprint",
+      "at": 74190.09999999998,
+      "ticks": 3557,
+      "online": true,
+      "hostAt": 74725.4
+    },
+    {
+      "type": "afterprint",
+      "at": 74193.19999999998,
+      "ticks": 3557,
+      "online": true,
+      "hostAt": 74728.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 74269.4,
+      "ticks": 3561,
+      "online": true,
+      "hostAt": 74804.6
+    },
+    {
+      "type": "afterprint",
+      "at": 74272.5,
+      "ticks": 3561,
+      "online": true,
+      "hostAt": 74808.1
+    },
+    {
+      "type": "beforeprint",
+      "at": 74349.19999999998,
+      "ticks": 3565,
+      "online": true,
+      "hostAt": 74884.5
+    },
+    {
+      "type": "afterprint",
+      "at": 74352.09999999998,
+      "ticks": 3565,
+      "online": true,
+      "hostAt": 74887.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 74431.4,
+      "ticks": 3569,
+      "online": true,
+      "hostAt": 74966.7
+    },
+    {
+      "type": "afterprint",
+      "at": 74434.29999999999,
+      "ticks": 3569,
+      "online": true,
+      "hostAt": 74969.6
+    },
+    {
+      "type": "beforeprint",
+      "at": 74525.29999999999,
+      "ticks": 3574,
+      "online": true,
+      "hostAt": 75060.6
+    },
+    {
+      "type": "afterprint",
+      "at": 74528.4,
+      "ticks": 3574,
+      "online": true,
+      "hostAt": 75063.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 74607.69999999998,
+      "ticks": 3578,
+      "online": true,
+      "hostAt": 75143.3
+    },
+    {
+      "type": "afterprint",
+      "at": 74610.9,
+      "ticks": 3578,
+      "online": true,
+      "hostAt": 75146.1
+    },
+    {
+      "type": "ready",
+      "at": 47.90000000002328,
+      "ticks": 2,
+      "online": true,
+      "hostAt": 75263.1
+    },
+    {
+      "type": "print-called",
+      "at": 1019.6000000000058,
+      "ticks": 50,
+      "online": true,
+      "hostAt": 76234.6
+    },
+    {
+      "type": "print-routed",
+      "hostAt": 76234.6
+    },
+    {
+      "type": "print-returned",
+      "at": 1019.7000000000116,
+      "ticks": 50,
+      "online": true,
+      "hostAt": 76234.6
+    }
+  ],
+  "watchdog": "the probe was ended after 150 s",
+  "openWindows": [
+    {
+      "class": "Shell_TrayWnd",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "#32770",
+      "title": "Print",
+      "process": "SystemProbe",
+      "own": true
+    },
+    {
+      "class": "#32770",
+      "title": "Print",
+      "process": "SystemProbe",
+      "own": true
+    },
+    {
+      "class": "#32770",
+      "title": "Print",
+      "process": "SystemProbe",
+      "own": true
+    },
+    {
+      "class": "#32770",
+      "title": "Printers",
+      "process": "rundll32",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "EdgeUiInputTopWndClass",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "Progman",
+      "title": "Program Manager",
+      "process": "explorer",
+      "own": false
+    }
+  ]
+}

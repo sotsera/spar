@@ -13,17 +13,7 @@
     <ProjectReference Include="..\..\..\src\Spar\Spar.csproj" />
   </ItemGroup>
 
+  <!-- None since M3f step 4, when Spar gained IResourceUsage, the last API listed here. -->
   <ItemGroup>
-    <Compile Include="PlannedBuilder.cs" />
-    <Compile Include="PlannedWindow.cs" />
-    <Compile Include="..\Spar.Stubs\WindowParts.cs" Link="Stubs\WindowParts.cs" />
-    <Compile Include="..\Spar.Stubs\Tray.cs" Link="Stubs\Tray.cs" />
-    <Compile Include="..\Spar.Stubs\Shell.cs" Link="Stubs\Shell.cs" />
-    <Compile Include="..\Spar.Stubs\Clipboard.cs" Link="Stubs\Clipboard.cs" />
-    <Compile Include="..\Spar.Stubs\Taskbar.cs" Link="Stubs\Taskbar.cs" />
-    <Compile Include="..\Spar.Stubs\SystemEvents.cs" Link="Stubs\SystemEvents.cs" />
-    <Compile Include="..\Spar.Stubs\Network.cs" Link="Stubs\Network.cs" />
-    <Compile Include="..\Spar.Stubs\Health.cs" Link="Stubs\Health.cs" />
-    <Compile Include="..\Spar.Stubs\Files.cs" Link="Stubs\Files.cs" />
   </ItemGroup>
 </Project>

@@ -315,9 +315,10 @@ internal static unsafe partial class XTest
 
     /// <summary>
     /// Presses and releases <paramref name="button"/> (1 left, 3 right, 8 and 9 the side buttons) in the middle of
-    /// <paramref name="window"/>, moved by <paramref name="dx"/> and <paramref name="dy"/> pixels.
+    /// <paramref name="window"/>, moved by <paramref name="dx"/> and <paramref name="dy"/> pixels, each
+    /// event <paramref name="delay"/> ms after the one before.
     /// </summary>
-    public static void ClickMiddle(string display, nuint window, uint button = 1, int dx = 0, int dy = 0)
+    public static void ClickMiddle(string display, nuint window, uint button = 1, int dx = 0, int dy = 0, uint delay = 30)
     {
         Assert.NotEqual(0u, window);
         var connection = XOpenDisplay(display);
@@ -332,8 +333,8 @@ internal static unsafe partial class XTest
             var width = *(int*)(attributes + 8);
             var height = *(int*)(attributes + 12);
             XTestFakeMotionEvent(connection, -1, x + (width / 2) + dx, y + (height / 2) + dy, 0);
-            XTestFakeButtonEvent(connection, button, 1, 30);
-            XTestFakeButtonEvent(connection, button, 0, 30);
+            XTestFakeButtonEvent(connection, button, 1, delay);
+            XTestFakeButtonEvent(connection, button, 0, delay);
             XFlush(connection);
             XSync(connection, 0);
         }

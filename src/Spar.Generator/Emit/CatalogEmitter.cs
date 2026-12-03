@@ -13,7 +13,8 @@ internal static class CatalogEmitter
 {
     private const string Runtime = "global::Spar.Runtime";
 
-    public static void Emit(CodeWriter code, IReadOnlyList<ContractModel> contracts, PageSecurityModel? security = null, string appId = "")
+    public static void Emit(
+        CodeWriter code, IReadOnlyList<ContractModel> contracts, PageSecurityModel? security = null, string appId = "", IReadOnlyList<SettingsModel>? settings = null)
     {
         code.Open("internal static class SparContracts");
         code.Line($"public static {Runtime}.SparCatalog Catalog {{ get; }} = new(");
@@ -23,7 +24,7 @@ internal static class CatalogEmitter
         {
             foreach (var command in contract.Commands)
             {
-                code.Line($"        new(\"{contract.WireName}\", \"{command.WireName}\", {command.TimeoutSeconds}, {HandlerName(contract, command)}),");
+                code.Line("        " + Entry(contract, command));
             }
         }
 
@@ -40,6 +41,8 @@ internal static class CatalogEmitter
         }
 
         EmitInterfaces(code, contracts);
+        EmitContractTypes(code, contracts);
+        EmitSettings(code, settings ?? []);
         EmitPageSecurity(code, security);
         code.Line("};");
         code.Line();
@@ -62,6 +65,42 @@ internal static class CatalogEmitter
         }
 
         code.Close();
+    }
+
+    /// <summary>The settings records' serializers, by record, for <c>ISparSettings&lt;T&gt;</c>; nothing when there are none.</summary>
+    private static void EmitSettings(CodeWriter code, IReadOnlyList<SettingsModel> settings)
+    {
+        if (settings.Count == 0)
+        {
+            return;
+        }
+
+        code.Line("    Settings =");
+        code.Line("    [");
+        foreach (var model in settings)
+        {
+            code.Line($"        new {Runtime}.SparSettingsSerializer<{model.CSharp}>(SparSerializers.Read{model.Key}, SparSerializers.Write{model.Key}),");
+        }
+
+        code.Line("    ],");
+    }
+
+    /// <summary>Every contract's type with its wire name, for configuration that names contracts by type; nothing when there are none.</summary>
+    private static void EmitContractTypes(CodeWriter code, IReadOnlyList<ContractModel> contracts)
+    {
+        if (contracts.Count == 0)
+        {
+            return;
+        }
+
+        code.Line("    ContractTypes =");
+        code.Line("    [");
+        foreach (var contract in contracts)
+        {
+            code.Line($"        new(typeof({contract.CSharp}), \"{contract.WireName}\"),");
+        }
+
+        code.Line("    ],");
     }
 
     /// <summary>The interface contracts, whose registration the app's start checks; nothing when there are none.</summary>
@@ -158,14 +197,54 @@ internal static class CatalogEmitter
         }
     }
 
+    /// <summary>One catalog entry: a unary handler, or a stream handler with a subscription's buffer.</summary>
+    private static string Entry(ContractModel contract, CommandModel command)
+    {
+        var name = $"\"{contract.WireName}\", \"{command.WireName}\", {command.TimeoutSeconds}";
+        if (!command.IsStream)
+        {
+            var extras = new List<string>();
+            if (command.SerialGroup is { } group)
+            {
+                extras.Add($"SerialGroup = {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(group, quote: true)}");
+            }
+
+            if (command.IsResource)
+            {
+                extras.Add("IsResource = true");
+            }
+
+            var initializer = extras.Count == 0 ? "" : $" {{ {string.Join(", ", extras)} }}";
+            return $"new({name}, {HandlerName(contract, command)}){initializer},";
+        }
+
+        var settings = $"StreamHandler = {HandlerName(contract, command)}";
+        if (command.Subscription is { } subscription)
+        {
+            settings += $", Capacity = {subscription.Capacity}";
+            settings += subscription.LatestOnly ? ", LatestOnly = true" : "";
+        }
+
+        return $"new({name}, null) {{ {settings} }},";
+    }
+
     private static void EmitHandler(CodeWriter code, ContractModel contract, CommandModel command)
     {
-        code.Open($"private static async global::System.Threading.Tasks.ValueTask<{Runtime}.SparOutcome> {HandlerName(contract, command)}({Runtime}.SparCallContext call)");
+        var parameters = command.IsStream ? $"{Runtime}.SparCallContext call, {Runtime}.SparItemSink sink" : $"{Runtime}.SparCallContext call";
+        code.Open($"private static async global::System.Threading.Tasks.ValueTask<{Runtime}.SparOutcome> {HandlerName(contract, command)}({parameters})");
         var arguments = new List<string>();
         if (command.Request is { } request)
         {
             code.Line($"{request.CSharp} request;");
             code.Open("try");
+            if (command.RequestHoldsGrant)
+            {
+                // The page's grant ids are resolved to the call's window while the request is read. The scope is the
+                // reading thread's, so it ends with the try block, before the command's first await: one disposed
+                // after it would clear another thread and leave this one resolving to a stale window.
+                code.Line("using var grants = global::Spar.Runtime.SparGrants.Begin(call);");
+            }
+
             code.Line($"request = {Runtime}.SparJson.Read(call.Request, SparSerializers.Read{request.Key});");
             code.Close();
             code.Open("catch (global::System.Text.Json.JsonException exception)");
@@ -181,6 +260,12 @@ internal static class CatalogEmitter
         }
 
         code.Line($"var contract = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{contract.CSharp}>(call.Services);");
+        if (command.IsStream)
+        {
+            EmitStreamLoop(code, command, $"contract.{command.MethodName}({string.Join(", ", arguments)})");
+            return;
+        }
+
         var invocation = $"await contract.{command.MethodName}({string.Join(", ", arguments)})";
         if (command.Return == ReturnShape.None)
         {
@@ -193,16 +278,25 @@ internal static class CatalogEmitter
         code.Line($"var result = {invocation};");
         code.Line();
 
+        // A resource's blob is served for the load that ran it, never written into a message.
+        if (command.IsResource)
+        {
+            code.Line("call.Resource = result;");
+            code.Line($"return {Runtime}.SparOutcome.FromValue(global::System.ReadOnlyMemory<byte>.Empty);");
+            code.Close();
+            return;
+        }
+
         // A value that cannot be written (default(Result), a non-finite double) is a response failure: the command ran.
         code.Open("try");
         switch (command.Return)
         {
             case ReturnShape.Value:
-                code.Line($"return {Runtime}.SparOutcome.FromValue({Runtime}.SparJson.Write(result, SparSerializers.Write{command.Value!.Key}));");
+                EmitValue(code, command, "result");
                 break;
             case ReturnShape.ResultWithValue:
                 code.Open("if (result.TryGetValue(out var value))");
-                code.Line($"return {Runtime}.SparOutcome.FromValue({Runtime}.SparJson.Write(value, SparSerializers.Write{command.Value!.Key}));");
+                EmitValue(code, command, "value");
                 code.Close();
                 code.Line();
                 code.Line($"return {Runtime}.SparOutcome.FromError({Runtime}.SparJson.Write(result.Error, SparSerializers.Write{command.ErrorKey}));");
@@ -223,6 +317,52 @@ internal static class CatalogEmitter
         code.Close();
     }
 
+    /// <summary>
+    /// Returns a written value. One that can hold a <c>SparBlob</c> is written in a blob scope: each blob becomes a handle
+    /// of the call's document, and a failed write, or one past the document's limits, releases the handles it made.
+    /// </summary>
+    private static void EmitValue(CodeWriter code, CommandModel command, string value)
+    {
+        var write = $"{Runtime}.SparJson.Write({value}, SparSerializers.Write{command.Value!.Key})";
+        if (!command.ValueHoldsBlob)
+        {
+            code.Line($"return {Runtime}.SparOutcome.FromValue({write});");
+            return;
+        }
+
+        code.Line($"using var blobs = {Runtime}.SparBlobWrite.Begin(call);");
+        code.Line($"var json = {write};");
+        code.Line("blobs.Commit();");
+        code.Line($"return {Runtime}.SparOutcome.FromValue(json);");
+    }
+
+    /// <summary>
+    /// A stream's loop: each item to the sink, which stops a cancelled call at its next item; the first declared error
+    /// ends the stream in-band. Leaving the loop, by its end, a return or an exception, disposes the iterator.
+    /// </summary>
+    private static void EmitStreamLoop(CodeWriter code, CommandModel command, string invocation)
+    {
+        var items = $"global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation({invocation}, call.CancellationToken)";
+        code.Open($"await foreach (var item in {items})");
+        if (command.Return == ReturnShape.ResultItems)
+        {
+            code.Open($"if (!{Runtime}.SparItemSink.TryGetValue(item, out var value, out var error))");
+            code.Line($"return sink.End(error, SparSerializers.Write{command.ErrorKey});");
+            code.Close();
+            code.Line();
+            code.Line($"await sink.WriteAsync(value, SparSerializers.Write{command.Value!.Key}, call.CancellationToken);");
+        }
+        else
+        {
+            code.Line($"await sink.WriteAsync(item, SparSerializers.Write{command.Value!.Key}, call.CancellationToken);");
+        }
+
+        code.Close();
+        code.Line();
+        code.Line($"return {Runtime}.SparOutcome.FromValue(global::System.ReadOnlyMemory<byte>.Empty);");
+        code.Close();
+    }
+
     public static string HandlerName(ContractModel contract, CommandModel command) => $"Handle{contract.PascalName}{Naming.Pascal(command.WireName)}";
 
     /// <summary>
@@ -238,7 +378,20 @@ internal static class CatalogEmitter
             foreach (var command in contract.Commands.OrderBy(c => c.WireName, System.StringComparer.Ordinal))
             {
                 shape.Append("  command ").Append(command.WireName).Append(' ').Append(command.Request?.Key ?? "-").Append(' ')
-                    .Append(command.Return).Append(' ').Append(command.Value?.Key ?? "-").Append(' ').Append(command.ErrorKey ?? "-").Append('\n');
+                    .Append(command.Return).Append(' ').Append(command.Value?.Key ?? "-").Append(' ').Append(command.ErrorKey ?? "-");
+
+                // What the page's code depends on: its events and its resume. The buffer's size is the backend's own.
+                if (command.Subscription is { } subscription)
+                {
+                    shape.Append(" subscription").Append(subscription.LatestOnly ? " latest" : "").Append(subscription.Automatic ? " automatic" : " manual");
+                }
+
+                if (command.IsResource)
+                {
+                    shape.Append(" resource");
+                }
+
+                shape.Append('\n');
             }
 
             foreach (var record in contract.Records)

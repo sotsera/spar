@@ -54,6 +54,34 @@ internal static unsafe class TopWindows
             null);
     }
 
+    /// <summary>
+    /// Posts <paramref name="message"/> to the first top-level window of <paramref name="processId"/> titled <paramref name="title"/>,
+    /// hidden ones included, on the calling thread's desktop; false when there is none or the post failed.
+    /// </summary>
+    public static bool Post(int processId, string title, uint message, nuint wParam)
+    {
+        var window = HWND.Null;
+        while (true)
+        {
+            fixed (char* text = title)
+            {
+                window = PInvoke.FindWindowEx(HWND.Null, window, null, text);
+            }
+
+            if (window.IsNull)
+            {
+                return false;
+            }
+
+            uint owner;
+            PInvoke.GetWindowThreadProcessId(window, &owner);
+            if (owner == (uint)processId)
+            {
+                return PInvoke.PostMessage(window, message, new WPARAM(wParam), default);
+            }
+        }
+    }
+
     /// <summary>The foreground window's handle, 0 when none.</summary>
     public static nint Foreground() => (nint)PInvoke.GetForegroundWindow().Value;
 

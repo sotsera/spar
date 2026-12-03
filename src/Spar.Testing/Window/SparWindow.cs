@@ -141,6 +141,26 @@ public sealed class SparWindow
         return new SparCloseResult(report.Closed ? CloseOutcome.Closed : CloseOutcome.Kept, report.Question, report.Unanswered);
     }
 
+    /// <summary>
+    /// Waits for the next context menu the page shows (<c>menus.show</c>), which the test then answers with
+    /// <see cref="SparMenu.Choose"/> or <see cref="SparMenu.Dismiss"/>; the page waits for the answer. Menus are taken in
+    /// the order the page showed them. Throws <see cref="TimeoutException"/> after <paramref name="timeout"/>
+    /// milliseconds, 5 s when null.
+    /// </summary>
+    public async Task<SparMenu> MenuAsync(float? timeout = null)
+    {
+        var wait = timeout is { } milliseconds ? TimeSpan.FromMilliseconds(milliseconds) : TimeSpan.FromSeconds(5);
+        using var cancel = new CancellationTokenSource(wait);
+        try
+        {
+            return new SparMenu(await _window.NextMenuAsync(cancel.Token));
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw new TimeoutException($"app.Window.MenuAsync waited {wait.TotalSeconds:0.#} s for the page to show a menu.");
+        }
+    }
+
     /// <summary>The page's origin, <c>https://app.localhost</c> on Windows and <c>spar://app</c> on Linux, for Spar's own host tests.</summary>
     internal Uri Origin => _window.Origin;
 
@@ -156,8 +176,23 @@ public sealed class SparWindow
     /// <summary>The window's title bar scheme and its own colour, as Windows has them, for Spar's own host tests.</summary>
     internal Task<(bool DarkTitleBar, uint WindowColour)> NativeThemeAsync() => _window.NativeThemeAsync();
 
+    /// <summary>Whether the window takes the user's input: false while a modal of its own is open, for Spar's own host tests.</summary>
+    internal Task<bool> TakesInputAsync() => _window.TakesInputAsync();
+
+    /// <summary>The window's title, its page's size, and whether it is minimized or maximized, as the OS has them, for Spar's own host tests.</summary>
+    internal Task<SparTestWindowState> NativeStateAsync() => _window.NativeStateAsync();
+
+    /// <summary>What the host answers for its page-drawn title bar at a point of the page (<see cref="ISparTestWindow.TitleBarHitAsync"/>).</summary>
+    internal Task<string> TitleBarHitAsync(float x, float y) => _window.TitleBarHitAsync(x, y);
+
     /// <summary>The ids of the renderer processes that render the page now.</summary>
     internal Task<IReadOnlyList<int>> RendererProcessesAsync() => _window.RendererProcessesAsync();
+
+    /// <summary>"Reload page" in the hung-page dialog, without the dialog: the host ends this page's renderer and reloads it.</summary>
+    internal Task ReloadHungPageAsync() => _window.ReloadHungPageAsync();
+
+    /// <summary>The titles of the app's other windows whose pages share this page's renderer.</summary>
+    internal Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => _window.WindowsSharingRendererAsync();
 
     private static async Task<T> Within<T>(Task<T> task, TimeSpan timeout, string what)
     {

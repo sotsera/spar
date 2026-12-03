@@ -62,11 +62,21 @@ public sealed record SparFailure(string Kind, string Code, string Execution, str
     public static SparFailure Failed(Exception exception) =>
         new("failed", "failed", "unknown", $"{exception.GetType().Name}: {exception.Message}", exception);
 
-    public static SparFailure ResponseSerialization(Exception exception) =>
-        new("response", "serialization", "completed", $"{exception.GetType().Name}: {exception.Message}", exception);
+    /// <summary>A result that could not be written; one whose blobs pass the document's limits is <c>too-large</c>.</summary>
+    public static SparFailure ResponseSerialization(Exception exception) => exception is BlobLimitException
+        ? new("response", "too-large", "completed", exception.Message)
+        : new("response", "serialization", "completed", $"{exception.GetType().Name}: {exception.Message}", exception);
 
     /// <summary>A refusal by the bridge limits: the command never ran.</summary>
     internal static SparFailure Busy() => new("rejected", "busy", "notStarted");
+
+    /// <summary>A command outside the calling window's allow-list (decision "Per-window command allow-lists").</summary>
+    internal static SparFailure ForbiddenCommand(string window, string contract, string command) =>
+        new("rejected", "forbidden-command", "notStarted", $"window '{window}' may not call {contract}.{command}");
+
+    /// <summary>A C# action outside the calling window's allow-list.</summary>
+    internal static SparFailure ForbiddenAction(string window, string id) =>
+        new("rejected", "forbidden-command", "notStarted", $"window '{window}' may not run the action '{id}'");
 
     internal static SparFailure TooLarge(int bytes, int limit) =>
         new("rejected", "too-large", "notStarted", $"the message is {bytes} bytes; the limit is {limit}");

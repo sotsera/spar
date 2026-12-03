@@ -1,0 +1,420 @@
+{
+  "ownDialog": {
+    "timedOut": "no answer within 25 s",
+    "openWindows": [
+      {
+        "class": "Shell_TrayWnd",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "WindowsForms10.Window.8.app.0.21b46d2_r3_ad1",
+        "title": "system spike",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "EdgeUiInputTopWndClass",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "Progman",
+        "title": "Program Manager",
+        "process": "explorer",
+        "own": false
+      }
+    ],
+    "callMs": 25006.0865,
+    "uiGapMs": 31.2,
+    "appeared": [
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      }
+    ],
+    "pageEvents": []
+  },
+  "printDefault": {
+    "status": "PrinterUnavailable",
+    "callMs": 9.5367,
+    "uiGapMs": 25,
+    "appeared": [],
+    "pageEvents": []
+  },
+  "showPrintUiSystem": {
+    "callMs": 0.8113,
+    "uiGapMs": 31.1,
+    "appeared": [
+      {
+        "class": "Chrome_WidgetWin_1",
+        "title": "",
+        "process": "msedgewebview2",
+        "own": false
+      }
+    ],
+    "pageEvents": [
+      {
+        "type": "beforeprint",
+        "at": 30266.5,
+        "ticks": 1513,
+        "online": true,
+        "hostAt": 30602.8
+      },
+      {
+        "type": "afterprint",
+        "at": 30269.79999999999,
+        "ticks": 1513,
+        "online": true,
+        "hostAt": 30606.2
+      }
+    ]
+  },
+  "pdf": {
+    "a4-portrait-0": {
+      "ok": true,
+      "ms": 561.1408,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 48.6
+    },
+    "a4-portrait-1": {
+      "ok": true,
+      "ms": 127.7058,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 29.2
+    },
+    "a4-portrait-2": {
+      "ok": true,
+      "ms": 65.8643,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 27.5
+    },
+    "letter-landscape-0": {
+      "ok": true,
+      "ms": 68.093,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 30
+    },
+    "letter-landscape-1": {
+      "ok": true,
+      "ms": 61.733,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 38.8
+    },
+    "letter-landscape-2": {
+      "ok": true,
+      "ms": 60.4576,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 33
+    },
+    "a4-no-margins-no-background-0": {
+      "ok": true,
+      "ms": 63.0444,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 30.5
+    },
+    "a4-no-margins-no-background-1": {
+      "ok": true,
+      "ms": 62.9433,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 24.1
+    },
+    "a4-no-margins-no-background-2": {
+      "ok": true,
+      "ms": 61.3318,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 31.3
+    },
+    "stream": {
+      "ms": 66.225,
+      "bytes": 21059
+    }
+  },
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 180.89999999996508,
+      "ticks": 8,
+      "online": true,
+      "hostAt": 542.8
+    },
+    {
+      "type": "beforeprint",
+      "at": 30266.5,
+      "ticks": 1513,
+      "online": true,
+      "hostAt": 30602.8
+    },
+    {
+      "type": "afterprint",
+      "at": 30269.79999999999,
+      "ticks": 1513,
+      "online": true,
+      "hostAt": 30606.2
+    },
+    {
+      "type": "beforeprint",
+      "at": 34777.29999999999,
+      "ticks": 1738,
+      "online": true,
+      "hostAt": 35115.2
+    },
+    {
+      "type": "afterprint",
+      "at": 34789.20000000001,
+      "ticks": 1738,
+      "online": true,
+      "hostAt": 35125.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 35383,
+      "ticks": 1769,
+      "online": true,
+      "hostAt": 35719.4
+    },
+    {
+      "type": "afterprint",
+      "at": 35388.399999999965,
+      "ticks": 1769,
+      "online": true,
+      "hostAt": 35724.9
+    },
+    {
+      "type": "beforeprint",
+      "at": 35535.399999999965,
+      "ticks": 1776,
+      "online": true,
+      "hostAt": 35871.9
+    },
+    {
+      "type": "afterprint",
+      "at": 35538.79999999999,
+      "ticks": 1776,
+      "online": true,
+      "hostAt": 35875.2
+    },
+    {
+      "type": "beforeprint",
+      "at": 35625.79999999999,
+      "ticks": 1781,
+      "online": true,
+      "hostAt": 35962.3
+    },
+    {
+      "type": "afterprint",
+      "at": 35629.09999999998,
+      "ticks": 1781,
+      "online": true,
+      "hostAt": 35965.6
+    },
+    {
+      "type": "beforeprint",
+      "at": 35718.59999999998,
+      "ticks": 1785,
+      "online": true,
+      "hostAt": 36055
+    },
+    {
+      "type": "afterprint",
+      "at": 35721.59999999998,
+      "ticks": 1785,
+      "online": true,
+      "hostAt": 36058.1
+    },
+    {
+      "type": "beforeprint",
+      "at": 35804,
+      "ticks": 1790,
+      "online": true,
+      "hostAt": 36140.4
+    },
+    {
+      "type": "afterprint",
+      "at": 35807.70000000001,
+      "ticks": 1790,
+      "online": true,
+      "hostAt": 36144.1
+    },
+    {
+      "type": "beforeprint",
+      "at": 35888.899999999965,
+      "ticks": 1794,
+      "online": true,
+      "hostAt": 36225.3
+    },
+    {
+      "type": "afterprint",
+      "at": 35892.79999999999,
+      "ticks": 1794,
+      "online": true,
+      "hostAt": 36229.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 35976.70000000001,
+      "ticks": 1798,
+      "online": true,
+      "hostAt": 36313.2
+    },
+    {
+      "type": "afterprint",
+      "at": 35979.79999999999,
+      "ticks": 1798,
+      "online": true,
+      "hostAt": 36316.2
+    },
+    {
+      "type": "beforeprint",
+      "at": 36063.70000000001,
+      "ticks": 1803,
+      "online": true,
+      "hostAt": 36400.1
+    },
+    {
+      "type": "afterprint",
+      "at": 36066.79999999999,
+      "ticks": 1803,
+      "online": true,
+      "hostAt": 36403.3
+    },
+    {
+      "type": "beforeprint",
+      "at": 36150.29999999999,
+      "ticks": 1807,
+      "online": true,
+      "hostAt": 36487.2
+    },
+    {
+      "type": "afterprint",
+      "at": 36153.5,
+      "ticks": 1807,
+      "online": true,
+      "hostAt": 36489.9
+    }
+  ],
+  "watchdog": "the probe was ended after 150 s",
+  "openWindows": [
+    {
+      "class": "Shell_TrayWnd",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "#32770",
+      "title": "Print",
+      "process": "SystemProbe",
+      "own": true
+    },
+    {
+      "class": "#32770",
+      "title": "Print",
+      "process": "SystemProbe",
+      "own": true
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "EdgeUiInputTopWndClass",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "DummyDWMListenerWindow",
+      "title": "",
+      "process": "explorer",
+      "own": false
+    },
+    {
+      "class": "Progman",
+      "title": "Program Manager",
+      "process": "explorer",
+      "own": false
+    }
+  ]
+}

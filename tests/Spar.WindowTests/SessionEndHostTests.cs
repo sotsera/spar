@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Spar.Testing;
+using static Spar.Testing.SparAssertions;
 using static Spar.WindowTests.HostPage;
 
 namespace Spar.WindowTests;
@@ -14,10 +15,11 @@ namespace Spar.WindowTests;
 /// Windows Sandbox's real sign-out); and a renderer lost during the session end is neither reloaded nor waited for.
 /// <para>
 /// They are one class so that they never run at the same time as each other: every test window of a test process
-/// shares one UI thread, and a held <c>WM_ENDSESSION</c> pumps that thread's messages inside its handler, so a second
-/// window's session end started meanwhile runs inside the first one's, and the first cannot return before it
-/// (<c>docs/evidence/renderer-sharing</c>: a quick session end held 3.0–3.1 s under another's). The rest of the suite runs
-/// beside them: nothing else nests a message loop on that thread.
+/// shares one UI thread, and a held <c>WM_ENDSESSION</c> pumps that thread's messages inside its handler. A second
+/// window's session end started meanwhile used to run inside the first one's (<c>docs/evidence/renderer-sharing</c>: a
+/// quick session end held 3.0–3.1 s under another's); since M3d step 8 it joins the held one and its message returns at
+/// once, before its window has closed, which the other tests' timings here do not expect. The rest of the suite runs
+/// beside them: nothing else holds a message loop on that thread.
 /// </para>
 /// </summary>
 public sealed class SessionEndHostTests
@@ -94,6 +96,90 @@ public sealed class SessionEndHostTests
         Assert.InRange(held.ElapsedMilliseconds, 0, 2_000);
         Assert.NotNull(activity.DisposedAt);
         Assert.Equal(0, await host.App.Window.Closed.WaitAsync(TimeSpan.FromSeconds(15), Token));
+    }
+
+    /// <summary>
+    /// With several windows the session end runs once for the app: every window's page and backend guards are asked at
+    /// the same time, each within the one budget, and the message is held once. Windows sends <c>WM_ENDSESSION</c> to
+    /// each of the app's windows, so here a note's comes first; on Linux the signal reaches the app as a whole.
+    /// </summary>
+    [Fact]
+    [Trait("Surface", "Window")]
+    public async Task The_end_of_the_session_asks_every_windows_guards_at_once_and_holds_once_for_them_all()
+    {
+        var phases = new ConcurrentQueue<string>();
+        await using var host = await HostPage.OpenAsync(options => options.WindowPhase = phases.Enqueue);
+        var activity = host.Activity;
+        await host.ClickAsync("Open a note");
+        var first = await host.App.WindowAsync("note", cancellationToken: Token);
+        await host.ClickAsync("Open a note");
+        var second = await host.App.WindowAsync("note", 1, Token);
+        // A note's page has its guard only once its bridge connected, which its params show; the DOM is there before.
+        await Expect(first.Page.GetByText("This window: /note")).ToHaveTextAsync("""This window: /note {"text":"hello","n":1}""");
+        await Expect(second.Page.GetByText("This window: /note")).ToHaveTextAsync("""This window: /note {"text":"hello","n":2}""");
+        foreach (var page in new[] { host.Page, first.Page, second.Page })
+        {
+            await page.GetByLabel("Close guard").SelectOptionAsync("slow");
+        }
+
+        var held = Stopwatch.StartNew();
+        await (OperatingSystem.IsWindows() ? first.Window : host.App.Window).EndSessionAsync();
+        held.Stop();
+
+        // Each page's slow guard had its 2 s side by side; one after another, the later ones would have had none.
+        Results.Append("session-end.txt", $"three windows with slow guards: held {held.ElapsedMilliseconds} ms ({string.Join(", ", phases.Where(p => p.StartsWith("session end", StringComparison.Ordinal)))})");
+        Assert.InRange(held.ElapsedMilliseconds, 1_500, 4_250);
+        Assert.Equal(["main", "note", "note"], activity.CloseRequests.Select(request => request.Window).Order());
+        var notes = NotesOf(activity);
+        if (notes.Count != 3)
+        {
+            var file = Path.Combine(host.App.Folders.Logs, "app.log");
+            var log = File.Exists(file) ? SessionLines(Read(file)) : "(no log)";
+            Assert.Fail($"The page guards noted {notes.Count} of 3: {string.Join(" | ", notes)}. The host's log:{Environment.NewLine}{log}");
+        }
+
+        Assert.All(notes, note => Assert.Equal("close sessionEnd automated slow", note));
+        Assert.All(activity.CloseRequests, request => Assert.Equal(CloseReason.SessionEnd, request.Reason));
+        Assert.Single(phases, phase => phase.StartsWith("session end held ", StringComparison.Ordinal));
+        await first.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
+        await second.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token);
+        Assert.Equal(0, await host.App.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token));
+    }
+
+    /// <summary>
+    /// A test process's windows share one UI thread. A second app's session end that starts while the first one's is
+    /// held joins that hold: its message returns at once instead of pumping inside the first one's, and the first
+    /// hold ends once both are done.
+    /// </summary>
+    [Fact]
+    [Trait("Surface", "Window")]
+    public async Task A_second_session_end_on_the_ui_thread_joins_the_held_one_instead_of_nesting_in_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "WM_ENDSESSION's hold is Windows' own; on Linux nothing is held on the main loop.");
+        var firstPhases = new ConcurrentQueue<string>();
+        var secondPhases = new ConcurrentQueue<string>();
+        await using var first = await HostPage.OpenAsync(options => options.WindowPhase = firstPhases.Enqueue);
+        await using var second = await HostPage.OpenAsync(options => options.WindowPhase = secondPhases.Enqueue);
+        var secondActivity = second.Activity;
+        await first.GuardAsync("slow");
+
+        var held = Stopwatch.StartNew();
+        var ending = first.App.Window.EndSessionAsync();
+        await Task.Delay(500, Token);
+        var joined = Stopwatch.StartNew();
+        await second.App.Window.EndSessionAsync();
+        joined.Stop();
+        await ending;
+        held.Stop();
+
+        Results.Append("session-end.txt", $"a second session end during a held one: returned after {joined.ElapsedMilliseconds} ms; the first held {held.ElapsedMilliseconds} ms");
+        Assert.InRange(joined.ElapsedMilliseconds, 0, 1_000);
+        Assert.InRange(held.ElapsedMilliseconds, 1_500, 4_250);
+        Assert.Single(firstPhases, phase => phase.StartsWith("session end held ", StringComparison.Ordinal));
+        Assert.Single(secondPhases, phase => phase.StartsWith("session end held ", StringComparison.Ordinal));
+        Assert.NotNull(secondActivity.DisposedAt);
+        Assert.Equal(0, await second.App.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token));
+        Assert.Equal(0, await first.App.Window.Closed.WaitAsync(WindowSupport.WindowTeardown, Token));
     }
 
     [Fact]

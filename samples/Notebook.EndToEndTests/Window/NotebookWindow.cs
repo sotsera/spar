@@ -58,6 +58,21 @@ internal sealed class NotebookWindow : IAsyncDisposable
         var dialog = Page.GetByRole(SparRole.Dialog, new() { Name = "New page" });
         await dialog.GetByLabel("Title").FillAsync(title);
         await dialog.GetByRole(SparRole.Button, new() { Name = "Create page" }).ClickAsync();
+
+        // The outcome, before the next step acts on the page or opens the dialog again (M3's CI runs): the new page's
+        // editor, or the dialog's explanation of a refused title.
+        var created = Page.GetByRole(SparRole.Textbox, new() { Name = "Markdown of " + title.Trim(), Exact = true });
+        var refused = dialog.GetByRole(SparRole.Alert);
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!await created.IsVisibleAsync() && !await refused.IsVisibleAsync())
+        {
+            if (DateTime.UtcNow >= until)
+            {
+                throw new TimeoutException($"Creating '{title}' showed neither its page nor an explanation within 10 s.");
+            }
+
+            await Task.Delay(50);
+        }
     }
 
     /// <summary>Types at the end of the page's Markdown, where a person clicking below the text would.</summary>
@@ -87,7 +102,7 @@ internal sealed class NotebookWindow : IAsyncDisposable
     /// <summary>Waits until the page's save status reads <paramref name="text"/>.</summary>
     public Task ExpectStatusAsync(string text) => Expect(Status).ToHaveTextAsync(text, new() { Timeout = 5_000 });
 
-    private static string ResultsFolder()
+    internal static string ResultsFolder()
     {
         var folder = Path.Combine(TestArtifacts.Results("Notebook.EndToEndTests"), "screenshots");
         Directory.CreateDirectory(folder);

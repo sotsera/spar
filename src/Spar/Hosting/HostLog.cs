@@ -72,9 +72,9 @@ internal sealed class HostLog
     /// Writes every line to the app's log file in <paramref name="logsFolder"/> too, from now on (before anything can
     /// fail at start-up), at the run's levels. The app's services get the same file (<see cref="SparLogging.Add"/>).
     /// </summary>
-    public void UseFile(string logsFolder, LogLevels levels)
+    public void UseFile(string logsFolder, LogLevels levels, LogRotation rotation)
     {
-        _file ??= LogFile.Open(logsFolder);
+        _file ??= LogFile.Open(logsFolder, rotation);
         _levels = levels;
         _fileLogger = SparLogging.EarlyLogger(_file, levels, SparLogging.HostCategory);
     }

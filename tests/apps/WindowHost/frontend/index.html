@@ -6,6 +6,12 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <header data-spar-titlebar id="titlebar" class="titlebar" hidden>
+      <span id="titlebar-name">Titled window</span>
+      <input type="search" id="titlebar-search" aria-label="Search titles">
+      <span class="titlebar-space"></span>
+      <div data-spar-caption></div>
+    </header>
     <header class="bar">
       <h1>Window host</h1>
       <p role="status" id="status">Starting</p>
@@ -38,6 +44,25 @@
         <div id="message" contenteditable="true" role="textbox" aria-label="Message" class="editable"></div>
         <button type="button" id="place" disabled>Place order</button>
         <p id="summary">No order yet</p>
+      </section>
+
+      <section aria-label="Windows">
+        <h2>Windows</h2>
+        <p id="window-info">This window: loading</p>
+        <button type="button" id="open-note">Open a note</button>
+        <button type="button" id="open-panel">Open the panel</button>
+        <button type="button" id="open-titled">Open a titled window</button>
+        <button type="button" id="show-confirm">Show the confirm modal</button>
+        <button type="button" id="answer-yes">Answer yes</button>
+        <button type="button" id="which-window">Which window</button>
+        <button type="button" id="retitle">Retitle</button>
+        <button type="button" id="resize">Resize</button>
+        <button type="button" id="minimize">Minimize</button>
+        <button type="button" id="close-window">Close this window</button>
+        <p id="zoom-level">Zoom: 100 %</p>
+        <button type="button" id="zoom-150">Zoom to 150 %</button>
+        <button type="button" id="zoom-400">Zoom to 400 %</button>
+        <p id="window-status">No window opened yet</p>
       </section>
 
       <section aria-label="Timing">
@@ -95,6 +120,84 @@
       <nav aria-label="Pages">
         <a href="/other.html">Second page</a>
       </nav>
+      <section aria-label="Files">
+        <h2>Files</h2>
+        <div id="drop-area" role="region" aria-label="Drop Markdown here" class="drop">Drop Markdown or text here</div>
+        <button type="button" id="open-file">Open a file</button>
+        <p id="dropped">No drop yet</p>
+      </section>
+      <section aria-label="Find">
+        <h2>Find</h2>
+        <p id="find-text">quokka Quokka quokka quokkas wombat quokka</p>
+        <button type="button" id="find-animal">Find the animal</button>
+        <button type="button" id="find-case">Find the capitalised animal</button>
+        <button type="button" id="find-next">Move to the next match</button>
+        <button type="button" id="find-previous">Move to the previous match</button>
+        <button type="button" id="find-nothing">Find nothing</button>
+        <button type="button" id="find-stop">Stop finding</button>
+        <button type="button" id="open-searchable">Open a searchable window</button>
+        <p id="find-status">Find: none</p>
+      </section>
+      <section aria-label="Capture">
+        <h2>Capture</h2>
+        <button type="button" id="capture-on">Protect from capture</button>
+        <button type="button" id="capture-off">Allow capture</button>
+        <button type="button" id="capture-read">Read the capture state</button>
+        <button type="button" id="open-private">Open a private window</button>
+        <p id="capture-status">Capture: not asked</p>
+      </section>
+      <section aria-label="Actions">
+        <h2>Actions</h2>
+        <label for="shortcut-field">Shortcut field</label>
+        <input id="shortcut-field" type="text">
+        <button type="button" id="scope-on">Scope the search</button>
+        <button type="button" id="scope-off">End the scope</button>
+        <p id="action-status">Action: none</p>
+      </section>
+      <section aria-label="Outside">
+        <h2>Outside</h2>
+        <button type="button" id="open-docs">Open the docs</button>
+        <button type="button" id="choose-outside-file">Choose a file to open</button>
+        <button type="button" id="open-outside-file">Open the chosen file</button>
+        <button type="button" id="reveal-outside-file">Show the chosen file</button>
+        <button type="button" id="choose-outside-folder">Choose a folder to show</button>
+        <button type="button" id="reveal-outside-folder">Show the chosen folder</button>
+        <p id="outside-status">Outside: none</p>
+      </section>
+      <section aria-label="Dialogs">
+        <h2>Dialogs</h2>
+        <button type="button" id="ask-page">Ask with a message</button>
+        <button type="button" id="ask-csharp">Ask from C#</button>
+        <button type="button" id="script-alert">Script alert</button>
+        <button type="button" id="script-confirm">Script confirm</button>
+        <button type="button" id="script-prompt">Script prompt</button>
+        <p id="dialog-status">Dialog: none</p>
+      </section>
+      <section aria-label="Menus">
+        <h2>Menus</h2>
+        <div id="menu-area" class="menu-area">Right-click for the menu</div>
+        <button type="button" id="menu-button">Show the menu</button>
+        <button type="button" id="csharp-menu-button">Show the C# menu</button>
+        <p id="menu-status">Menu: none</p>
+      </section>
+
+      <section aria-label="System">
+        <h2>System</h2>
+        <p id="system-events">System events: none</p>
+        <button type="button" id="keep-awake">Keep awake</button>
+        <p id="keep-awake-status">Not kept awake</p>
+        <button type="button" id="show-progress">Show progress</button>
+        <button type="button" id="pause-taskbar">Pause on the taskbar</button>
+        <p id="taskbar-status">Taskbar: unknown</p>
+        <button type="button" id="show-resources">Show resources</button>
+        <p id="memory-status">Memory: not read</p>
+        <p id="disk-status">Disk: not read</p>
+        <button type="button" id="print-page">Print the page</button>
+        <button type="button" id="window-print">Window print</button>
+        <button type="button" id="save-pdf">Save as PDF</button>
+        <button type="button" id="save-pdf-into">Save a PDF into a folder</button>
+        <p id="print-status">Printing: none</p>
+      </section>
     </main>
 
     <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="dialog" hidden>

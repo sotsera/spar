@@ -76,6 +76,24 @@ public sealed class SparLocator
 
     public Task DblClickAsync(SparActionOptions? options = null) => ClickAsync("DblClickAsync", 2, options);
 
+    /// <summary>
+    /// Drops files from the OS on the element's middle, as a person dragging them from a file manager would: the drag
+    /// enters, hovers and drops through the engine's own drag and drop (the DevTools Protocol's drag events on WebView2,
+    /// an XDND drag on the test's X display on Linux), so the page's drop area and the host's grants see a real drop.
+    /// Pass full paths, or paths relative to the working folder.
+    /// </summary>
+    public async Task DropFilesAsync(IEnumerable<string> paths, SparActionOptions? options = null)
+    {
+        var files = paths.Select(Path.GetFullPath).ToArray();
+        if (files.Length == 0)
+        {
+            throw new ArgumentException("Drop at least one file.", nameof(paths));
+        }
+
+        var (x, y) = await PointAsync("DropFilesAsync", enabled: false, options);
+        await Session.Window.DropFilesAsync(x, y, files);
+    }
+
     /// <summary>Moves the pointer over the element's middle.</summary>
     public async Task HoverAsync(SparActionOptions? options = null)
     {
@@ -321,6 +339,27 @@ public sealed class SparLocator
         return answer is { } value && PageJson.Int(value, "count") == 1 && PageJson.Bool(value, property);
     }
 
+    /// <summary>
+    /// The page's answer to whether the last click landed, or that the window was minimized meanwhile: a minimized page
+    /// draws no frame, which the answer waits for, so it would come only once the window is restored. The minimized
+    /// state is read every 200 ms while the answer is pending; an answer left pending is observed, never thrown.
+    /// </summary>
+    private async Task<(bool Minimized, JsonElement? Landed)> LandedAsync(TimeSpan left)
+    {
+        var answer = Session.EngineAsync("landed", _ => { }, left);
+        while (!answer.IsCompleted)
+        {
+            await Task.WhenAny(answer, Task.Delay(200));
+            if (!answer.IsCompleted && !Session.Window.IsClosing && (await Session.Window.NativeStateAsync()).Minimized)
+            {
+                _ = answer.ContinueWith(pending => pending.Exception, TaskScheduler.Default);
+                return (true, null);
+            }
+        }
+
+        return (false, await answer);
+    }
+
     private async Task ClickAsync(string what, int clickCount, SparActionOptions? options)
     {
         var timeout = Page.Timeout(options?.Timeout);
@@ -345,7 +384,25 @@ public sealed class SparLocator
 
             var value = answer.Value;
             await Page.Mouse.ClickAsync((float)PageJson.Double(value, "x"), (float)PageJson.Double(value, "y"), clickCount);
-            var landed = await Session.EngineAsync("landed", _ => { }, left);
+            JsonElement? landed;
+            try
+            {
+                var (minimized, reply) = await LandedAsync(left);
+                if (minimized)
+                {
+                    // The click minimized its own window (a Minimize button): it reached the page, which draws no frame
+                    // now, so the page's answer would wait until the window is restored.
+                    return Attempt<bool>.Success(true);
+                }
+
+                landed = reply;
+            }
+            catch (InvalidOperationException) when (Session.Window.IsClosing)
+            {
+                // The click closed its own window (a modal's closeWith, a close button): it reached the page.
+                return Attempt<bool>.Success(true);
+            }
+
             if (landed is { } result && PageJson.Bool(result, "seen") && !PageJson.Bool(result, "onTarget"))
             {
                 // The page put something over the element between the check and the press; the press was stopped.

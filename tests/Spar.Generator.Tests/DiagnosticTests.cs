@@ -55,6 +55,18 @@ public sealed class DiagnosticTests
     [InlineData("public enum Twice { One = 1, Uno = 1 } [SparContract] public sealed class Items { [SparCommand] public Task<Twice> GetAsync() => null!; }", "SPAR025: Twice")]
     [InlineData("public enum Nothing { } [SparContract] public sealed class Items { [SparCommand] public Task GoAsync(Nothing request) => null!; }", "SPAR025: Nothing")]
     [InlineData("public enum any { A } [SparContract] public sealed class Items { [SparCommand] public Task<any> GetAsync() => null!; }", "SPAR004: any")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparSubscription] public Task<Item> GetAsync() => null!; }", "SPAR017: SparSubscription")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparSubscription(LatestOnly = true, Capacity = 4)] public System.Collections.Generic.IAsyncEnumerable<Item> WatchAsync() => null!; }", "SPAR018: SparSubscription(LatestOnly = true, Capacity = 4)")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparSubscription(Capacity = 0)] public System.Collections.Generic.IAsyncEnumerable<Item> WatchAsync() => null!; }", "SPAR018: SparSubscription(Capacity = 0)")]
+    [InlineData("public closed record Err { public sealed record Gone : Err; } [SparContract] public sealed class Items { [SparCommand] public System.Collections.Generic.IAsyncEnumerable<Result<Err>> WatchAsync() => null!; }", "SPAR010: WatchAsync")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparSerial(\"\")] public Task GoAsync() => null!; }", "SPAR019: SparSerial(\"\")")]
+    [InlineData("[SparContract, SparSerial(\"items\")] public sealed class Items { [SparCommand] public System.Collections.Generic.IAsyncEnumerable<Item> WatchAsync() => null!; }", "SPAR019: SparSerial(\"items\")")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand] public Task GoAsync(SparBlob request) => null!; }", "SPAR026: GoAsync")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand] public System.Collections.Generic.IAsyncEnumerable<SparBlob> WatchAsync() => null!; }", "SPAR026: WatchAsync")]
+    [InlineData("public closed record Err { public sealed record Broken(SparBlob Log) : Err; } [SparContract] public sealed class Items { [SparCommand] public Task<Result<Err>> GoAsync() => null!; }", "SPAR026: GoAsync")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparResource] public Task<Item> GetAsync(int id) => null!; }", "SPAR027: GetAsync")]
+    [InlineData("public sealed record Query(string[] Ids); [SparContract] public sealed class Items { [SparCommand, SparResource] public Task<SparBlob> GetAsync(Query request) => null!; }", "SPAR027: GetAsync")]
+    [InlineData("[SparContract] public sealed class Items { [SparCommand, SparResource] public System.Collections.Generic.IAsyncEnumerable<SparBlob> GetAsync() => null!; }", "SPAR027: GetAsync")]
     public async Task A_contract_problem_is_reported_once_at_its_location(string contract, string expected)
     {
         var diagnostics = await GeneratorHarness.AnalyzeAsync(Program + contract);
@@ -74,6 +86,42 @@ public sealed class DiagnosticTests
         var diagnostics = await GeneratorHarness.AnalyzeAsync(Program + contract);
 
         Assert.Equal(expected, diagnostics);
+    }
+
+    [Fact]
+    public async Task A_settings_record_that_breaks_the_wire_rules_is_reported_where_it_is_declared()
+    {
+        const string source = """
+            using Spar;
+
+            var app = SparApplication.Create(args, spar => spar.Settings(new Prefs(new System.Uri("https://example.com"))));
+            return app.Run();
+
+            public sealed record Prefs(System.Uri Home);
+
+            """;
+
+        var diagnostics = await GeneratorHarness.AnalyzeAsync(source);
+
+        Assert.Equal(["SPAR020: Home"], diagnostics);
+    }
+
+    [Fact]
+    public async Task A_settings_record_holding_a_grant_is_reported_where_it_is_declared()
+    {
+        const string source = """
+            using Spar;
+
+            var app = SparApplication.Create(args, spar => spar.Settings(new Prefs("notes", null)));
+            return app.Run();
+
+            public sealed record Prefs(string Name, FolderGrant? LastFolder);
+
+            """;
+
+        var diagnostics = await GeneratorHarness.AnalyzeAsync(source);
+
+        Assert.Equal(["SPAR028: Prefs"], diagnostics);
     }
 
     [Fact]

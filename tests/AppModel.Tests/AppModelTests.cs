@@ -15,7 +15,7 @@ public sealed partial class AppModelTests
     private static readonly string Check = FindCheck();
 
     [Theory]
-    [InlineData("verbatim", "39 blocks, 0 differ")]
+    [InlineData("verbatim", "44 blocks, 0 differ")]
     [InlineData("contracts", "no rule broken")]
     [InlineData("check:ts7", null)]
     [InlineData("check:ts6", null)]
@@ -49,7 +49,8 @@ public sealed partial class AppModelTests
     /// <summary>
     /// The document's app through real Spar: its SDK, analyzer and generator, with stand-ins (<c>tests/AppModel/Planned</c>)
     /// only for what Spar does not have yet. The contracts it serves are those Spar can build today; the others join as
-    /// their features land (streams and subscriptions in M3).
+    /// their features land (streams and subscriptions since M3a; file grants in M3c). Then the page blocks, against the
+    /// real SDK and the client that build generated, all but those of APIs Spar does not have yet (since M3d).
     /// </summary>
     [Fact]
     public async Task The_documents_app_builds_with_real_Spar()
@@ -59,7 +60,17 @@ public sealed partial class AppModelTests
         Assert.True(exit == 0, output);
         var snapshot = File.ReadAllText(Path.Combine(Check, "Real", "SqlTool.Real.contracts.snapshot"));
         var contracts = snapshot.Split('\n').Where(line => line.StartsWith("contract ", StringComparison.Ordinal)).Select(line => line.Split(' ')[1]);
-        Assert.Equal(["connections", "crashReport", "script"], contracts);
+        Assert.Equal([
+            "connections", "copyJobs", "crashReport", "csvExport", "preferences", "recipes", "reports", "savedConnections", "script", "status",
+        ], contracts);
+
+        // The page blocks Spar can build, against the SDK and the client this build wrote (tsconfig.real.json).
+        RequirePackages();
+        foreach (var script in new[] { "real:ts7", "real:ts6" })
+        {
+            var (checkedExit, checkedOutput) = await RunAsync("npm", "run", script);
+            Assert.True(checkedExit == 0, checkedOutput);
+        }
     }
 
     /// <summary>

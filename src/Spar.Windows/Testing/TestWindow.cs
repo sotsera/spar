@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Spar.AppWindows;
 using Spar.Hosting;
 using Spar.Runtime;
 using Spar.Windows.Interop;
@@ -32,17 +33,52 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private readonly string _profile;
     private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Cancelled when the window is destroyed: a DevTools call still out then never completes (WebView2 calls no handler
+    /// once its controller is closed), so every call also ends here.
+    /// </summary>
+    private readonly CancellationTokenSource _gone = new();
     private readonly HashSet<int> _renderers = [];
     private readonly Task<SparRunningApp> _running;
     private readonly WindowTheme _theme;
+    private readonly SparApp _app;
+    private readonly SparRunningApp _runningApp;
+    private readonly OpenWindow? _kindWindow;
+    private readonly AppWindowSet _windowSet;
+    private readonly TestWindow? _main;
+    private readonly List<TestWindow> _others = [];
+    private readonly WindowFamily<AppWindow> _family;
+    private readonly TestMenus _menus = new();
     private TestPage? _page;
 
-    private TestWindow(TestWindowProcess process, SparApp app, SparRunningApp running, SparTestWindowRequest request)
+    /// <param name="opened">A window the app's page opened, of one of its kinds; null for the app's main window.</param>
+    /// <param name="windowSet">The app's windows, shared by every window of one test app; null for the main window, which makes it.</param>
+    /// <param name="main">The test app's main window, for one of its other windows.</param>
+    private TestWindow(
+        TestWindowProcess process,
+        SparApp app,
+        SparRunningApp running,
+        SparTestWindowRequest request,
+        OpenWindow? opened = null,
+        AppWindowSet? windowSet = null,
+        TestWindow? main = null)
     {
         _process = process;
         _request = request;
+        _app = app;
+        _runningApp = running;
+        _kindWindow = opened;
+        _main = main;
+        _windowSet = windowSet ?? new AppWindowSet(app.Builder, new AppWindowsOfTest(this), message => _log.Warn(message))
+        {
+            Placements = PlacementStore.Open(running.Folders.DataRoot, message => _log.Warn(message)),
+        };
+        _family = main?._family ?? new WindowFamily<AppWindow>();
         _running = Task.FromResult(running);
-        _profile = process.RentProfile();
+
+        // An app's windows share its profile: the test app's other windows take the main window's, which only it returns.
+        _profile = main is null ? process.RentProfile() : main._profile;
         _log.UseAppLogging(running.Services);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
         _theme = request.Dark is { } dark
@@ -57,16 +93,22 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             BeforeFirstNavigation = BeforeFirstNavigationAsync,
             OnPhase = OnPhase,
             ColorSchemeChosen = EmulateSchemeAsync,
+            Menus = _menus,
         };
         var title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         var profile = new BrowserProfile(running.Folders.Profile);
-        _window = new AppWindow(app, _log, automated: true, title, profile, _hangHook, this, offscreen: true, source);
+        _window = new AppWindow(app, _log, automated: true, title, profile, _hangHook, this, offscreen: true, source, opened, _windowSet)
+        {
+            Family = _family,
+        };
         Origin = new Uri(PageServer.Origin);
     }
 
     public Task Opened => _opened.Task;
 
     public Task<int> Closed => _closed.Task;
+
+    public bool IsClosing => _closed.Task.IsCompleted || _window.IsClosing;
 
     public Uri Origin { get; }
 
@@ -89,6 +131,8 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
     public Task KeyAsync(SparTestKey key) => Page.KeyAsync(key);
 
+    public Task DropFilesAsync(float x, float y, IReadOnlyList<string> paths) => Page.DropFilesAsync(x, y, paths);
+
     public Task InsertTextAsync(string text) => Page.InsertTextAsync(text);
 
     public Task PointerAsync(SparTestPointer pointer) => Page.PointerAsync(pointer);
@@ -99,13 +143,26 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         : "The app's page is not open: its window is starting.");
 
     /// <summary>Calls a DevTools Protocol method on the page's session; completes with the result object as JSON.</summary>
-    private Task<string> CallDevToolsAsync(string method, string parametersJson) => OnUiAsync(() =>
+    private async Task<string> CallDevToolsAsync(string method, string parametersJson)
     {
-        var webView = WebViewOrThrow();
-        var call = new DevToolsCall(method);
-        webView.CallDevToolsProtocolMethod(method, parametersJson, call);
-        return call.Task;
-    });
+        var call = OnUiAsync(() =>
+        {
+            var webView = WebViewOrThrow();
+            var devtools = new DevToolsCall(method);
+            webView.CallDevToolsProtocolMethod(method, parametersJson, devtools);
+            return devtools.Task;
+        });
+        try
+        {
+            return await call.WaitAsync(_gone.Token);
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            // A click that closed its own window, say: the page went with the window and will never answer.
+            _ = call.ContinueWith(pending => pending.Exception, TaskScheduler.Default);
+            throw new InvalidOperationException($"The app's window is closed: it went before its page answered {method}, and its page can no longer be driven.");
+        }
+    }
 
     /// <summary>
     /// Receives a DevTools Protocol event of the page's session until the returned object is disposed. The callback
@@ -122,6 +179,16 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
     public Task<IReadOnlyList<int>> RendererProcessesAsync() =>
         OnUiAsync(() => _window.View?.RendererProcessesAsync() ?? Task.FromResult<IReadOnlyList<int>>([]));
+
+    public Task ReloadHungPageAsync() => OnUiAsync(() =>
+    {
+        _window.View?.ReloadHungPage();
+        return Task.CompletedTask;
+    });
+
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => OnUiAsync(_window.WindowsSharingRendererAsync);
+
+    public Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken) => _menus.NextAsync(cancellationToken);
 
     public Task PostCloseMessageAsync() => OnUiAsync(() =>
     {
@@ -141,6 +208,16 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         _process.Ui.Post(() => _ = _window.TeardownAsync(0), "test window close");
         return _closed.Task;
     }
+
+    public Task<bool> TakesInputAsync() => OnUiAsync(() => Task.FromResult(_window.TakesInput));
+
+    public Task<SparTestWindowState> NativeStateAsync() => OnUiAsync(() =>
+    {
+        var (title, width, height, minimized, maximized, zoom, left, top) = _window.NativeState();
+        return Task.FromResult(new SparTestWindowState(title, width, height, minimized, maximized, zoom, left, top, _window.CaptureExcluded, _window.IsHidden));
+    });
+
+    public Task<string> TitleBarHitAsync(float x, float y) => OnUiAsync(() => Task.FromResult(_window.TitleBarProbe(x, y)));
 
     public unsafe Task<(bool DarkTitleBar, uint WindowColour)> NativeThemeAsync() => OnUiAsync(() =>
     {
@@ -167,11 +244,28 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         return allowed != 0;
     }
 
-    void IAppWindowOwner.TeardownStarted() => _ = NoteRenderersAsync();
+    /// <summary>The renderers are noted; the main window's teardown takes the app's other windows (its family), as an app's does.</summary>
+    void IAppWindowOwner.TeardownStarted()
+    {
+        _ = NoteRenderersAsync();
+        if (_main is null)
+        {
+            _windowSet.Closing();
+        }
+    }
 
     /// <summary>The window is gone: the rest of its stop and the leftover-process check run off the UI thread.</summary>
     void IAppWindowOwner.WindowDestroyed()
     {
+        // Off the UI thread: the cancelled calls' continuations run where they were awaited.
+        _ = Task.Run(_gone.Cancel);
+        _family.Remove(_window);
+        if (_main is not null && _kindWindow is not null)
+        {
+            _main._others.Remove(this);
+            _windowSet.Closed(_kindWindow.Id);
+        }
+
         _opened.TrySetException(new InvalidOperationException(
             $"The app's window closed before its page loaded (exit code {_window.ExitCode}); its log is in the test's logs folder."));
         _ = Task.Run(FinishAsync);
@@ -197,15 +291,22 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
     private void Start()
     {
+        _family.Add(_window);
         try
         {
             _window.Start(_process.Ui, _theme, _running);
         }
         catch (Exception exception)
         {
+            _family.Remove(_window);
+            if (_kindWindow is not null)
+            {
+                _window.AbandonStart();
+            }
+
             _opened.TrySetException(exception);
             _closed.TrySetException(exception);
-            _process.ReturnProfile(_profile);
+            ReturnProfile();
         }
     }
 
@@ -345,7 +446,7 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         finally
         {
             _page?.Dispose();
-            _process.ReturnProfile(_profile);
+            ReturnProfile();
         }
     }
 
@@ -427,6 +528,48 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     }
 
     /// <summary>A window test's answer in place of every native dialog of its close request.</summary>
+    /// <summary>
+    /// The app's other windows in a test (decision "M3d's decide-first questions", item 9): each a test window of its own,
+    /// offscreen like the main one, in the test process's shared browser, with the page driver the testing layer made for
+    /// it through <see cref="SparTestWindowRequest.ForAppWindow"/>.
+    /// </summary>
+    private void ReturnProfile()
+    {
+        if (_main is null)
+        {
+            _process.ReturnProfile(_profile);
+        }
+    }
+
+    private sealed class AppWindowsOfTest(TestWindow main) : IAppWindowHost
+    {
+        public async Task OpenAsync(OpenWindow window, CancellationToken cancellationToken)
+        {
+            if (main._request.ForAppWindow is not { } forAppWindow)
+            {
+                throw new InvalidOperationException("This test reaches only the app's main window.");
+            }
+
+            var (request, attach) = forAppWindow(window.Kind, window.Id);
+            var other = new TestWindow(main._process, main._app, main._runningApp, request, window, main._windowSet, main);
+            attach(other);
+            main._process.Ui.Post(() =>
+            {
+                main._others.Add(other);
+                other.Start();
+            }, "test window " + window.Id);
+            await other.Opened.WaitAsync(cancellationToken);
+        }
+
+        public void Focus(OpenWindow window) => main._process.Ui.Post(
+            () => main._others.FirstOrDefault(other => other._kindWindow?.Id == window.Id)?._window.Focus(),
+            "test window focus");
+
+        public void Close(OpenWindow window) => main._process.Ui.Post(
+            () => _ = main._family.Find(window.Id)?.TeardownAsync(0),
+            "test window closeWith");
+    }
+
     private sealed class TestAnswers(bool closeAnyway) : ICloseQuestions
     {
         public Task<bool> ConfirmAsync(string question) => Task.FromResult(closeAnyway);

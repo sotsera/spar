@@ -45,6 +45,12 @@ internal sealed unsafe class UiThread : SynchronizationContext
     private HBRUSH _brush;
     private IUiThreadWatch? _probe;
 
+    /// <summary>
+    /// The session end this thread holds (<c>WM_ENDSESSION</c>), while it pumps inside the message's handler; null
+    /// otherwise. A later session end on the thread joins it instead of holding inside it (UI thread only).
+    /// </summary>
+    public AppWindow.SessionEndHold? SessionEnd { get; set; }
+
     private UiThread(uint background, Action<Exception> report)
     {
         _background = background;
@@ -73,11 +79,29 @@ internal sealed unsafe class UiThread : SynchronizationContext
     public static UiThread StartShared(uint background, Action<Exception> report)
     {
         var ui = new UiThread(background, report);
-        using var ready = new ManualResetEventSlim();
-        var thread = new Thread(() => ui.Loop(_ => ready.Set())) { Name = "Spar UI (tests)", IsBackground = true };
+
+        // True once the loop pumps; false when it ended first (its error went to `report`), which would otherwise leave
+        // the caller waiting for good: a second UI thread in one process fails to register the window class.
+        var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ui.Loop(_ => ready.TrySetResult(true));
+            }
+            finally
+            {
+                ready.TrySetResult(false);
+            }
+        })
+        { Name = "Spar UI (tests)", IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        ready.Wait();
+        if (!ready.Task.GetAwaiter().GetResult())
+        {
+            throw new InvalidOperationException("The UI thread ended before it pumped; its error was reported. A process has one UI thread.");
+        }
+
         return ui;
     }
 
@@ -132,9 +156,10 @@ internal sealed unsafe class UiThread : SynchronizationContext
 
     /// <summary>
     /// Creates a top-level window of this thread's class at <paramref name="bounds"/> (physical pixels; null lets Windows
-    /// place it); <paramref name="messages"/> receives its messages. The window is not shown yet.
+    /// place it); <paramref name="messages"/> receives its messages. An <paramref name="owner"/> makes it an owned window,
+    /// which stays above its owner and has no taskbar button of its own. The window is not shown yet.
     /// </summary>
-    public HWND CreateWindow(string title, WINDOW_STYLE style, RECT? bounds, IWindowMessages messages, WINDOW_EX_STYLE extendedStyle = 0)
+    public HWND CreateWindow(string title, WINDOW_STYLE style, RECT? bounds, IWindowMessages messages, WINDOW_EX_STYLE extendedStyle = 0, HWND owner = default)
     {
         var handle = GCHandle.Alloc(messages);
         fixed (char* className = ClassName)
@@ -146,7 +171,7 @@ internal sealed unsafe class UiThread : SynchronizationContext
                 bounds?.top ?? PInvoke.CW_USEDEFAULT,
                 bounds is { } width ? width.right - width.left : PInvoke.CW_USEDEFAULT,
                 bounds is { } height ? height.bottom - height.top : PInvoke.CW_USEDEFAULT,
-                HWND.Null, HMENU.Null, Instance(), (void*)GCHandle.ToIntPtr(handle));
+                owner, HMENU.Null, Instance(), (void*)GCHandle.ToIntPtr(handle));
             if (window.IsNull)
             {
                 var error = Marshal.GetLastPInvokeError();

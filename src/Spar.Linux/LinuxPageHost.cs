@@ -92,6 +92,9 @@ internal sealed class LinuxPageHost : IPageWatchHost
 
     public void ReloadHungPage() => _view.ReloadHungPage();
 
+    /// <summary>None: every WebKit view has a web process of its own, which "Reload page" ends alone.</summary>
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
     public IHostPrompt ShowPrompt(HostPromptRequest request) => Prompt.Show(_ui, _log, _window, _dialogs, request, _answers);
 
     /// <summary>

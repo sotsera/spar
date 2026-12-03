@@ -89,6 +89,8 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
   - the CSP (plan 3b);
   - the permissions (plan 3b);
   - the window kinds, whose names become a TypeScript union in `@spar/app/windows` (6.7);
+  - the C# actions' ids, labels and shortcuts, which become `backendActions` in `@spar/app/actions` (6.4);
+  - the tray's icon, a PNG the build embeds in the app (3.5);
   - the window colours (plan 3d).
 - **Run at start-up, so ordinary values are fine:** every other configuration call runs when the app starts and may use run-time values. The example does so with `spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")))` and with the tray menu's lambda. `spar.ResolveFolders()` gives the configuration the folders the app's services will get, for what it builds itself (3.13).
 
@@ -101,6 +103,8 @@ using Spar;
 using SqlTool.Connections;
 using SqlTool.CopyJobs;
 using SqlTool.Monitoring;
+using SqlTool.Reports;
+using SqlTool.Settings;
 using SqlTool.Support;
 
 var app = SparApplication.Create(args, spar =>
@@ -114,14 +118,19 @@ var app = SparApplication.Create(args, spar =>
         .RememberPlacement()
         .CloseToTray());
 
-    // A tray icon for the monitoring the tool keeps running (3.5). Decided.
+    // A C# action: the tray's menu names it, the page puts it in its menus as backendActions.pause, and its shortcut
+    // runs it while a window has the focus (6.4). Built in M3e step 5.
+    spar.Action<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause(), "Ctrl+Shift+P");
+
+    // A tray icon for the monitoring the tool keeps running (3.5). Built in M3e step 5.
     spar.Tray(t => t
         .Icon("assets/tray.png")
         .Tooltip("SQL Tool")
         .OnActivate(TrayAction.ShowWindow)
         .Menu(m => m
             .Item("Open", TrayAction.ShowWindow)
-            .Item<IMonitor>("pause", "Pause monitoring", monitor => monitor.TogglePause())
+            .Item("pause")
+            .Item<RecipeQueue>("clearQueue", "Clear queued recipes", queue => queue.Clear())
             .Separator()
             .Item("Quit", TrayAction.Quit)));
 
@@ -143,6 +152,10 @@ var app = SparApplication.Create(args, spar =>
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));
+
+    // Deployment choices beside the executable, in SqlTool.spar.json: an installation may move the folders and the
+    // settings file, or keep the browser's data in memory, without a new build; never security (3.19). Built in M3b.
+    spar.InstallationFile();
 
     // The folders the services will get, resolved now for what Program.cs builds itself: the hang record goes in the
     // logs folder chosen above without repeating its path (3.13). spar.Folders(…) throws after this call. Built; the
@@ -187,6 +200,9 @@ var app = SparApplication.Create(args, spar =>
     // these on a user's machine without a new build (3.13). Decided.
     spar.Logging(l => l.Level(LogLevel.Information).Level("SqlTool.CopyJobs", LogLevel.Debug));
 
+    // What the tool remembers between runs, in settings.json in the data folder (3.19). Built in M3b.
+    spar.Settings(new ToolSettings(BatchSize: 50_000, PreviewRows: 200, LastRecipe: null));
+
     // Traces, metrics and logs over OTLP, the page's spans with them, when OTEL_EXPORTER_OTLP_ENDPOINT is set; nothing
     // otherwise (3.18). Built in M2d.
     spar.Telemetry();
@@ -208,6 +224,8 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<RunningCopies>();
     spar.Services.AddSingleton<RecipeQueue>();
     spar.Services.AddSingleton(new HangLog(folders.Logs));
+    spar.Services.AddSingleton<ICopyHistory, CopyHistory>();
+    spar.Services.AddSingleton<IActivityCharts, ActivityCharts>();
 });
 
 return app.Run();
@@ -323,8 +341,12 @@ public sealed class CopyJobsService(IConnectionStore connections, ISparCall call
         return new CopyPlan(Guid.CreateVersion7(), steps);
     }
 
-    /// <summary>Copies the planned tables. Cancelling stops between batches.</summary>
+    /// <summary>
+    /// Copies the planned tables. Cancelling stops between batches. Copies run one at a time, whichever window starts
+    /// them: a second waits its turn without holding a call slot (3.20).
+    /// </summary>
     [SparCommand]
+    [SparSerial("copies")]
     public async Task<Result<CopyReport, RunError>> RunAsync(RunCopy request, CancellationToken cancellationToken)
     {
         await Task.Delay(10, cancellationToken);
@@ -438,7 +460,7 @@ public interface IConnections
 
 ### 3.5 Native services: the tray
 
-**Decided** (2026-11-14). The tray is declared in `Program.cs` (section 2). App services change it at run time through the injectable `ITray`. The page reaches the tray only through the app's own contracts.
+**Decided** (2026-11-14); built in M3e step 5. The tray is declared in `Program.cs` (section 2). App services change it at run time through the injectable `ITray`, from any thread. The page reaches the tray only through the app's own contracts.
 
 File `SqlTool/Monitoring/InstanceMonitor.cs`:
 
@@ -467,11 +489,20 @@ public sealed class InstanceMonitor(ITray tray) : IMonitor
 ```
 
 - **Window placement** (decided 2026-11-14): `Size` sets the first start, centred. `RememberPlacement()`, the default for the main window, saves size, position, maximized state and screen in the app's data folder and restores them on a visible screen; Wayland restores size and maximized state only. App services change windows through the injectable `IWindows`.
-- **Built-in actions:** `ShowWindow` and `Quit` need no app code, and `Quit` goes through the normal shutdown.
-- **Items with a handler** get a service from the app's container, and an id that `ITray` uses to change them later.
+- **The icon** is a PNG in the project, which the build embeds in the app: give `Icon` its path as a constant (SPAR109 otherwise); a missing file or one that is not a PNG fails the build. Windows makes the small icon of the screen's scale from it; Linux sends its pixels to the panel, which scales them. A square of 32 or 64 pixels reads well everywhere. The tooltip has at most 127 characters, Windows' limit.
+- **The menu's items:**
+  - built-in actions: `ShowWindow` shows the main window, hidden or minimized, and brings it to the front; `Quit` closes it through its guards, as the app's own close (`CloseReason.App`), so the app ends as it does from its close button;
+  - C# actions by id, `.Item("pause")`, with their label (6.4);
+  - items of the tray only, `.Item<TService>(id, label, handler)`, whose handler gets a service from the app's container;
+  - separators.
+
+  An item with an id (a C# action's or the tray's own) can be checked and disabled through `ITray`; ids are shared with the C# actions, so one declared twice fails the start. What an item runs, and a C# action, runs on the thread pool in a scope of its own; an exception is logged.
+- **Close to tray:** `CloseToTray()` on the main window makes the close button, Alt+F4 and the taskbar's Close hide the window, its page kept as it was, without asking the guards; a click on the icon or `ShowWindow` brings it back. Quit, the app's own `CloseAsync`, Ctrl+C in a terminal and the session's end still close it. Only the main window takes it, and only with a tray: the start fails otherwise.
+- **No phantom icons and no stray entries:** the icon goes on every way out (a close, Quit, the session's end, Ctrl+C, an unhandled exception), and a start removes the icon a killed run left. On Windows a Production build keeps one entry under "Other system tray icons" across updates, where the user chooses whether it shows; a Development or Test build has an icon of its own, by its executable's path, and removes its entry when its icon goes. On Linux the icon goes with the process.
 - **Linux safety:**
-  - Some Linux hosts send no clicks, so a diagnostic warns when the `OnActivate` action is not also in the menu.
-  - Where no tray exists (`ITray.IsAvailable` is false), `CloseToTray` minimises instead of hiding, so the window stays reachable.
+  - Some Linux panels send no clicks, so the start logs a warning when the `OnActivate` action is not also in the menu.
+  - Where no tray exists (`ITray.IsAvailable` is false: GNOME without its AppIndicator extension, a session without a panel), `CloseToTray` minimises instead of hiding, so the window stays reachable.
+- **Tests:** the test host's tray, `app.Tray`, reaches no desktop: it shows the icon, tooltip and menu as the user would see them, and a test clicks it or chooses an item, as `app.Tray.Click()` and `app.Tray.Choose("Quit")`; `app.Tray.Unavailable()` stands for a desktop without a tray. `SparTestOptions.Arguments` passes `Program.cs` its `args`, for an app that declares its tray only on request.
 
 ### 3.6 Native services: file dialogs
 
@@ -641,16 +672,17 @@ export function acceptCsvDrops(area: Element, importFiles: (dropped: readonly Pi
 }
 ```
 
-- **Drag and drop** (decided 2026-11-14):
-  - Off by default, and the navigation lock stops the browser from opening a dropped file.
-  - While a valid drag hovers, the SDK sets `data-spar-drop="over"` on the area, so CSS can highlight it.
+- **Drag and drop** (decided 2026-11-14; the host side from the spike, decision "The drop design, from the file-drop spike"; built in M3c):
+  - Off by default: only an area the page declares takes files, and a drop anywhere else stays refused by the navigation lock.
+  - While a drag of files hovers the area, the SDK sets `data-spar-drop="over"` on it, so CSS can highlight it.
   - Page-internal drag and drop, such as sortable lists, is unaffected.
-  - How each host gets the dropped files (WebView2's `postMessageWithAdditionalObjects`, a GTK drop target on WebKitGTK) is checked in M3.
-- **The dialog's cases:** `dismissed` (not `cancelled`, which is the `CallError` of an aborted call), `accessDenied`, `unavailable` and `busy`. The app's own error types above follow the same rule: their case for a closed dialog is `Dismissed`.
-- **Read and write cases:** `notFound`, `accessDenied`, `inUse`, `tooLarge`, `grantExpired`, and for folders `outsideFolder` and `readOnlyGrant`.
-- **Folder grants** declare `Read` (the default) or `ReadWrite`. They offer list, read, safe write, create folder and delete (write access only). The host checks the final resolved path, so links leaving the folder are refused. Remembering a folder across restarts is not in the first version.
-- **Grants** are opaque on the wire, tied to the window that asked, revoked when it closes, and limited in number, with an optional expiry.
-- **Saves** follow the same pattern. They write to a temporary file next to the target, then replace it.
+  - The handler gets the dropped files as grants, never `File` objects or paths. On Windows the SDK hands the drop's files to the host with the drop message, and the browser vouches that each is a file the user gave the page; on Linux the host reads the drag's files itself and grants them only after a real (trusted) drop. WebKitGTK gives the page no `File`s for a drop at all, so grants are the one way on both hosts.
+- **The dialog's cases:** `dismissed` (not `cancelled`, which is the `CallError` of an aborted call), `accessDenied`, `unavailable` and `busy`. The app's own error types above follow the same rule: their case for a closed dialog is `Dismissed`. On Linux the dialog goes through the desktop's file-chooser portal; without one it is `unavailable`, with the reason, and no fallback dialog is shown.
+- **Read and write cases:** `notFound`, `accessDenied`, `inUse`, `tooLarge`, `grantExpired`, `failed` (any other file-system failure, such as a full disk), and for folders `outsideFolder` and `readOnlyGrant`.
+- **Folder grants** declare `Read` (the default) or `ReadWrite`. They offer list, read, safe write, create folder and delete (write access only). The host checks the final resolved path at each use, so links leaving the folder are refused. Remembering a folder across restarts is not in the first version.
+- **Grants** are `{"id","name","size","access"}` on the wire (no `size` for a folder), ids of 128 random bits. A command's `FileGrant` or `FolderGrant` parameter is resolved to the window's own grant before the command runs; an id the window does not hold is refused as `rejected` / `invalid-request`. A grant belongs to the window: it outlives a reload of the page, is revoked when the window closes, and a window holds at most 1,000, past which a new pick is `busy`; `Expiry` in the options gives a shorter life. C# reads `grant.Path`; no grant reaches the browser's profile folder.
+- **The page reads and writes** a grant within the bridge's 4 MiB message (`readText`, `readBytes`, `writeText`, `writeBytes`, `tooLarge` above); `blob()` gives the file as a handle on the app's own origin for any size (3.21); a larger write goes through a command that takes the grant.
+- **Saves** follow the same pattern. `files.save({ suggestedName })` and `IFileDialogs.SaveAsync` give a grant that can write; every write goes to a temporary file next to the target, then replaces it.
 
 ### 3.7 Native services: the clipboard
 
@@ -696,8 +728,9 @@ public sealed class ScriptService(IClipboard clipboard)
 }
 ```
 
-- **The cases:** `Busy` (another program holds the clipboard, after a short retry), `TooLarge`, `Unavailable`. `GetTextAsync` reads in C#, as a deliberate call.
-- **Focus:** clipboard calls fail without a focused window, so the real copy and paste is checked in Windows Sandbox or a Linux VM.
+- **The cases:** `Busy` (another program holds the clipboard, after about 100 ms of retries), `TooLarge` (above 4 MiB of text), `Unavailable`. `GetTextAsync` reads in C#, as a deliberate call; a clipboard with no text reads as empty.
+- **Threads** (built in M3c): on Windows the clipboard has a thread of its own with a message-only window, never the window's UI thread, since another program can keep a read waiting; on Linux it is the display's clipboard, through its asynchronous calls on the main loop.
+- **Tests:** under the test host `IClipboard` is a fake that holds text (`app.Clipboard.Text`), so a test never touches the machine's clipboard; the real one is checked in Windows Sandbox and on a private X display.
 
 ### 3.8 Native services: printing
 
@@ -733,8 +766,13 @@ export async function saveReportAsPdf(): Promise<void> {
 }
 ```
 
-- **C#:** an injectable `IPrinting` writes the page as a PDF into a grant without a dialog, for example `ToPdfAsync(options, folderGrant, "report.pdf", ct)`, returning `Result<FileGrant, PrintError>`.
-- **The cases:** `Dismissed`, `NoPrinter`, `Unavailable`, `Failed`, plus the file cases when the PDF is written.
+- **C#:** an injectable `IPrinting` writes the page as a PDF into a grant without a dialog, for example `ToPdfAsync(options, folderGrant, "report.pdf", ct)`, returning `Result<FileGrant, PrintError>`. In a command it prints the calling window's page, elsewhere the main window's; `IAppWindow.Printing` prints the one chosen.
+- **The options:** `paper` (`"A4"` or `"letter"`), `landscape`, `margins` (`"default"` or `"none"`, so the page's CSS sets the space) and `background`; `PdfOptions` in C#.
+- **The cases:** `Dismissed`, `NoPrinter`, `Unavailable`, `Failed`, plus `WriteFailed` in C# when the PDF cannot be written to the grant; the page's `toPdf` also has the save dialog's `accessDenied` and `busy`.
+- **The dialog:** on Windows Spar shows the system's print dialog over the window; on Linux GTK's print dialog through the desktop's print portal, `unavailable` with the reason where there is none. `print.show()` answers once the job is handed to the printer.
+- **`window.print()`** opens the same dialog and returns at once; the outcome goes to the app's log.
+- **PDF size:** on Linux the engine embeds the page's fonts whole, so a one-page PDF is about 1.5 MB; on Windows about 0.1 MB.
+- **Testing:** the test host shows no dialog and uses no printer: `app.Printing.DialogAnswer` sets how dialogs end and `app.Printing.Dialogs` lists them; a window test's real window writes real PDFs. A page test scripts `print.show` and `print.toPdf` like the file dialogs, with `spar.on(print.show)`.
 - **Later, if an app needs it:** printing a document other than the visible page, rendered in a hidden window.
 
 ### 3.9 Native services: resource usage
@@ -753,7 +791,7 @@ public sealed class StatusService(IResourceUsage usage)
 {
     /// <summary>Memory for the status bar: only the newest value, no gap events.</summary>
     [SparCommand]
-    [SparSubscription(Coalesce = true)]
+    [SparSubscription(LatestOnly = true)]
     public IAsyncEnumerable<MemoryUsage> Memory(CancellationToken cancellationToken) =>
         usage.WatchMemory(TimeSpan.FromSeconds(1), cancellationToken);
 
@@ -764,8 +802,10 @@ public sealed class StatusService(IResourceUsage usage)
 }
 ```
 
-- **Sampling** runs only while someone is subscribed, never on the UI thread. A value is pushed only on a change over 1 % or 1 MiB. The minimum interval is 250 ms.
-- **Disk** is read on request. A `WatchDisk` with a 5 s minimum can be added if an app needs it.
+- **Sampling** runs only while someone is subscribed, never on the UI thread. A value is pushed only on a change over 1 % or 1 MiB, whichever is larger, of the engine's or the app process's part, or when the engine's processes change. The minimum interval is 250 ms (`IResourceUsage.MinimumInterval`); a shorter one throws at the call.
+- **The engine's processes** have kinds named by `ProcessMemory`'s constants: `browser`, `renderer`, `gpu` and `utility` from WebView2 on Windows; `renderer`, `network`, `gpu` and `other` (the sandbox's helpers) from WebKit on Linux. On Linux the app process also holds GTK and WebKit's user-interface side, so it is larger there and the engine smaller.
+- **Disk** is read on request: the browser profile in use (0 when the browser keeps its data in memory), the data folder and the cache folder, where WebKit keeps its HTTP cache on Linux. A `WatchDisk` with a 5 s minimum can be added if an app needs it.
+- **Testing:** the test host reads no process: `app.ResourceUsage.Set(appBytes, engine…)` sets the memory the app reads, 0 until then. Disk is the real size of the test's own folders.
 - **No ready-made Spar contract:** the few lines above keep explicit what the page can see.
 
 ### 3.10 Native services: taskbar progress and badges
@@ -785,7 +825,7 @@ public sealed class CopyProgressReporter(ITaskbar taskbar)
     public void Report(long rowsCopied, long rowsTotal) =>
         taskbar.SetProgress(rowsTotal == 0 ? 0 : (double)rowsCopied / rowsTotal);
 
-    public void Failed() => taskbar.SetProgress(TaskbarProgress.Error);
+    public void Failed() => taskbar.SetProgressState(TaskbarProgress.Error);
 
     public void Finished(int tablesWithWarnings)
     {
@@ -795,7 +835,10 @@ public sealed class CopyProgressReporter(ITaskbar taskbar)
 }
 ```
 
-- **The badge:** on Windows a count is drawn by Spar as a small numbered overlay in the theme colours, and an app can pass its own icon instead. On Linux the launcher shows the count.
+- **The badge:** on Windows a count is drawn by Spar as a small numbered overlay in the theme's accent colour, "9+" above 9 at the smallest size and "99+" above 99 at larger ones, and screen readers hear the count; `SetBadge(png, description)` puts the app's own icon there instead. On Linux the launcher shows the count.
+- **Which window:** in a command, `ITaskbar` acts on the window whose page called; elsewhere on the main window; `IAppWindow.Taskbar` on the one chosen. The page's `taskbar` acts on its own window, and `taskbar.isAvailable` says whether it can show them.
+- **Where it shows:** on Windows a window's taskbar button, set again after Explorer restarts; a modal window has no button of its own. On Linux the app's launcher entry (the newest change of any window), which docks and panels that support it show, and only when a desktop file named by the app id is installed: before an installer adds one, `IsAvailable` is false.
+- **Testing:** the test host shows nothing: `app.Taskbar.Of("main")` reads a window's progress and badge, and a page test's `spar.taskbarCalls()` what the page asked.
 
 ### 3.11 Native services: power and session events
 
@@ -838,11 +881,14 @@ public sealed class PowerAwareMonitor(ISystemEvents systemEvents, IPower power, 
 }
 ```
 
-- **Session end** is not cancellable. The app has a short, fixed deadline, and then the normal shutdown runs.
-- **How the host listens:**
-  - Windows: `WM_POWERBROADCAST`, session-change notifications, and `WM_QUERYENDSESSION`/`WM_ENDSESSION`;
-  - Linux: logind over D-Bus (`PrepareForSleep`, `PrepareForShutdown`, lock and unlock), with short delay inhibitors.
-- **Testing:** real sleep and wake are tested in Windows Sandbox or a Linux VM, never on the user's machine unattended.
+- **Session end** is not cancellable. `SessionEnding` comes once, as the session-end close starts and before any close guard is asked; its deadline is the end of that close's 4 s, after which the services are disposed.
+- **Nothing waits for a handler:** `Suspending` is handed to every watcher and page, and the sleep goes on. Windows gives an app about 2 s; on Linux Spar holds logind's sleep only until the event is handed on.
+- **How the host listens** (one source per app):
+  - Windows: a hidden top-level window of the UI thread, registered for suspend and resume and for its session's lock and unlock, and the session end Windows sends to the app's windows;
+  - Linux: logind on the system bus (`PrepareForSleep` with a delay inhibitor, and the session's `LockedHint`); the session ends on `SIGTERM`.
+- **Keeping awake** stops the machine from sleeping when it is idle, never a sleep the user asks for, and lets the display turn off. Windows makes a power request with the reason, which `powercfg /requests` lists; Linux asks the desktop portal, or logind's idle inhibitor where there is no portal.
+- **The page:** `system.on("suspending" | "resumed" | "locked" | "unlocked" | "sessionEnding", handler)` returns a function that removes it.
+- **Testing:** the test host reaches neither: `app.SystemEvents.Raise(new SystemEvent.Locked())` raises an event for the backend and the page, and `app.Power.Holds` lists the holds not disposed yet. Real sleep and wake are a check that needs the user at the PC, never run unattended.
 
 ### 3.12 Native services: network status
 
@@ -874,12 +920,15 @@ public sealed class NetworkAwareMonitor(INetworkStatus network, IMonitor monitor
 ```
 
 - **Available is not reachable:** the tool still checks each instance itself, and a failed check is the real signal.
-- **Metered** connections are reported on Windows, so an app can postpone big transfers.
+- **Each OS's own monitor:** Windows' connectivity hint (available with local or internet access), GIO's network monitor on Linux, the one WebKitGTK follows. A watch yields a change about a second after the monitor reports it, and only when the status then differs; the page's own events may come a few seconds apart from it.
+- **Metered** connections are reported on both OSes (on Linux where NetworkManager reports them), so an app can postpone big transfers.
+- **Testing:** the test host never reads the machine's network: the status is available until `app.Network.Set(isAvailable: false)`.
 
 ### 3.13 Logs and crash reports
 
 **Decided** (2026-11-14; the log's shape in decision "Logging's public shape", built in M1b).
-- **One log file, in every app:** `app.log` in the logs folder gets Spar's lines and every `ILogger` of the app's services, from the host's first moment, so a start-up failure is there too. Inject `ILogger<T>` as usual: the app's services use Microsoft.Extensions.Logging's logger factory, and an app may add its own providers (`AddLogging`, for a console or OpenTelemetry), which work beside the file. Writing never waits for the disk: a full queue drops the newest lines and the file says how many. Rotation comes in M3 (5 files of 10 MB); until then a file over 5 MB is moved aside to `app.1.log` when the app starts.
+- **One log file, in every app:** `app.log` in the logs folder gets Spar's lines and every `ILogger` of the app's services, from the host's first moment, so a start-up failure is there too. Inject `ILogger<T>` as usual: the app's services use Microsoft.Extensions.Logging's logger factory, and an app may add its own providers (`AddLogging`, for a console or OpenTelemetry), which work beside the file. Writing never waits for the disk: a full queue drops the newest lines and the file says how many.
+- **Rotation:** once `app.log` passes 10 MB, during the run as well as at start, it becomes `app.1.log`, the older files move up, and the oldest of 5 is deleted. `spar.Logging(l => l.Rotation(files: 5, megabytes: 10))` changes the numbers. Only the running instance rotates; a relaunch that writes a few lines meanwhile finishes in the file it opened.
 - **Without a file:** `spar.Logging(l => l.WithoutFile())` adds no file, for an app that sends its logs only to a sink of its own. The risk: support has no local file to ask for, and a failure before the app's services exist (a missing WebView2 Runtime, a relaunch that cannot reach the running app) reaches only standard error, which an app started from its icon does not have; the start-up message then names no log file.
 - **Levels:** Information and above in Production, Debug and above in Development and Test builds. `spar.Logging(l => l.Level(…).Level("SqlTool.CopyJobs", LogLevel.Debug))` (section 2) sets the minimum and the level of a category and of every category it is a prefix of, as Microsoft.Extensions.Logging's filter rules do: case-insensitive, the longest match winning, one `*` allowed. They are the app's levels, for every provider, the file and any the app adds: they are applied after the app's own `AddLogging` configuration, so they replace its `SetMinimumLevel`, while a rule the app adds for one provider (`AddFilter<ConsoleLoggerProvider>(…)`, or the file's alias `SparFile`) still applies to that provider.
 - **The app's own logging rules override `spar.Logging`:** Microsoft.Extensions.Logging uses a matching rule before the minimum level, and the default of `spar.Logging` is the minimum. So a `"Default"` in the app's own `Logging` configuration section, or an `AddFilter` without a category, sets the level of every category without a rule of its own, Spar's `Spar.*` lines in `app.log` included: with `"Default": "Warning"`, the host's Information lines (`ui-ready`, the security headers, the exit) leave the file. A category rule of the app's replaces the one `spar.Logging` sets for the same category. That is the app's choice; to keep Spar's lines under a stricter default, give them their own level, `"Spar": "Information"` in the app's configuration or `spar.Logging(l => l.Level("Spar", LogLevel.Information))`.
@@ -892,7 +941,7 @@ public sealed class NetworkAwareMonitor(INetworkStatus network, IMonitor monitor
 - **Lines:** one line per entry, in UTC, readable in any editor: `2026-11-17T22:41:07.318Z INFO  SqlTool.CopyJobs.CopyJobsService  Copied 1200 rows`. A message's further lines and an exception's type, message and stack follow indented by four spaces, so nothing the app or the page logs can look like another entry; scopes and the message's structured values are not written.
 - **Page errors:** `console.error` calls, uncaught exceptions and unhandled rejections reach the same log under `Spar.Page`, grouped by kind, text and place in the page: the first of each group at once, as an error with its stack, the rest counted in a summary at most every 10 s, with bounds per document. The page's own console is unchanged. A Development build reads `console.error` from the devtools' own console events, so the devtools' links point at the page's code; Production and Test builds wrap it in the page.
 - **Test runs** write the same file in the test's own logs folder, deleted with its data root.
-- **Crashes:** an unhandled .NET exception writes a crash record before the process ends.
+- **Crashes:** an unhandled .NET exception, on any thread, writes a crash record before the process ends: one JSON file in the crashes folder (`crashes` under the app's per-user folder, or `spar.Folders(f => f.Crashes(…))`) with the time, the versions, the OS and engine, the exception's type, message and stack with its inner exceptions, and the thread. A run that ends with nothing written (a native fault, a stack overflow, `Environment.FailFast`, a killed process) is found by the next start and recorded as "ended unexpectedly". The 10 newest records are kept; there are no memory dumps. A crash of the web engine's processes is a log line, not a crash record.
 - **Folders:** every folder has a per-user default under the app id's folder (section 1) and can be set in `Program.cs` (`spar.Folders(…)`, as above; the browser profile in 3.17). App code reads the folders in use from the `SparFolders` service (`DataRoot`, `Data`, `Logs`, `Cache`, `Profile`). `Program.cs` gets the same value earlier from `spar.ResolveFolders()`, for what it builds before the services exist, as the SQL tool does for its hang record (section 2): the per-user folder (`%LOCALAPPDATA%\<app id>`, with `.Development` after the id in a Development build), the app's `spar.Folders(…)` choices, or a test run's own root. Call `spar.Folders(…)` first: after `ResolveFolders()` it throws, so the two can never differ. Test runs move them all under their own data root; a black-box test does it through the environment, since the Production executable takes no data-root switch.
 - **The app's own configuration:** Spar reads no `appsettings.json` and takes no configuration package. An app that wants one adds Microsoft.Extensions.Configuration itself; its packages work in a NativeAOT build without warnings, and a JSON file applied to logging measured about 350 KB of executable. The file can sit in the app's data folder without repeating Spar's folder rule: `var folders = spar.ResolveFolders();`, then `new ConfigurationBuilder().AddJsonFile(Path.Combine(folders.Data, "appsettings.json"), optional: true).Build()`, applied with `spar.Services.AddLogging(b => b.AddConfiguration(configuration.GetSection("Logging")))`. Its `"Default"` then overrides `spar.Logging`, as above, and `logging.json` still overrides it.
 
@@ -917,7 +966,8 @@ public sealed class CrashReport(IAppHealth health)
 
 - **A command is never synchronous** (3.2, "Returns"). This one has nothing to await, so it returns a completed task (`Task.FromResult`).
 - **Spar never uploads anything by itself.** What happens with a report is the app's choice.
-- **"Send logs":** `diagnostics.collect()` on the page, or `IAppHealth.CollectAsync` in C#, packs logs and crash records into one zip saved through a grant, ready to attach to an email.
+- **`LastCrash`** is the newest record since the previous start, the previous run's own or its unexpected end; the start after that no longer reports it.
+- **"Send logs":** `diagnostics.collect()` on the page, or `IAppHealth.CollectAsync` in C#, packs the log files, the crash records, `logging.json` and an `about.json` (versions, the OS, the engine, the folders' sizes) into one zip, ready to attach to an email; never the settings, `windows.json`, credentials or the browser profile. The page's call runs only during a user's action, such as a click, asks where to save with the save dialog (suggesting `<app id>-diagnostics-<date>.zip`) and resolves with the saved file; `CollectAsync` writes into a folder grant with no dialog.
 - **Secrets:** Spar's own entries never contain secrets. Apps keep theirs out too, because the zip is sent to other people.
 - **The UI-thread stall probe** (decision "Hangs: the page's hook, the Production stall probe and "Exit now""): Development and Test builds log each stall of the window's thread over 50 ms as a warning, naming the Spar callback that was running. A Production build has no probe unless `spar.Diagnostics(d => d.KeepStallProbe())` keeps it, as the SQL tool does (section 2); it then only logs. Without the call the probe's code is not in the executable at all.
 
@@ -951,6 +1001,9 @@ public sealed class RecipeQueue
     }
 
     public bool TryTake([NotNullWhen(true)] out string? path) => _files.TryDequeue(out path);
+
+    /// <summary>Forgets the recipes not started yet: the tray's "Clear queued recipes" (3.5).</summary>
+    public void Clear() => _files.Clear();
 }
 ```
 
@@ -1174,6 +1227,165 @@ An enum travels only when each value has one name: a `[Flags]` enum, two members
 - **The page:** a span for each call it makes, the document's load, and `traced` (6.16); its errors and console messages are already in the backend's logs. Its spans go to `/_spar/otlp/v1/traces` on its own origin and the backend forwards their bytes unchanged, with the endpoint's headers, which the page never sees: protobuf or JSON only, at most 1 MiB a request and 20 requests a second, a 503 for 5 s after the endpoint could not be reached, and a 404 for every `/_spar/otlp/` path without the package or an endpoint (the page's settings request gets an empty 204, so its console shows no failed request).
 - **Settings:** OpenTelemetry's standard variables (`OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`, with `-page` for the page, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_TRACES_SAMPLER`, `OTEL_BSP_SCHEDULE_DELAY`). An Aspire app host sets them for the app it starts, so its dashboard shows both services.
 - **Cost:** the OpenTelemetry SDK and .NET's HTTP client and TLS, about 6 MB of a NativeAOT executable that had no HTTPS before; the page's module, about 18 KB compressed, loads after the page's start.
+
+### 3.19 Settings and the installation file
+
+**Decided** (decision "M3b's decide-first questions", items 4 and 6; built in M3b). `spar.Settings(defaults)` in `Program.cs` (section 2) declares a settings record, a positional record under the wire rules; the generator writes its serializer and Spar registers `ISparSettings<T>`. The file is `{"version":1,"settings":{…}}`, `settings.json` in the data folder (`%LOCALAPPDATA%\<app id>\data` on Windows, `~/.local/share/<app id>/data` on Linux, `.Development` before the extension in a Development build); a property the file lacks takes the default's value, and one the record no longer has is dropped with a log line.
+- **Updates** run one at a time, each written at once: staged beside the file, then moved over it. A file that cannot be read is kept as `settings.json.bad-<time>` with a log line, and the app starts on the defaults; one written by a newer version is left alone, and updates fail.
+- **Options:** `s => s.Name("layout")` for a second record in its own file; `s.File(path)` for this file alone, an absolute path; `s.Version(2).Migrate(from: 1, json => …)` rewrites an older file's `JsonObject` before it is read. A file on a network share needs `s.AllowNetworkFile()`: Spar keeps a local copy, starts on it when the share cannot be reached (an update then fails with `SparSettingsUnavailableException`), and runs an update's change again on the newer file when another machine wrote it meanwhile.
+- **No secrets:** settings files are plain JSON. Passwords go to the credential store (M3c).
+- **The installation file**, read only because `Program.cs` calls `spar.InstallationFile()`: `SqlTool.spar.json` beside the executable sets deployment choices without a new build: the folders, `folders.ephemeralBrowserData` (cookies, storage and cache in memory), `folders.removeOnExit` (any of profile, cache, data and logs, removed after the browser's processes exit and again at the next start after a crash), each record's `settings.file` and `allowNetworkFile`, and the log levels in `logging.json`'s shape. Environment variables are expanded; an unknown key, a bad value or a key the code locked (`i => i.Locked("settings.file")`) stops the start with a message that names it. What it set is in the log's first lines and in `spar doctor`. It never sets the page's policy, permissions or the browser's defaults.
+
+File `SqlTool/Settings/ToolSettings.cs`:
+
+```csharp
+using Spar;
+
+namespace SqlTool.Settings;
+
+/// <summary>What the tool remembers between runs. Connections live in their own store; passwords never here.</summary>
+public sealed record ToolSettings(int BatchSize, int PreviewRows, string? LastRecipe);
+
+/// <summary>The settings the page shows and changes. Wire name: preferences.</summary>
+[SparContract("preferences")]
+public sealed class PreferencesService(ISparSettings<ToolSettings> settings)
+{
+    [SparCommand]
+    public Task<ToolSettings> GetAsync() => Task.FromResult(settings.Current);
+
+    /// <summary>A batch size between 1,000 and 1,000,000 rows; another one is kept as it was.</summary>
+    [SparCommand]
+    public Task<ToolSettings> SetBatchSizeAsync(int rows, CancellationToken cancellationToken) =>
+        settings.UpdateAsync(current => rows is >= 1_000 and <= 1_000_000 ? current with { BatchSize = rows } : current, cancellationToken);
+}
+```
+
+A deployment on a Citrix server, where the executable runs from a share and each user's settings stay on it, writes `SqlTool.spar.json`:
+
+```json
+{
+  "folders": { "ephemeralBrowserData": true, "removeOnExit": ["profile", "cache"] },
+  "settings": { "file": "\\\\fileserver\\tools\\settings\\%USERNAME%.json", "allowNetworkFile": true }
+}
+```
+
+### 3.20 Serial groups
+
+**Decided** (decision "M3b's decide-first questions", item 1; built in M3b). `[SparSerial("copies")]` on a command, or on a contract for all its commands, runs the group's calls one at a time, app-wide, in arrival order, whichever window, test or devtools session makes them (`CopyJobsService.RunAsync`, section 3.2). A waiting call holds no call slot: it counts in the bridge's `QueuedCalls` and `QueuedBytes`. Its `TimeoutSeconds` starts when it runs, one cancelled while it waits never runs (`cancelled` / `cancelled-before-start`), and its span records the wait (`spar.serial.wait`). Streams and subscriptions cannot join a group (SPAR019).
+
+### 3.21 Binary data
+
+**Decided** (decision "M3b's decide-first questions", items 2 and 3; built in M3b). A `byte[]` crosses the bridge as base64, about 30 ms a megabyte; above about 64 KB the page reads binary data from the app's own origin instead, several times faster, and an `<img>` or a download link needs no widened policy.
+- **Handles** for data that exists once: a `SparBlob` in a result, or in a result's record, from `SparBlob.FromBytes`, `SparBlob.FromFile` or the `SparBlobs` service's `FromStreamAsync`, which copies the stream to a temporary file. The page gets `url`, `contentType`, `size`, `name`, `bytes()`, `blob()` and `release()`; the handle is valid until it is released or the page's document goes. A document holds at most 10,000 handles and 512 MB of `byte[]` handles (`spar.Bridge(b => b.MaxBlobs = …)`, `MaxBlobBytes`); a result that would pass a limit fails its own call with `response` / `too-large`, and nothing is released to make room. A blob is never in a request, a stream's items or a declared error (SPAR026).
+- **Resources** for data the backend can fetch again by a key: a `[SparResource]` command takes a scalar or a record of scalars and returns `SparBlob?`. The page does not call it; it puts its address, `reports.activityChart.url({ server, minutes })`, in an `<img>`, and each load runs the command in its own scope, so a page may show any number and the backend keeps nothing; a null result is a 404 (SPAR027 for any other shape).
+- Images, audio, video, plain text, CSV, JSON and PDF are served with their type; any other type, HTML and SVG included, as an attachment, which the page reads with `bytes()` and the browser never shows in place (downloads stay denied by the browser's defaults, 3.17; a file is saved through a dialog, M3c). On loopback (development and browser tests) every address carries the page's key.
+- **To the backend** binary data stays a `byte[]` request, within the bridge's 4 MiB message; a file the user picks arrives as a grant (M3c).
+
+File `SqlTool/Reports/ReportsService.cs`:
+
+```csharp
+using Spar;
+
+namespace SqlTool.Reports;
+
+/// <summary>A server's activity chart for the last minutes, by its key: what the page's address carries.</summary>
+public sealed record ChartKey(string Server, int Minutes);
+
+/// <summary>Reports the page shows or saves. Wire name: reports.</summary>
+[SparContract]
+public sealed class ReportsService(ICopyHistory history, IActivityCharts charts, SparBlobs blobs)
+{
+    /// <summary>A finished copy's rows as CSV, for the page to show or save: a handle it releases when it is done.</summary>
+    [SparCommand]
+    public async Task<SparBlob> ExportCopyAsync(string jobId, CancellationToken cancellationToken)
+    {
+        await using var csv = history.OpenCsv(jobId);
+        return await blobs.FromStreamAsync(csv, "text/csv", $"copy-{jobId}.csv", cancellationToken);
+    }
+
+    /// <summary>The chart as PNG, drawn at each load of its address; none for a server the tool does not monitor.</summary>
+    [SparCommand]
+    [SparResource]
+    public async Task<SparBlob?> ActivityChartAsync(ChartKey key, CancellationToken cancellationToken)
+    {
+        var png = await charts.DrawAsync(key.Server, TimeSpan.FromMinutes(key.Minutes), cancellationToken);
+        return png is null ? null : SparBlob.FromBytes(png, "image/png");
+    }
+}
+```
+
+### 3.22 Native services: credentials
+
+**Decided** (decision "M3c's decide-first questions", item 6; built in M3c). Secrets the app keeps for the user, such as a database password, go to the OS's own store through `ICredentialStore`: Credential Manager on Windows (target `<app id>/<name>`, kept for this machine), the Secret Service on Linux (the user's default keyring). Never plain text. C# only: the page sends a secret to the app's own command, which stores it after its own checks, and never gets it back.
+
+File `SqlTool/Connections/SavedConnectionsService.cs`:
+
+```csharp
+using Spar;
+
+namespace SqlTool.Connections;
+
+/// <summary>A connection the user saves: the password goes to the OS's store, the rest to the tool's own settings.</summary>
+public sealed record SaveConnection(string Name, string Server, string User, string Password);
+
+/// <summary>Why a connection could not be saved or used.</summary>
+public closed record SavedConnectionError
+{
+    public sealed record NoPasswordStore(string Reason) : SavedConnectionError;
+
+    public sealed record PasswordTooLong(int Limit) : SavedConnectionError;
+
+    public sealed record NotSaved : SavedConnectionError;
+}
+
+/// <summary>Saved connections. Wire name: savedConnections.</summary>
+[SparContract]
+public sealed class SavedConnectionsService(ICredentialStore credentials)
+{
+    /// <summary>Saves the password under the connection's name; the page never reads it back.</summary>
+    [SparCommand]
+    public async Task<Result<SavedConnectionError>> SaveAsync(SaveConnection request, CancellationToken cancellationToken)
+    {
+        var stored = await credentials.SetAsync($"connection/{request.Name}", request.Password, cancellationToken);
+        return stored switch
+        {
+            Success => Result.Success,
+            CredentialError.TooLarge e => new SavedConnectionError.PasswordTooLong(e.Limit),
+            CredentialError.Unavailable e => new SavedConnectionError.NoPasswordStore(e.Reason),
+            CredentialError.NotFound => new SavedConnectionError.NotSaved(),
+        };
+    }
+
+    /// <summary>Whether a password is saved for the connection, so the page can offer to connect without asking.</summary>
+    [SparCommand]
+    public async Task<bool> HasPasswordAsync(string name, CancellationToken cancellationToken)
+    {
+        var exists = await credentials.ExistsAsync($"connection/{name}", cancellationToken);
+        return exists switch
+        {
+            bool saved => saved,
+            CredentialError => false,
+        };
+    }
+
+    /// <summary>Forgets the password; one that was never saved is no error.</summary>
+    [SparCommand]
+    public async Task<Result<SavedConnectionError>> ForgetAsync(string name, CancellationToken cancellationToken)
+    {
+        var deleted = await credentials.DeleteAsync($"connection/{name}", cancellationToken);
+        return deleted switch
+        {
+            Success => Result.Success,
+            CredentialError.Unavailable e => new SavedConnectionError.NoPasswordStore(e.Reason),
+            CredentialError.TooLarge or CredentialError.NotFound => Result.Success,
+        };
+    }
+}
+```
+
+- **The cases:** `NotFound`, `TooLarge` (above 2,560 bytes of UTF-8, Credential Manager's limit, applied on every OS so an app behaves the same) and `Unavailable` (on Linux no Secret Service, or a locked keyring that cannot ask to be unlocked). Deleting a secret that is not there succeeds.
+- **Roaming** (Windows): `spar.Credentials(c => c.Roaming())` in `Program.cs` keeps each credential with the user's roaming profile, for a terminal-server farm whose users move between servers; without it a credential stays on the machine that saved it.
+- **Tests:** under the test host the store keeps secrets in memory (`app.Credentials.Stored`), so a test never writes to the machine's Credential Manager or keyring; the real stores are checked in Windows Sandbox and in Spar's Linux CI image.
 
 ## 5. The generated TypeScript
 
@@ -1444,15 +1656,16 @@ export const useDark = () =>
 
 - **Readiness:** `connection.ready()` is the page's one way to report that it is ready, called once its first view has rendered (here the root's first effect; an app that waits for its first data calls it then). The host's `ui-ready`, which window tests, the black box (6.13) and tools wait for, follows it. Later calls in the same document do nothing. A page that never calls it never reports `ui-ready`.
 - **Splash:** optional, static HTML in `index.html` inside the element with the id `spar-splash`; its content (the mark) is the app's. The Vite plugin adds its style: an opaque cover in the window colour from the first frame, whose content fades in 350 ms after the page's first frame through a CSS animation delay, so a fast start never shows it; `aria-busy="true"` on `<body>` while it is there; no fade under `prefers-reduced-motion`. `ready()` removes it, at once while the mark has not appeared, else once it has been visible 400 ms, with a 150 ms fade-out; the host hears `ready` once the removal has had a frame. The timing is the plugin's option: `spar({ splash: { delay: 350, minimumVisible: 400, fadeIn: 120, fadeOut: 150 } })`. Style the mark in the app's own stylesheet; no `style` attribute is needed or allowed.
-- **Theme:** the window colours come from `spar.Window(…)` in C#, as constants the build reads (SPAR106 otherwise). `setColorScheme("light" | "dark" | "system")` sets the app's own choice: the window's colour, its title bar, the WebView's background and the page's `prefers-color-scheme` change together, as for a change of the system's theme, and the host saves the choice in the app's data folder for the next start. Its declared error `notSaved`: the window took the choice, but the next start shows the earlier one. In a browser on loopback the choice is saved for the window, and the browser keeps its own scheme. `fakeSpar()` answers it in page tests (6.10), success unless a test scripts `spar.on(setColorScheme).fail("notSaved")`, and `spar.calls(setColorScheme)` lists the choices.
+- **Theme:** the window colours come from `spar.Window(…)` in C#, as constants the build reads (SPAR106 otherwise). `setColorScheme("light" | "dark" | "system")` sets the app's own choice: the window's colour, its title bar, the WebView's background and the page's `prefers-color-scheme` change together, as for a change of the system's theme, in every open window of the app (the choice is the app's), and the host saves it in the app's data folder for the next start. Its declared error `notSaved`: the window took the choice, but the next start shows the earlier one. In a browser on loopback the choice is saved for the window, and the browser keeps its own scheme. `fakeSpar()` answers it in page tests (6.10), success unless a test scripts `spar.on(setColorScheme).fail("notSaved")`, and `spar.calls(setColorScheme)` lists the choices.
 
 ### 6.4 Actions, context menus and shortcuts
 
-**Decided** (2026-11-14). An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
+**Decided** (2026-11-14); actions and their shortcuts built in M3e step 1, context menus in step 2, C# actions in step 5. An action is declared once, with a label, an optional shortcut and what it runs. Menus reference the action itself, never a string, so a duplicate id or a misspelled action fails `tsc`.
 
 File `frontend/src/actions.ts`:
 
 ```ts
+import { backendActions } from "@spar/app/actions";
 import { actions, menus } from "@spar/app/sdk";
 
 declare function copySelectedRow(): void;
@@ -1470,8 +1683,9 @@ export const appActions = actions.define({
 export function attachGridMenu(grid: HTMLElement): void {
   grid.addEventListener("contextmenu", async e => {
     e.preventDefault();
-    // A native popup at the pointer: actions, a separator, and an inline item.
-    await menus.show(e, [appActions.copyRow, appActions.findTable, "-", { label: "Refresh", run: refresh }]).match({
+    // A native popup at the pointer: actions, a C# action declared in Program.cs, a separator, and an inline item.
+    const pause = backendActions.pause;
+    await menus.show(e, [appActions.copyRow, appActions.findTable, pause, "-", { label: "Refresh", run: refresh }]).match({
       success: () => {},
       errors: { dismissed: () => {} },
     });
@@ -1487,16 +1701,29 @@ export function attachGridMenu(grid: HTMLElement): void {
 - **Per-OS shortcuts** (user, 2026-11-14): a shortcut is a string, the same everywhere, or `{ windows, linux, default }`, because the platforms differ, for example Redo is Ctrl+Y on Windows and Ctrl+Shift+Z on Linux. Menus and tooltips show the one for the current OS. C# actions take the same form.
 - **Scoped actions** (`actions.scoped`, disposed with their view) may shadow app-wide shortcuts while active; Development logs which one won.
 - **Shortcuts:**
-  - They work while the window has focus, on both hosts.
-  - Plain editing keys (Ctrl+C, V, X, Z, A) go to an input while the user types.
+  - They work while the window has focus, on both hosts: one key listener in the page runs the matching action. A key the page already handled (`preventDefault`), a held key's repeats and a disabled action (`enabled: () => false`) run nothing.
+  - In a text field (an input, a text area, an editable element) the plain editing keys (Ctrl+C, V, X, Z, Y, A and Ctrl+Shift+Z) and keys without Ctrl or Alt stay with the field; other Ctrl or Alt shortcuts and function keys still run.
+  - A letter matches the letter typed, or on a layout without Latin letters the key at its place; a digit matches with or without the layout's Shift; modifiers are Ctrl, Shift and Alt.
+  - An app's own action on Ctrl+F comes before Spar's find bar (6.8).
   - The browser's own accelerators stay off.
+  - An action has `label`, `shortcut` (as this OS shows it, "Ctrl+Shift+Z"), `enabled`, `checked` and `run()`; `actions.platform` is the OS shortcuts resolve for.
+- **Context menus** (built in M3e step 2):
+  - `menus.show(at, items, options)` opens the OS's own popup menu at a mouse event's pointer or at a point `{ x, y }` in CSS pixels. Items are actions, inline items `{ label, run, enabled?, checked? }`, separators (`"-"`) and submenus `{ label, items, enabled? }`, one level deep; at most 500 items in all, each label 1 to 256 characters. An action's label, shortcut, `enabled` and `checked` are read as the menu opens.
+  - The call resolves when the menu closes: the chosen item runs and the call succeeds; nothing chosen is `dismissed`. A host without native menus (a browser in development) answers `dismissed` at once. A request the page cannot send fails `rejected` / `invalid-request` before anything leaves. Only labels and states reach the host; what an item runs stays in the page.
+  - Each OS keeps its own menu: on Windows a disabled item takes the highlight but runs nothing, and the click that closes the menu reaches the page; on Linux keys skip a disabled item, and the closing click is kept from the page.
+  - Tests: a window test never shows a native menu. `app.Window.MenuAsync()` takes the next menu the page shows, whose items read as the user sees them, and `Choose("Copy row")` or `Dismiss()` answers it; `Page.Mouse.ClickAsync(x, y, button: SparMouseButton.Right)` is a trusted right click. In a page test the fake dismisses every menu unless `spar.chooseMenuItem("Copy row")` armed a choice, and `spar.menus()` reads the menus back.
 - **WebView's default context menu** is off. Text fields keep a minimal native Cut, Copy, Paste and Select all unless the app replaces it.
-- **C# actions,** declared in `SparApplication.Create` with a C# handler, share the same ids with the tray and page menus. A duplicate id fails at startup, and an analyzer reports constant ids at build time.
+- **C# actions** (built in M3e step 5): `spar.Action<TService>(id, label, run, shortcut)` in `SparApplication.Create` (section 2), `run` taking the service, or the service and a cancellation token for async work.
+  - The build reads the id, the label and the shortcut, so give them as constants, each call a statement of its own directly in `Create` (SPAR108 otherwise). An id is camelCase ASCII; the shortcut is a string, or `new Shortcut(Windows: "Ctrl+Y", Linux: "Ctrl+Shift+Z")` per OS.
+  - The page gets them as `backendActions` from `@spar/app/actions`, one action per id: a menu takes them like the page's own, and importing the module makes their shortcuts work, as the page's do. Running one asks the host to run it on the thread pool, in a scope of its own; a failure reaches `configureSpar`'s `onFailure`. They are always enabled and unchecked in the page; the tray shows their state as `ITray` sets it.
+  - Ids are shared with the tray's menu and the page's actions: a C# action declared twice, or with a tray item's id, fails the start, and a page action with a C# action's id throws, naming both.
+  - A window with an allow-list (6.7) runs only the C# actions it names with `AllowActions("pause")`.
+  - Tests: a window test presses the shortcut or chooses the item, and the C# side runs; in a page test the fake answers every C# action and `spar.ranActions()` reads the ids the page ran.
 - **Not in the first version:** a native menu bar, and system-wide shortcuts.
 
 ### 6.5 Native dialogs
 
-**Decided** (2026-11-14).
+**Decided** (2026-11-14); built in M3e step 3.
 - **Browser dialogs:** `alert`, `confirm` and `prompt` from any library are shown as the OS's own message box, owned by the window, with the app's name as title. The host answers them through a deferral, so the window's thread never blocks.
 - **New code** uses `dialogs.message`, a normal `Call` with named buttons.
 
@@ -1517,10 +1744,14 @@ export async function confirmDelete(name: string, remove: () => Promise<void>): 
 - **C#** gets the same through an injectable `IDialogs` (`MessageAsync` returns `Result<string, DialogError>`).
 - **"Leave this page?"** (`beforeunload`) never shows a browser prompt. Closing goes through the app's two-stage close.
 - **`prompt()`** becomes a small native input box. The documentation recommends a page form instead.
+- **The message** (built in M3e step 3): `{ title, text, buttons, kind, default, cancel }`, with 1 to 6 buttons of 1 to 64 characters, each different, a title of at most 256 characters and a text of at most 4,096. `kind` (`info`, `warning`, `error`) is the icon Windows shows; GTK's alert shows none. `default` is the button Enter chooses, the first when absent; `cancel` the one Escape and the close button choose, which otherwise dismiss the dialog. A `default` or `cancel` that is not a button fails `tsc`; anything else that is not valid fails `rejected` / `invalid-request` before anything shows. A page in a browser during development has no native dialogs: its messages are `dismissed` at once.
+- **Owner:** the window the call came from. A C# call without one (a service's own work) shows over the main window; before any window exists `MessageAsync` answers `DialogError.Unavailable`. Cancelling the call, or the window closing, takes the dialog down.
+- **The browser's dialogs** in an app's window: on Windows, `alert` and `confirm` are task dialogs with Windows' own OK and Cancel, and `prompt` an input box with its default text selected; on Linux, `alert` and `confirm` are `GtkAlertDialog`s with GTK's own labels, and `prompt` a small modal window. The page's script waits until the answer; the window's thread does not.
+- **Tests:** a window test shows no native dialog. `app.Dialogs.Choose("Delete")` or `Dismiss()` answers the next message, from the page or from C#, and `app.Dialogs.Shown` reads them back; the browser's own dialogs stay the page's to answer (`app.Page.AcceptDialogs`, `app.Page.Dialogs`). In a page test the fake dismisses every message until `spar.on(dialogs.message).succeed("Delete")` scripts an answer.
 
 ### 6.6 Opening things outside the app
 
-**Decided** (2026-11-14).
+**Decided** (2026-11-14); built in M3e step 4.
 - **Links:** an ordinary `<a href="https://…" target="_blank">` opens in the system browser by itself, because the click is the user action. Links built in code use `shell.openExternal`. Files and folders open through their grants, since the page never sees paths.
 
 File `frontend/src/outside.ts`:
@@ -1552,11 +1783,18 @@ export async function openExport(file: PickedFile, folder: PickedFolder): Promis
   - a type the OS reports as dangerous stays `notAllowed` even when declared. On Windows that is `AssocIsDangerous`, Windows' own list (`.bat`, `.reg`, …) plus types registered as always unsafe. On Linux it is executables, `.desktop` files, scripts and executable MIME types;
   - `AllowDangerous(".reg")` is the deliberate exception, with the risk documented;
   - `reveal()` only shows a folder, so it is not restricted.
-- **C#** gets the same through an injectable `IShell`: `OpenExternalAsync`, `OpenAsync(grant)` and `RevealAsync(grant)`.
+- **C#** gets the same through an injectable `IShell`: `OpenExternalAsync`, `OpenAsync(file)`, and `RevealAsync` for a file or a folder grant. C#'s own links need no user action.
+- **Built in M3e step 4:**
+  - `shell.openExternal` reads the page's user action when it is called (the browser's transient activation, or the trusted click or key being handled) and sends it; call it from the click's own handler. In Chromium a click leaves the page a user's action for a few seconds, so a call soon after one counts too.
+  - A file grant has `openWithDefaultApp()` and `reveal()`, which shows the file selected in its folder; a folder grant has `reveal()`, which opens the folder. The errors are `notAllowed` and `failed`, with their reason, and `noHandler` for a type no program is registered for (Windows shows no "How do you want to open this file?").
+  - `AllowDangerous(".reg")` declares the type too. An extension is a dot, then letters, digits, `-` or `_`; case does not matter.
+  - On Linux a file can run code when it has an execute bit, is a `.desktop` file, or its content type is an executable's; a text file without an execute bit opens, though GIO counts every text type as a possible script.
+  - A page in a browser during development opens nothing: its calls fail with the reason.
+  - **Tests:** nothing opens under the test host. `app.Shell.Opened` reads what the app's rules let through (the OS's own judgement of dangerous files stays real), and `app.Shell.NoHandler()` or `Fail(reason)` answers the next. In a page test the fake succeeds: `spar.opened()` reads the grants opened, and `spar.calls(shell.openExternal)` the links.
 
 ### 6.7 Secondary and modal windows
 
-**Decided** (2026-11-14). Window kinds are declared in `Program.cs` with a route of the same frontend. The generator turns their names into a TypeScript union, so a misspelled kind fails `tsc`.
+**Decided** (2026-11-14; decision "M3d's decide-first questions", items 3 and 4). Window kinds are declared in `Program.cs` with a route of the same frontend. The generator turns their names into two TypeScript unions, `WindowKind` for `windows.open` and `ModalKind` for the kinds declared `Modal()`, so a misspelled kind, or a modal opened as a plain window, fails `tsc`. Built in M3d: opening a window, its params, single instance, the allow-list, modals, the close order, `IWindows`, placement and capture protection.
 
 File `frontend/src/openWindows.ts`:
 
@@ -1564,12 +1802,13 @@ File `frontend/src/openWindows.ts`:
 import { windows } from "@spar/app/windows";
 
 declare function refresh(): void;
+declare function toast(text: string): void;
 
 export async function editSettings(): Promise<void> {
   // Waits until the modal closes; its own close button gives dismissed.
   await windows.showModal<{ readonly changed: boolean }>("settings", { tab: "connections" }).match({
     success: result => { if (result.changed) refresh(); },
-    errors: { dismissed: () => {} },
+    errors: { dismissed: () => {}, notOpened: e => toast(e.reason) },
   });
 }
 
@@ -1577,30 +1816,87 @@ export function openQueryEditor(connectionId: string): void {
   void windows.open("queryEditor", { connectionId }).unwrap();
 }
 
-// Inside the settings window, when the user saves:
+// Inside the query editor: the params its opener gave, null in a window opened without any.
+export async function editorConnection(): Promise<string | undefined> {
+  const params = await windows.params<{ readonly connectionId: string }>().unwrap();
+  return params?.connectionId;
+}
+
+// Inside the settings window, when the user saves: it closes, and the opener's showModal gets the value.
 export const saveAndClose = (): void => windows.closeWith({ changed: true });
 ```
 
-- **Modals** disable their owner while open and stay above it.
+- **Opening a window** answers once it is shown. A browser on loopback (development, browser tests) opens none of the app's windows: the call ends `notOpened`, with the reason, as it does while the app closes.
+- **Params** are JSON the host keeps for the window, at most 64 KB, never in its address: a reload keeps them, and `windows.params()` reads them. Keep larger data in the backend and pass its id.
+- **Modals** belong to the window that shows them: it takes no input while one is open, and the modal stays above it. The app's other windows stay usable, and a modal may show another.
+  - `showModal` answers once the modal closes: with the value its page gave `closeWith` (JSON, at most 64 KB), or `dismissed` when it closed any other way. A single-instance modal that is already open is brought to the front and gives `notOpened`.
+  - `closeWith` closes its own window at once, without asking its close guards, since its page decided. In a window that is not a modal it closes the window, and the value goes nowhere.
+  - Aborting `showModal` ends only the wait: the modal stays open, and its result is dropped and logged, as it is when the opener's page reloads meanwhile.
 - **Single-instance kinds** focus the open window instead of opening another.
 - **Sharing data:** windows share the backend, so they share data through services and subscriptions. A modal also returns its result to the opener.
-- **Closing the main window** closes its secondary windows first, through the two-stage close.
-- **A window's allow-list** (`Commands`) limits the contracts it may call (decision "Per-window command allow-lists").
-- **Capture protection** (decided 2026-11-14): `ProtectFromCapture()` hides the settings window, which shows connection strings, from screenshots, recordings and screen sharing.
+- **Closing a window** runs its own two-stage close: its page's guard, then `OnCloseRequested`, whose request names the window's kind.
+  - Closing the main window closes the others first, the latest opened first, each through its own close. One that stays open keeps the app open.
+  - A window with a modal open closes the modal first.
+- **From C#,** the injectable `IWindows` holds the main window and every open window of the app's kinds (`Main`, `All`, `Opened`, `Closed`), and opens one by kind with the same params; a modal kind is shown only by a page. Each `IAppWindow` focuses, minimizes, maximizes, restores, sizes (in CSS pixels), titles and closes its window, through its guards. A command reaches the window of the page that called it as `ISparCall.Window`. The page has the same for its own window: `windows.focus()`, `minimize()`, `maximize()`, `restore()`, `setSize(width, height)`, `setTitle(title)` and `close()`.
+
+File `SqlTool/Connections/QueryEditorWindows.cs`:
+
+```csharp
+using System.Text.Json.Nodes;
+using Spar;
+
+namespace SqlTool.Connections;
+
+/// <summary>Opens a connection's query editor from C#, as the tray's menu does, and names it after the connection.</summary>
+public sealed class QueryEditorWindows(IWindows windows)
+{
+    public async Task<bool> OpenAsync(string connectionId, string connectionName, CancellationToken cancellationToken)
+    {
+        // The same params a page passes to windows.open: a JSON object the editor's page reads with windows.params().
+        var parameters = new JsonObject { ["connectionId"] = connectionId }.ToJsonString();
+        var opened = await windows.OpenAsync("queryEditor", parameters, cancellationToken);
+        return opened switch
+        {
+            IAppWindow editor => Named(editor, connectionName),
+            WindowOpenError.NotOpened => false,
+        };
+    }
+
+    // Closing every editor before a restore: each through its own guards, which may keep one open.
+    public async Task<bool> CloseAllAsync()
+    {
+        var editors = windows.All.Where(window => window.Kind == "queryEditor").ToList();
+        var results = await Task.WhenAll(editors.Select(editor => editor.CloseAsync()));
+        return results.All(closed => closed);
+    }
+
+    private static bool Named(IAppWindow editor, string connectionName)
+    {
+        editor.SetTitle($"Query — {connectionName}");
+        return true;
+    }
+}
+```
+
+- **A window's allow-list** (`Commands`) limits the contracts it may call, whole (`Allow<IConnections>()`) or by command (`Allow<IConnections>("list", "test")`), checked against the app's contracts when it starts; any other call is `rejected` / `forbidden-command` before it runs (decision "Per-window command allow-lists"). Spar's own page commands stay allowed.
+- **Capture protection** (decided 2026-11-14, built in M3d step 7): `ProtectFromCapture()` hides the settings window, which shows connection strings, from screenshots, recordings and screen sharing, from before it is first shown.
   - It needs Windows 10 2004 or later (`WDA_EXCLUDEFROMCAPTURE`).
-  - At run time it is `IWindows.SetCaptureProtection` in C# and `capture.protect(true)` on the page; both report whether it took effect.
+  - At run time it is `await window.SetCaptureProtectionAsync(true)` in C# (a window from `IWindows`, or `ISparCall.Window`) and `capture.protect(true)` on the page; both resolve with whether it took effect. The page reads `capture.isAvailable` and `capture.isProtected()`, as the host last told it.
   - Linux allows no app to block capture, so there `isAvailable` is false.
   - It reduces casual leaks and is not a security boundary.
 
 ### 6.8 Zoom and find in page
 
-**Decided** (2026-11-14).
+**Decided** (2026-11-14) and built in M3d: zoom with its limits, the factor remembered with the window's placement, and `zoom.get`, `zoom.set` and `zoom.onChange` (step 4); find in page with the SDK's find bar (step 6).
 - **Zoom** is on by default: Ctrl+wheel and Ctrl+plus, minus and 0, because people with low vision rely on them.
-  - It is saved with each window's placement.
+  - It is saved with each window's placement, and a window of the kind opens at the zoom its last one had.
+  - `zoom.get()` is 1 until the host has told a zoomed page its factor, just after the page connects; `zoom.onChange` hears each change, and `zoom.set(factor)` changes it within the window's limits.
   - C# limits it per window (`Zoom(min: 0.5, max: 3)`, as the query editor in `Program.cs` does) or turns it off.
 - **Find in page** is off by default, so an app's own Ctrl+F can be a scoped action.
-  - `FindInPage()` turns on Ctrl+F with the SDK's find bar, the same on both hosts.
-  - Without it, the page can drive the engine's search itself.
+  - `FindInPage()` turns on Ctrl+F with the SDK's find bar, the same on both hosts: a field, the active match and the count ("2 of 8"), previous, next and close. Enter and Shift+Enter move through the matches, and Escape closes the bar and gives the focus back to where it was.
+  - The bar's texts can be translated with `find.setLabels({ … })`; `find.openBar()` opens it from the app's own menu or button; `find.onRequest(handler)` takes Ctrl+F instead, for an app that draws its own bar.
+  - It is styled like the caption buttons, by `/spar.css` with `--spar-find-*` variables. `--spar-find-top` and `--spar-find-right` place it, below a page-drawn title bar for instance.
+  - Without `FindInPage()`, the page can still drive the engine's search itself.
 
 File `frontend/src/search.ts`:
 
@@ -1620,12 +1916,12 @@ export async function highlight(text: string, status: (message: string) => void)
 }
 ```
 
-- **`find.next()`, `find.previous()` and `find.stop()`** move through the matches and clear them.
-- **To check in M1:** which WebView2 Runtime first has the find API, and whether its default find dialog can be suppressed.
+- **`find.next()` and `find.previous()`** move the active match, wrapping, and resolve with the matches, `{ count, index }`. **`find.stop()`** clears them. **`find.matches()`** reads the last answer, and **`find.onChange`** hears each one.
+- The engine is WebView2's find API (Runtime 139 and later, Spar's minimum, with the browser's own find bar suppressed) and `WebKitFindController`. Both also search the text of form fields, the find bar's own field included. While the bar is open, its own matches are left out of the count and skipped when moving.
 
 ### 6.9 A custom title bar
 
-**Decided** (2026-11-14). With `.TitleBar(TitleBar.Custom)` in `Program.cs`, the page draws the title bar with plain markup and no layout code. It is the same on Windows and Linux and in any framework.
+**Decided** (2026-11-14) and built (M3d step 5). With `.TitleBar(TitleBar.Custom)` in `Program.cs`, the page draws the title bar with plain markup and no layout code. It is the same on Windows and Linux and in any framework.
 
 File `frontend/src/AppTitleBar.tsx`:
 
@@ -1643,14 +1939,17 @@ export function AppTitleBar({ onSearch }: { readonly onSearch: (text: string) =>
 }
 ```
 
-- **The drag area:** the SDK gives `[data-spar-titlebar]` `app-region: drag` and its interactive children `no-drag`. `data-spar-no-drag` covers any other element.
+- **The drag area:** the SDK's stylesheet gives `[data-spar-titlebar]` `app-region: drag` and its controls (buttons, links, inputs, labels, anything with a `tabindex` or a control's role) `no-drag`. `data-spar-no-drag` covers any other element.
   - Double-click to maximise comes from the host.
-  - Right-click for the system menu comes from the host on Windows. On Linux, no window manager tested offered a window menu (plan 3, "Desktop integrations").
-  - On Linux the injected script asks the host to start the move.
+  - Right-click for the system menu comes from the host on Windows. On Linux the host asks the window manager for its menu; none tested offered one (plan 3, "Desktop integrations").
+  - On Linux the host moves the window itself, from the layout below, once the pointer has moved 4 pixels with the button down.
+  - Scroll the content below the bar, not the whole document: the document's scrollbar runs down the window's right edge, over the bar's Close button, and takes its clicks on Linux.
 - **The buttons:**
-  - An empty `data-spar-caption` gets the standard buttons, with accessible names and translatable labels.
+  - An empty `data-spar-caption` gets the standard buttons, with accessible names; so does `data-spar-caption="true"`, which React writes for the value-less attribute of the example. Their labels are English unless the element gives its own: `data-spar-label-minimize`, `-maximize`, `-restore` and `-close`.
   - An app that wants its own writes `<button data-spar-caption="close">`, and the same for `minimize` and `maximize`.
-- **The layout** is posted to the host by the SDK whenever it changes. The host hit-tests from that cache (plan 3, "Title bar drawn by the page").
+  - Screen readers find them in the page; like the system's buttons they are out of the Tab order, and the keyboard keeps Alt+Space, Alt+F4 and the Windows key with the arrows. On Windows the mouse over them is the host's, so Snap Layouts opens on Maximize; the SDK shows the hover and the press with `data-spar-hover` and `data-spar-pressed`.
+- **The look** comes from `/spar.css`, which Spar's Vite plugin adds to every page before the app's own stylesheets. Its rules have no specificity, so any rule of the app's wins. Its variables: `--spar-caption-color`, `--spar-caption-hover`, `--spar-caption-pressed`, `--spar-caption-close-hover`, `--spar-caption-close-hover-color` and `--spar-caption-width`. The buttons are flat and as tall as the bar on Windows, and round on Linux.
+- **The layout** is posted to the host by the SDK whenever it changes, at most once a frame. The host hit-tests from that cache (plan 3, "Title bar drawn by the page").
 - **Window state:** the SDK sets `data-spar-window="maximized"` or `"normal"` on `<html>`, so CSS can swap the maximise and restore icon.
 
 ### 6.10 Page tests
@@ -2052,6 +2351,38 @@ export function comparePlans(first: CopyRecipe, second: CopyRecipe) {
 - **The span ends** when `run` returns, or when the promise it returns settles; a throw or a rejection marks it as an error.
 - **No click spans:** the page records no user interactions by itself; `traced` is how an interaction gets its name.
 
+### 6.17 Binary data in the page
+
+**Decided** (decision "M3b's decide-first questions", item 2; built in M3b). A `SparBlob` in a result arrives as an object whose `url` is its address on the app's origin; `bytes()` and `blob()` read it and reject when it was released or its document went; `release()` lets the backend drop it. A resource is an object with `url(request)` alone (3.21): its address goes in an `<img>`, and the browser loads it as often as it likes.
+
+File `frontend/src/reports.ts`:
+
+```ts
+import { reports } from "@spar/app/reports";
+
+/** The server's activity over the last hour, drawn by the backend at each load of the image. */
+export function activityChart(server: string): HTMLImageElement {
+  const image = new Image();
+  image.alt = `Activity of ${server} over the last hour`;
+  image.src = reports.activityChart.url({ server, minutes: 60 });
+  return image;
+}
+
+/** A finished copy's rows as text, for the preview pane; the handle goes as soon as they are read. */
+export async function copyRows(jobId: string): Promise<string> {
+  const file = (await reports.exportCopy(jobId)).unwrap();
+  try {
+    return await (await file.blob()).text();
+  } finally {
+    await file.release();
+  }
+}
+```
+
+- **Release what the page no longer shows:** a handle holds its data on the backend until then, or until the document goes; an image that renders again reads the same address.
+- **Below about 64 KB** a `byte[]` in the result is as fast and needs no release.
+- **Page tests** reply with `spar.blob(bytes, "text/csv", "rows.csv")`, whose bytes the fake keeps; a resource's address is built as on the host, and nothing serves it in a page test.
+
 ## 7. Still open in this model
 
 - **Contracts and wire:**
@@ -2066,4 +2397,5 @@ Decided since this list was first written, and shown above:
 - `Call` as a `Promise` subclass (decision "TypeScript SDK: `Call` as a `Promise` subclass, `toStringTag`, Vue augmentation");
 - the `Program.cs` shape (decision "`Program.cs` shape confirmed");
 - the declaration of permissions (decision "Camera, microphone and other permissions");
-- readiness through `connection.ready()` alone, the splash and `setColorScheme` (decision "M1d step 5's shape: the page side of start-up").
+- readiness through `connection.ready()` alone, the splash and `setColorScheme` (decision "M1d step 5's shape: the page side of start-up");
+- the name of a subscription that keeps only its newest value, `LatestOnly = true`, and streams and subscriptions built through real Spar (decisions "M3a's decide-first questions" and "M3a: streams and subscriptions").

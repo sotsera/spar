@@ -4,11 +4,19 @@
 # "Filled once" means a collection the static initializer fills and nothing writes again.
 
 # Spar (the runtime, in every app's process)
+Spar | Spar.AppWindows.ModalResult.<Dismissed>k__BackingField | readonly | An immutable record of no value, made once, shared by every dismissed modal.
+Spar | Spar.AppWindows.MenuItem.<Separator>k__BackingField | readonly | An immutable record of a separator, made once, shared by every menu.
+Spar | Spar.ShellOptions.Letters | readonly | A constant set of the characters an extension may hold, built once, never written.
+Spar | Spar.TrayEntry.Separator | readonly | An immutable record: the tray menu's separator, compared by reference.
+Spar | Spar.AppWindows.TitleBarLayout.<Empty>k__BackingField | readonly | An immutable layout of no rectangles, made once, shared by every window before its page posts one.
+Spar | Spar.AppWindows.PlacementStore.Quiet | readonly | A fixed delay (500 ms), a value type set once, never written.
+Spar | Spar.AppWindows.WindowCommands.Null | readonly | The bytes of the JSON null, filled once, never written.
 Spar | Spar.Bridge.BridgeCodec.HeaderOptions | readonly | Reader options, a value type copied on use; never written.
 Spar | Spar.Bridge.HostCommands.NotSaved | readonly | The bytes of a fixed error payload, filled once, never written.
 Spar | Spar.Bridge.BridgeSession.CommandFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Bridge.BridgeSession.EarlyCancelMemory | readonly | A TimeSpan constant.
 Spar | Spar.Bridge.BridgeSession.ResultTooLarge | readonly | A log message delegate, as above.
+Spar | Spar.Bridge.BridgeStream.Window | readonly | A TimeSpan constant: the batching window.
 Spar | Spar.Bridge.BridgeTelemetry.CallRefused | readonly | A log message delegate, as above.
 Spar | Spar.Bridge.BridgeTelemetry.CallRefusedWarning | readonly | A log message delegate, as above.
 Spar | Spar.Bridge.BridgeTelemetry.RefusalsSuppressed | readonly | A log message delegate, as above.
@@ -35,6 +43,31 @@ Spar | Spar.Runtime.SparJson.ReaderOptions | readonly | Reader options, a value 
 Spar | Spar.Runtime.SparJson.WriterOptions | readonly | Writer options, a value type copied on use; never written.
 Spar | Spar.Runtime.SparJson.StrictUtf8 | readonly | A UTF8Encoding that throws on invalid bytes: immutable, and GetString is thread-safe.
 Spar | Spar.Runtime.SparJson.Base64Alphabet | readonly | SearchValues of the base64 alphabet: immutable after creation, and its lookups are thread-safe.
+Spar | Spar.Runtime.SparStreamClient.ItemsOptions | readonly | Reader options, a value type copied on use; never written.
+Spar | Spar.Runtime.SparStreamClient.ResumeLimit | readonly | A TimeSpan constant.
+Spar | Spar.BlobContentTypes.InlineFamilies | readonly | A constant list of media type families served inline; never written.
+Spar | Spar.BlobContentTypes.InlineTypes | readonly | A constant list of media types served inline; never written.
+Spar | Spar.BlobStore.TestStores | readonly | The test host's app stores in this process, where typed test clients find the handles they read; a concurrent dictionary each SparTestApp adds itself to and removes itself from. Production code never adds to it, and handle ids are 128-bit random, so two apps' handles never collide.
+Spar | Spar.Runtime.SparBlobWrite.t_added | writable | Thread-static: the handles one result's write made, set and cleared around that synchronous write on its own thread; no other call sees it.
+Spar | Spar.Runtime.SparBlobWrite.t_owner | writable | Thread-static: the document one result's write adds its blobs to, set and cleared as t_added is.
+Spar | Spar.Runtime.SparGrants.t_active | writable | Thread-static: whether a request of this thread is being read in a grant scope, set and cleared around that synchronous read; no other call sees it.
+Spar | Spar.Runtime.SparGrants.t_table | writable | Thread-static: the call's window's grants the request's ids are resolved in, set and cleared as t_active is.
+Spar | Spar.Files.DropInbox.ReadLimit | readonly | A TimeSpan constant.
+Spar | Spar.Files.FileRequest.Options | readonly | JsonDocumentOptions, a value type copied on use; never written.
+Spar | Spar.Files.GrantPaths.DeviceNames | readonly | Windows' reserved device names, filled once, never written.
+Spar | Spar.Files.GrantPaths.PathComparison | readonly | The OS's path comparison, an enum constant for the process.
+Spar | Spar.Files.GrantTable.TestGrants | readonly | The grants of test apps' windows in this process, where typed test clients find a grant a result named; a concurrent dictionary written only when the test-host switch is on (trimmed from apps), and grant ids are 128-bit random, so two apps' grants never collide.
+Spar | Spar.InstallationFile.DocumentOptions | readonly | Reader options, a value type copied on use; never written.
+Spar | Spar.InstallationFile.LevelNames | readonly | A constant list of the log level names; never written.
+Spar | Spar.InstallationFile.FolderKeys | readonly | A string array of the folder keys, never written after initialization.
+Spar | Spar.InstallationFile.SettingsKeys | readonly | A string array of the settings keys, never written after initialization.
+Spar | Spar.Settings.SettingsFile.DocumentOptions | readonly | Reader options, a value type copied on use; never written.
+Spar | Spar.Settings.SettingsFile.Indented | readonly | Writer options, a value type copied on use; never written.
+Spar | Spar.Settings.SettingsFile.SetAsideMessage | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
+Spar | Spar.Settings.SettingsFile.DroppedMessage | readonly | A log message delegate, as above.
+Spar | Spar.Settings.SettingsFile.UnreachableMessage | readonly | A log message delegate, as above.
+Spar | Spar.Settings.SettingsFile.NewerMessage | readonly | A log message delegate, as above.
+Spar | Spar.Settings.SettingsFile.UnreadableMessage | readonly | A log message delegate, as above.
 Spar | Spar.SparTestSession.<IsSupported>k__BackingField | readonly | The test-host feature switch, read once from AppContext; the same for the whole process by design, and false in apps (trimmed away).
 Spar | Spar.SparTestSession.CurrentSession | readonly | An AsyncLocal: each test's own flow sees its own session, so two apps in one process never share one.
 Spar | Spar.SparTestSession.WindowCloseLimit | readonly | A TimeSpan constant: how long a test's end waits for its window's teardown.
@@ -78,6 +111,7 @@ Spar | Spar.Logging.PageErrorLog.TooMany | readonly | A log message delegate, as
 Spar | Spar.Logging.PageErrorLog.Totals | readonly | A log message delegate, as above.
 Spar | Spar.Logging.PageErrorLog.Unreadable | readonly | A log message delegate, as above.
 Spar | Spar.Logging.PageErrorLog+Work.<Tick>k__BackingField | readonly | An immutable record of the summary tick, shared by design; it carries no data.
+Spar | Spar.Health.Crc32.Table | readonly | The CRC-32 lookup table, filled once by the static initializer, never written.
 Spar | Spar.Hosting.PageHtml.Head | readonly | The bytes of a tag name, filled once, never written.
 Spar | Spar.Hosting.PageHtml.ImportMapStart | readonly | The bytes of the import map's opening tag, as above.
 Spar | Spar.Hosting.PageHtml.ScriptEnd | readonly | The bytes of a closing tag, as above.
@@ -116,6 +150,13 @@ Spar.Windows | <Spar_Windows_Interop_ICoreWebView2NavigationStartingEventHandler
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ProcessFailedEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ProcessFailedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ProcessFailedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ProcessInfosChangedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ProcessInfosChangedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PrintCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PrintCompletedHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PrintToPdfCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PrintToPdfCompletedHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PrintSettings2>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Profile>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ExecuteScriptCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ExecuteScriptCompletedHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
@@ -132,10 +173,45 @@ Spar.Windows | <Spar_Windows_Interop_ICoreWebView2WebResourceRequestedEventHandl
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2_22>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ControllerCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for a class the host implements: filled on first use from constants; a racing writer stores an equivalent table, never app data.
 Spar.Windows | <Spar_Windows_Interop_ScriptCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for a class the host implements: filled on first use from constants; a racing writer stores an equivalent table, never app data.
+Spar.Windows | <Spar_Windows_Interop_FindStartCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for a class the host implements: filled on first use from constants; a racing writer stores an equivalent table, never app data.
+Spar.Windows | <Spar_Windows_Interop_PrintCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for a class the host implements: filled on first use from constants; a racing writer stores an equivalent table, never app data.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Environment15>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Find>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindOptions>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2_28>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindActiveMatchIndexChangedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindActiveMatchIndexChangedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindMatchCountChangedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindMatchCountChangedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindStartCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindStartCompletedHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_EnvironmentCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above.
 Spar.Windows | <Spar_Windows_Interop_WebView2EventHandler>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above.
+Spar.Windows | <Spar_Windows_WindowProvider>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above: the UI Automation provider of a page-drawn title bar's windows.
 Spar.Windows | Spar.Windows.Interop.Com.Wrappers | readonly | A StrategyBasedComWrappers for unique wrappers: its strategies are stateless and it is safe from any thread; every wrapper it makes belongs to the window that asked.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2File>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ObjectCollectionView>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2WebMessageReceivedEventArgs2>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IFileDialog>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IFileOpenDialog>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IShellItem>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IShellItemArray>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IOleWindow>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | Spar.Windows.Interop.Shell.FileOpenDialog | readonly | A CLSID constant.
+Spar.Windows | Spar.Windows.Interop.Shell.FileSaveDialog | readonly | A CLSID constant.
+Spar.Windows | Spar.Windows.Interop.Shell.IidFileDialog | readonly | An IID constant.
+Spar.Windows | Spar.Windows.Interop.Shell.IidFileOpenDialog | readonly | An IID constant.
+Spar.Windows | Spar.Windows.WebViewBridge.FileIid | readonly | An IID constant.
+Spar.Windows | Spar.Windows.WebViewBridge.MessageArgs2Iid | readonly | An IID constant.
 Spar.Windows | Windows.Win32.DeleteObjectHBRUSHSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.DeleteObjectHRGNSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.DestroyMenuSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.DestroyIconSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.Foundation.HWND.HWND_TOP | readonly | A constant handle value generated by CsWin32: the top of the z-order.
+Spar.Windows | Windows.Win32.CredFreeCREDENTIALWPointerSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.CredFreeSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.GlobalFreeSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Spar.Windows.WindowsClipboard.Thread | readonly | The process's one clipboard thread, made at the first use (Lazy, thread-safe) and kept for the process: the clipboard is the process's, and the thread's window class can be registered only once.
 Spar.Windows | Windows.Win32.DeleteObjectSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
 Spar.Windows | Windows.Win32.DestroyCursorSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
 Spar.Windows | Windows.Win32.FreeLibrarySafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
@@ -145,12 +221,17 @@ Spar.Windows | Windows.Win32.Foundation.HRESULT.S_OK | readonly | A constant HRE
 Spar.Windows | Windows.Win32.PInvoke.IDC_ARROW | readonly | A constant resource id generated by CsWin32.
 Spar.Windows | Windows.Win32.PInvoke.TD_ERROR_ICON | readonly | A constant resource id generated by CsWin32.
 Spar.Windows | Windows.Win32.PInvoke.TD_WARNING_ICON | readonly | A constant resource id generated by CsWin32.
+Spar.Windows | Windows.Win32.PInvoke.TD_INFORMATION_ICON | readonly | A constant resource id generated by CsWin32.
+Spar.Windows | Spar.Windows.InputBox.t_current | writable | Thread-static: the input box its own thread shows, set before the dialog runs and cleared after; each box has a thread of its own, so no other box sees it.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2NewWindowRequestedEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2NewWindowRequestedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2NewWindowRequestedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PermissionRequestedEventArgs3>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ScriptDialogOpeningEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ScriptDialogOpeningEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ScriptDialogOpeningEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PermissionRequestedEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PermissionRequestedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2PermissionRequestedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
@@ -168,6 +249,9 @@ Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DownloadStartingEventArgs>F{fi
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DownloadStartingEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2EnvironmentOptions>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Settings8>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Settings9>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IRawElementProviderSimple>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IRawElementProviderSimple>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2AcceleratorKeyPressedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ContextMenuRequestedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
@@ -179,6 +263,8 @@ Spar.Windows | <Spar_Windows_PagePicker>F{file}__ComClassInformation.s_vtables |
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2MoveFocusRequestedEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2MoveFocusRequestedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2MoveFocusRequestedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ZoomFactorChangedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ZoomFactorChangedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_DevelopmentConsole>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2Environment13>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2GetProcessExtendedInfosCompletedHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
@@ -202,9 +288,16 @@ Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DevToolsProtocolEventReceiver>
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DevToolsProtocolEventReceivedEventArgs>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DevToolsProtocolEventReceivedEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2DevToolsProtocolEventReceivedEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | Spar.Windows.WindowsTray.IdentityNamespace | readonly | A constant GUID, the namespace of the tray icons' name-based GUIDs.
 
 # Spar.Linux (the Linux host, in Linux apps; M1c step 2's start-up checks)
+Spar.Linux | Spar.Linux.BrowserView.ReadDelay | readonly | A TimeSpan constant.
+Spar.Linux | Spar.Linux.BrowserView.ZoomLevels | readonly | An array of constant zoom levels, filled once, never written.
 Spar.Linux | Spar.Linux.GpuCheck.SoftwareRenderers | readonly | An array of constant renderer names, filled once, never written.
+Spar.Linux | Spar.Linux.GtkAccelerator.NamedKeys | readonly | A frozen dictionary of constant key names to GDK key names, filled once, never written.
+Spar.Linux | Spar.Linux.LinuxShell.ExecutableTypes | readonly | An array of constant content type names, filled once, never written.
+Spar.Linux | Spar.Linux.LinuxTray.s_instances | writable | A counter of the process's trays, only incremented with Interlocked: each tray's bus name is its own.
+Spar.Linux | Spar.Linux.GtkAccelerator.Punctuation | readonly | A frozen dictionary of constant characters to GDK key names, filled once, never written.
 Spar.Linux | Spar.Linux.GpuCheck.VirtualDrivers | readonly | An array of constant driver names, filled once, never written.
 Spar.Linux | Spar.Linux.Prerequisites.TrialArguments | readonly | An array of the trial bwrap run's constant arguments, filled once, never written.
 Spar.Linux | Spar.Linux.Testing.TestEnvironment.AppendGate | readonly | The lock that orders the helpers' log lines; holds no data.
@@ -271,6 +364,12 @@ Spar.Generator | Spar.Generator.Descriptors.DuplicateTypeName | readonly | An im
 Spar.Generator | Spar.Generator.Descriptors.GenericCommand | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.GenericContract | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.InvalidName | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.InvalidSubscription | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.InvalidSerialGroup | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.BlobOutOfPlace | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.GrantInSettings | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.InvalidResource | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.SubscriptionNotStream | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.ListedLibrary | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.MissingProperty | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.NoErrorCases | readonly | An immutable DiagnosticDescriptor.
@@ -293,8 +392,12 @@ Spar.Generator | Spar.Generator.Descriptors.UnsupportedShape | readonly | An imm
 Spar.Generator | Spar.Generator.Descriptors.InvalidValue | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.NonceWithInlineStyles | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.WindowColours | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.WindowKinds | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.BackendActions | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.TrayIcon | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.PageSecurityAnalysis.ReportNames | readonly | The CspReports member names by value, filled once, read only.
 Spar.Generator | Spar.Generator.WindowColorsAnalysis.Colour | readonly | A compiled Regex: thread-safe, keeps no state between matches.
+Spar.Generator | Spar.Generator.WindowKindsAnalysis.Name | readonly | A compiled Regex: thread-safe, keeps no state between matches.
 Spar.Generator | Spar.Generator.WindowColorsModel.<Default>k__BackingField | readonly | An immutable record of two strings, made once.
 
 # Spar.Sdk.Tasks (MSBuild tasks: one node runs several projects' builds)
@@ -370,5 +473,14 @@ Spar.Generator | Spar.Generator.Descriptors.SceneShape | readonly | An immutable
 Spar.Generator | Spar.Generator.SceneAnalysis.Name | readonly | A compiled regular expression for scene names, immutable and safe to share.
 Spar.Testing | <Spar_Testing_BlackBox_Interop_IUIAutomationEventHandler>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Testing | <Spar_Testing_BlackBox_Interop_IUIAutomationEventHandler>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | As above.
+Spar.Testing | <Spar_Testing_BlackBox_Interop_IUIAutomationLegacyIAccessiblePattern>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | As above.
 Spar.Testing | <Spar_Testing_InvokedHandler>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache for the invoke confirmation's event handler: filled on first use from constants; a racing writer stores an equivalent table, never test data.
 Spar.Testing | Spar.Testing.AutomationHost.PageDocument | readonly | An immutable record of a constant query (the page's document role), built once, never written.
+Spar.Testing | Spar.Testing.SparSandboxRun.Gate | readonly | A lock, guarding the one Windows Sandbox run of the test process.
+Spar.Testing | Spar.Testing.SparSandboxRun.LaneDeadline | readonly | A constant span, a lane's deadline in the guest.
+Spar.Testing | Spar.Testing.SparSandboxRun.s_run | writable | The test process's one Windows Sandbox run, set once under Gate and read after: every row of the run reads the same results.
+Spar.Windows | <Spar_Windows_Interop_ITaskbarList3>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | Spar.Windows.Interop.TaskbarList.Class | readonly | A CLSID constant.
+Spar.Windows | Spar.Windows.Interop.TaskbarList.Iid | readonly | An IID constant.
+Spar.Windows | Windows.Win32.DeleteObjectHBITMAPSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.
+Spar.Windows | Windows.Win32.DeleteObjectHFONTSafeHandle.INVALID_HANDLE_VALUE | readonly | A constant handle value generated by CsWin32.

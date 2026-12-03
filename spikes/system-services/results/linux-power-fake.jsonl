@@ -1,0 +1,10 @@
+{"type": "name-acquired", "at": 400292306.5}
+{"what": "sleep", "who": "Spar spike", "why": "Saving the open pages", "mode": "delay", "type": "inhibit", "at": 400293301.8}
+{"what": "idle", "who": "Spar spike", "why": "Saving the open pages", "mode": "block", "type": "inhibit", "at": 400293302.5}
+{"start": true, "type": "PrepareForSleep", "at": 400294302.7}
+{"what": "sleep", "type": "inhibitor-released", "at": 400294354.9}
+{"what": "idle", "type": "inhibitor-released", "at": 400294807.2}
+{"start": false, "type": "PrepareForSleep", "at": 400296303.9}
+{"what": "sleep", "who": "Spar spike", "why": "Saving the open pages", "mode": "delay", "type": "inhibit", "at": 400296304.8}
+{"value": true, "type": "LockedHint", "at": 400297803.6}
+{"value": false, "type": "LockedHint", "at": 400299303.6}

@@ -195,8 +195,8 @@ public sealed class SingleInstanceTests : IDisposable
         // handle, as two processes have. A FileStream in append mode lost about half the lines here.
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows log file");
         var logs = Path.Combine(_root, "logs");
-        var first = LogFile.Open(logs);
-        var second = LogFile.Open(logs);
+        var first = LogFile.Open(logs, LogRotation.Default);
+        var second = LogFile.Open(logs, LogRotation.Default);
 
         var writers = new[] { (Log: first, Name: "first"), (Log: second, Name: "second") }.Select(writer => Task.Run(async () =>
         {

@@ -1,0 +1,71 @@
+{
+  "events": [
+    {
+      "connected": true,
+      "type": "bus",
+      "at": 400293297.4
+    },
+    {
+      "path": "/org/freedesktop/login1/session/_31",
+      "type": "session",
+      "at": 400293300.5
+    },
+    {
+      "what": "sleep",
+      "mode": "delay",
+      "fd": 35,
+      "ms": 1.1,
+      "type": "inhibit",
+      "at": 400293302.1
+    },
+    {
+      "what": "idle",
+      "mode": "block",
+      "fd": 36,
+      "ms": 0.5,
+      "type": "inhibit",
+      "at": 400293302.6
+    },
+    {
+      "fd": 36,
+      "type": "idle-inhibitor",
+      "at": 400293302.6
+    },
+    {
+      "start": true,
+      "type": "PrepareForSleep",
+      "at": 400294304.2
+    },
+    {
+      "type": "sleep-inhibitor-released",
+      "at": 400294354.8
+    },
+    {
+      "type": "idle-inhibitor-released",
+      "at": 400294807.2
+    },
+    {
+      "start": false,
+      "type": "PrepareForSleep",
+      "at": 400296304.4
+    },
+    {
+      "what": "sleep",
+      "mode": "delay",
+      "fd": 35,
+      "ms": 0.5,
+      "type": "inhibit",
+      "at": 400296304.9
+    },
+    {
+      "lockedHint": true,
+      "type": "PropertiesChanged",
+      "at": 400297804.8
+    },
+    {
+      "lockedHint": false,
+      "type": "PropertiesChanged",
+      "at": 400299304.1
+    }
+  ]
+}

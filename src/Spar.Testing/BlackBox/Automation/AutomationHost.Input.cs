@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Spar.Testing.BlackBox.Interop;
 using Windows.Win32;
@@ -13,6 +14,9 @@ namespace Spar.Testing;
 internal sealed partial class AutomationHost
 {
     private const int MenuItemType = 50011;
+
+    /// <summary><c>SELFLAG_TAKEFOCUS</c>, for <c>IUIAutomationLegacyIAccessiblePattern::Select</c>.</summary>
+    private const int TakeFocus = 0x1;
 
     public Task<ElementOutcome> BoundsAsync(int processId, ElementTarget target, CancellationToken cancellationToken = default) =>
         RunAsync(
@@ -39,7 +43,18 @@ internal sealed partial class AutomationHost
                     return new ElementOutcome(ElementStatus.Disabled);
                 }
 
-                element.Com.SetFocus();
+                // The element's own provider takes the focus (accSelect with SELFLAG_TAKEFOCUS). UI Automation's SetFocus
+                // also moves the window focus itself, and on a page it left it on the browser's accessibility window in
+                // 35 of about 900 calls, where every real key sent next was lost (pitfalls, "Windows host").
+                if (uia.Pattern<IUIAutomationLegacyIAccessiblePattern>(element, Uia.LegacyIAccessiblePattern) is { } legacy)
+                {
+                    legacy.Select(TakeFocus);
+                }
+                else
+                {
+                    element.Com.SetFocus();
+                }
+
                 return new ElementOutcome(ElementStatus.Done);
             }),
             cancellationToken);
@@ -139,12 +154,26 @@ internal sealed partial class AutomationHost
             },
             cancellationToken);
 
+    public Task<bool> PostMessageAsync(int processId, string title, uint message, nuint wParam, CancellationToken cancellationToken = default) =>
+        RunAsync(_ => TopWindows.Post(processId, title, message, wParam), cancellationToken);
+
     /// <summary>One element as a dump line: control type, ARIA role, name, rectangle, and its state.</summary>
+    /// <summary>
+    /// One element's line of the dump; an element that went while it was read (a page that changed meanwhile) is
+    /// written as gone rather than failing the evidence, as a UI Automation call on it throws.
+    /// </summary>
     private static string Line(UiaElement element)
     {
-        var role = element.AriaRole is { Length: > 0 } aria ? $" role={aria}" : "";
-        var state = (element.IsEnabled ? "" : " disabled") + (element.IsOffscreen ? " offscreen" : "");
-        return $"{element.LocalizedControlType} ({element.ControlType}){role} \"{element.Name}\" {Screen(element.Bounds)}{state}";
+        try
+        {
+            var role = element.AriaRole is { Length: > 0 } aria ? $" role={aria}" : "";
+            var state = (element.IsEnabled ? "" : " disabled") + (element.IsOffscreen ? " offscreen" : "");
+            return $"{element.LocalizedControlType} ({element.ControlType}){role} \"{element.Name}\" {Screen(element.Bounds)}{state}";
+        }
+        catch (COMException exception)
+        {
+            return $"(gone while read: 0x{exception.HResult:X8})";
+        }
     }
 
     private static ScreenRect Screen(UiaRect rect) => new(rect.Left, rect.Top, rect.Right, rect.Bottom);

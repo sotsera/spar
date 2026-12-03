@@ -29,24 +29,33 @@ public static class SparApplication
         var testDataRoot = SparTestSession.IsSupported ? session?.DataRoot : null;
         var builder = new SparBuilder(args, SparApp.AppIdOf(catalog), testDataRoot);
         configure(builder);
+        builder.ResolveWindows(catalog);
+        builder.ResolveTray(catalog);
         return new SparApp(builder, catalog, session);
     }
 }
 
 /// <summary>What <c>Program.cs</c> configures.</summary>
-public sealed class SparBuilder
+public sealed partial class SparBuilder
 {
     /// <summary>The test host's data root when <c>Program.cs</c> runs under it, else null.</summary>
     private readonly string? _testDataRoot;
 
+    /// <summary>The names of the settings records declared so far: each names its own file.</summary>
+    private readonly HashSet<string> _settingsNames = new(StringComparer.Ordinal);
+
     /// <summary>The folders, once <see cref="ResolveFolders"/> decided them.</summary>
     private SparFolders? _folders;
+
+    private readonly Dictionary<string, WindowOptions> _windowKinds = new(StringComparer.Ordinal);
 
     internal SparBuilder(string[] args, string appId = "Spar", string? testDataRoot = null)
     {
         Args = args;
         AppId = appId;
         _testDataRoot = testDataRoot;
+        Services.AddSingleton(ShellOptions);
+        Services.AddSingleton(Actions);
     }
 
     public string[] Args { get; }
@@ -63,6 +72,9 @@ public sealed class SparBuilder
 
     /// <summary>The main window's options.</summary>
     internal WindowOptions MainWindow { get; } = new();
+
+    /// <summary>The window kinds the page opens by name, in the order <c>Program.cs</c> declared them.</summary>
+    internal IReadOnlyDictionary<string, WindowOptions> WindowKinds => _windowKinds;
 
     /// <summary>The backend's close guard, or null when the app declared none.</summary>
     internal Func<CloseRequest, IServiceProvider, CancellationToken, ValueTask<CloseDecision>>? CloseGuard { get; private set; }
@@ -91,6 +103,12 @@ public sealed class SparBuilder
     /// <summary>The browser's strict defaults the app opted out of (plan section 3c).</summary>
     internal BrowserOptions BrowserOptions { get; } = new();
 
+    /// <summary>How the app's credentials are kept (<see cref="Credentials"/>).</summary>
+    internal CredentialOptions CredentialOptions { get; } = new();
+
+    /// <summary>The file types the app opens with their default program (<see cref="Shell"/>).</summary>
+    internal ShellOptions ShellOptions { get; } = new();
+
     /// <summary>The page's Content Security Policy as this run's configuration declared it.</summary>
     internal CspBuilder ContentSecurityOptions { get; } = new();
 
@@ -112,6 +130,50 @@ public sealed class SparBuilder
         ArgumentNullException.ThrowIfNull(configure);
         configure(MainWindow);
         return this;
+    }
+
+    /// <summary>
+    /// A window kind the page opens by name (<c>windows.open("settings", params)</c>, <c>docs/app-model.md</c> 6.7): its
+    /// route of the app's frontend, size, whether one window at most is open, and which contracts it may call. The
+    /// build reads the names, so the page's <c>WindowKind</c> union rejects a misspelled one; give the name as a
+    /// constant. A kind takes the main window's colours. A name declared twice fails the start.
+    /// </summary>
+    public SparBuilder Window(string kind, Action<WindowOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        AppWindows.WindowRoutes.CheckKind(kind);
+        if (_windowKinds.ContainsKey(kind))
+        {
+            throw new InvalidOperationException($"Window kind '{kind}' is declared twice; each kind is declared once, in one spar.Window(\"{kind}\", …) call.");
+        }
+
+        var options = new WindowOptions(kind);
+        configure(options);
+        _windowKinds.Add(kind, options);
+        return this;
+    }
+
+    /// <summary>
+    /// Checks the window kinds once <c>Program.cs</c> configured the app: each has a route, and each allow-list names
+    /// the app's own contracts and commands.
+    /// </summary>
+    internal void ResolveWindows(SparCatalog catalog)
+    {
+        foreach (var (kind, options) in _windowKinds)
+        {
+            if (!options.HasRoute)
+            {
+                throw new InvalidOperationException($"Window kind '{kind}' has no route; give it the path of the frontend it shows, as in spar.Window(\"{kind}\", w => w.Route(\"/{kind}\")).");
+            }
+        }
+
+        foreach (var options in _windowKinds.Values.Prepend(MainWindow))
+        {
+            if (options.AllowList is { } list)
+            {
+                options.Access = AppWindows.WindowAccess.Resolve(options.Kind ?? AppWindows.WindowRoutes.Main, list, catalog, Actions);
+            }
+        }
     }
 
     /// <summary>
@@ -143,6 +205,8 @@ public sealed class SparBuilder
     {
         if (_folders is null)
         {
+            Installation?.ApplyTo(FolderOptions);
+            Installation?.ApplyTo(LoggingOptions);
             _folders = _testDataRoot is not null
                 ? SparFolders.ForTest(_testDataRoot)
                 : SparFolders.ForApp(AppId, Hosting.SparDevelopment.IsSupported, FolderOptions);
@@ -150,6 +214,100 @@ public sealed class SparBuilder
         }
 
         return _folders;
+    }
+
+    /// <summary>
+    /// Reads the installation file, <c>&lt;executable name&gt;.spar.json</c> beside the executable, when there is one
+    /// (decision "M3b's decide-first questions", item 6): deployment choices an installation's owner sets without
+    /// rebuilding the app, which win over the code's: the folders (<c>data</c>, <c>logs</c>, <c>profile</c>,
+    /// <c>ephemeralBrowserData</c>, <c>removeOnExit</c>) and each settings record's place (<c>settings</c>,
+    /// <c>settings.&lt;name&gt;</c>: <c>file</c>, <c>allowNetworkFile</c>). Never security. Without this call Spar reads no
+    /// such file. Lock what the installation may not change with <c>i => i.Locked("settings.file")</c>. A test reads none.
+    /// Call it before <see cref="ResolveFolders"/>.
+    /// </summary>
+    public SparBuilder InstallationFile(Action<InstallationOptions>? configure = null)
+    {
+        if (_folders is not null)
+        {
+            throw new InvalidOperationException("Call spar.InstallationFile() before spar.ResolveFolders(): the file may choose the folders.");
+        }
+
+        var options = new InstallationOptions();
+        configure?.Invoke(options);
+        if (_testDataRoot is not null)
+        {
+            return this;
+        }
+
+        try
+        {
+            Installation = Spar.InstallationFile.Read(Spar.InstallationFile.BesideExecutable(), options);
+        }
+        catch (InvalidOperationException problem)
+        {
+            // Reported by the host when it starts, with its message and exit code 70, like any configuration problem.
+            InstallationProblem = problem.Message;
+        }
+
+
+        return this;
+    }
+
+    /// <summary>What the installation file set, or null without one (or without <see cref="InstallationFile"/>).</summary>
+    internal InstallationFile? Installation { get; set; }
+
+    /// <summary>Why the installation file cannot be used, which stops the start; null when it can, or there is none.</summary>
+    internal string? InstallationProblem { get; private set; }
+
+    /// <summary>
+    /// Declares a settings record with its defaults (decision "M3b's decide-first questions", item 4): its file is
+    /// <c>settings.json</c> in the app's data folder, or another name or path from <paramref name="configure"/>, and app
+    /// code reads and updates it through <see cref="ISparSettings{T}"/>. The record follows the wire rules; the build
+    /// writes its serializer, so call this in the app's own project. The file is read at start: a property missing from
+    /// it takes the default's value, an unknown one is dropped, and an unreadable file is set aside with a log line.
+    /// Every record after the first takes a name (<c>s => s.Name("layout")</c>).
+    /// </summary>
+    public SparBuilder Settings<T>(T defaults, Action<SettingsOptions>? configure = null)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(defaults);
+        var options = new SettingsOptions();
+        configure?.Invoke(options);
+        if (!_settingsNames.Add(options.SettingsName))
+        {
+            throw new InvalidOperationException(
+                $"Two settings records are named '{options.SettingsName}'. Give the second one its own name, as in s => s.Name(\"layout\").");
+        }
+
+        if (Services.Any(descriptor => descriptor.ServiceType == typeof(ISparSettings<T>)))
+        {
+            throw new InvalidOperationException($"The settings record {typeof(T).Name} is declared twice.");
+        }
+
+        var test = _testDataRoot is not null;
+        var development = Hosting.SparDevelopment.IsSupported;
+        Services.AddSingleton<ISparSettings<T>>(provider =>
+        {
+            // The installation file, read whenever Program.cs called it, wins over the code's choices.
+            if (Installation?.Settings.GetValueOrDefault(options.SettingsName) is { } placed)
+            {
+                if (placed.File is { } file)
+                {
+                    options.File(file);
+                }
+
+                if (placed.AllowNetworkFile == true)
+                {
+                    options.AllowNetworkFile();
+                }
+            }
+
+            return Spar.Settings.SparSettings<T>.Load(defaults, options, provider, test, development);
+        });
+
+        // Read at start, so a bad file is set aside and logged before the first window opens.
+        Services.AddSingleton(new SparStartup(provider => provider.GetRequiredService<ISparSettings<T>>()));
+        return this;
     }
 
     /// <summary>
@@ -162,6 +320,30 @@ public sealed class SparBuilder
     {
         ArgumentNullException.ThrowIfNull(configure);
         configure(BrowserOptions);
+        return this;
+    }
+
+    /// <summary>
+    /// How <see cref="ICredentialStore"/> keeps the app's secrets, for example <c>spar.Credentials(c => c.Roaming())</c> for a
+    /// Windows terminal-server farm whose users move between servers. Without this call a credential stays on this machine.
+    /// </summary>
+    public SparBuilder Credentials(Action<CredentialOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(CredentialOptions);
+        return this;
+    }
+
+    /// <summary>
+    /// The file types the app opens with their default program (<c>docs/app-model.md</c> 6.6), for example
+    /// <c>spar.Shell(s => s.AllowOpening(".csv", ".pdf"))</c>: <c>file.openWithDefaultApp()</c> in the page and
+    /// <see cref="IShell.OpenAsync"/> in C# open only these. Without this call no file opens; links, and showing a file
+    /// or folder in Explorer or the file manager, need no declaration.
+    /// </summary>
+    public SparBuilder Shell(Action<ShellOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(ShellOptions);
         return this;
     }
 

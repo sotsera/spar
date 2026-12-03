@@ -28,6 +28,39 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.AddLogging();
         services.TryAddScoped<SparCall>();
         services.TryAddScoped<ISparCall>(provider => provider.GetRequiredService<SparCall>());
+        services.TryAddSingleton<AppWindows.SparWindows>();
+        services.TryAddSingleton<IWindows>(provider => provider.GetRequiredService<AppWindows.SparWindows>());
+        services.TryAddSingleton(new Settings.SparSettingsSerializers(catalog.Settings));
+        services.TryAddSingleton(provider => new SparBlobs(provider.GetRequiredService<SparFolders>()));
+        services.TryAddScoped<IFileDialogs, FileDialogs>();
+        services.TryAddScoped<IDialogs, Dialogs.SparDialogs>();
+        services.TryAddScoped<ITaskbar>(provider => new AppWindows.SparTaskbar(
+            provider.GetRequiredService<SparCall>(),
+            provider.GetRequiredService<IWindows>(),
+            provider.GetService<AppWindows.ITaskbarRecorder>()));
+        services.TryAddSingleton<IShell>(provider => new External.SparShell(
+            provider.GetService<ShellOptions>() ?? new ShellOptions(), provider.GetService<External.INativeShell>(), provider.GetService<External.IFileDanger>()));
+        services.TryAddSingleton(provider => new TrayIcons.SparTray(
+            provider.GetService<TrayOptions>(), provider.GetService<Actions.SparActions>() ?? new Actions.SparActions(), provider, provider.GetService<TrayIcons.INativeTray>()));
+        services.TryAddSingleton<ITray>(provider => provider.GetRequiredService<TrayIcons.SparTray>());
+        services.TryAddSingleton<IClipboard, NoClipboard>();
+        services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
+        services.TryAddSingleton(_ => Health.AppHealth.Loaded(folders, catalog));
+        services.TryAddSingleton<IAppHealth>(provider => provider.GetRequiredService<Health.AppHealth>());
+        services.TryAddSingleton(provider => new Machine.SystemEventHub(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<ISystemEvents>(provider => provider.GetRequiredService<Machine.SystemEventHub>());
+        services.TryAddSingleton<IPower>(provider => new Machine.SparPower(provider.GetService<Machine.INativePower>()));
+        services.TryAddSingleton(provider => new Machine.SparNetworkStatus(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<INetworkStatus>(provider => provider.GetRequiredService<Machine.SparNetworkStatus>());
+        services.TryAddSingleton(provider => new Printing.PrintService(
+            folders, provider.GetService<Printing.IPrintRecorder>(), provider.GetRequiredService<ILogger<Printing.PrintService>>()));
+        services.TryAddScoped<IPrinting>(provider => new Printing.SparPrinting(
+            provider.GetRequiredService<SparCall>(), provider.GetRequiredService<IWindows>(), provider.GetRequiredService<Printing.PrintService>()));
+        services.TryAddSingleton<IResourceUsage>(provider => new Machine.SparResourceUsage(
+            provider.GetService<Machine.IMemorySource>() ?? new Machine.HostMemory(provider.GetService<Machine.IEngineProcesses>()),
+            folders,
+            provider.GetRequiredService<Hosting.BrowserProfile>(),
+            provider.GetRequiredService<TimeProvider>()));
         catalog.AddServices(services);
     }
 

@@ -9,10 +9,12 @@ public sealed class EmitterTests
         var files = ClientHarness.Emit(Fixtures.Shop);
 
         Assert.Equal(
-            ["csp.json", "orders.d.ts", "orders.d.ts.map", "orders.js", "package.json", "shared.d.ts", "shared.d.ts.map", "shared.js", "spar.d.ts", "spar.js", "stock.d.ts", "stock.d.ts.map", "stock.js", "telemetry.json", "testing.d.ts", "testing.js", "theme.json", "windows.d.ts", "windows.js"],
+            ["actions.d.ts", "actions.js", "csp.json", "orders.d.ts", "orders.d.ts.map", "orders.js", "package.json", "shared.d.ts", "shared.d.ts.map", "shared.js", "spar.d.ts", "spar.js", "stock.d.ts", "stock.d.ts.map", "stock.js", "telemetry.json", "testing.d.ts", "testing.js", "theme.json", "ticker.d.ts", "ticker.d.ts.map", "ticker.js", "windows.d.ts", "windows.js"],
             files.Keys);
         Assert.Contains("\"./orders\": {\n      \"types\": \"./orders.d.ts\",\n      \"default\": \"./orders.js\"\n    }", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"version\": \"0.0.0\"", files["package.json"], StringComparison.Ordinal);
+        Assert.Contains("\"sideEffects\": [\n    \"./actions.js\"\n  ]", files["package.json"], StringComparison.Ordinal);
+        Assert.Contains("\"./actions\": {\n      \"types\": \"./actions.d.ts\",\n      \"default\": \"./actions.js\"\n    }", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"sparSdk\": \"1.2.3\"", files["package.json"], StringComparison.Ordinal);
         Assert.DoesNotContain("\"./shared\"", files["package.json"], StringComparison.Ordinal);
         Assert.Contains("\"./testing\": {\n      \"types\": \"./testing.d.ts\",\n      \"default\": \"./testing.js\"\n    }", files["package.json"], StringComparison.Ordinal);
@@ -21,7 +23,9 @@ public sealed class EmitterTests
         Assert.Matches("export const fingerprint = \"[0-9a-f]{16}\";", files["spar.js"]);
         Assert.Contains("\"./windows\": {\n      \"types\": \"./windows.d.ts\",\n      \"default\": \"./windows.js\"\n    }", files["package.json"], StringComparison.Ordinal);
         Assert.EndsWith("export { windows } from \"./sdk/windows.js\";\n", files["windows.js"], StringComparison.Ordinal);
-        Assert.Contains("export { windows, type CloseAnswer, type CloseGuard, type CloseRequest } from \"./sdk/windows.js\";", files["windows.d.ts"], StringComparison.Ordinal);
+        Assert.Contains("export type { CloseAnswer, CloseGuard, CloseRequest, ModalError, OpenError, WindowParams, WindowsApi } from \"./sdk/windows.js\";", files["windows.d.ts"], StringComparison.Ordinal);
+        Assert.Contains("export type WindowKind = never;", files["windows.d.ts"], StringComparison.Ordinal);
+        Assert.Contains("export declare const windows: WindowsApi<WindowKind, ModalKind>;", files["windows.d.ts"], StringComparison.Ordinal);
     }
 
     [Fact]

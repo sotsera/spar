@@ -5,8 +5,9 @@ using Spar.Linux.Interop;
 namespace Spar.Linux;
 
 /// <summary>
-/// The two-stage close of the main window on Linux (decision "Two-stage close"; <c>docs/app-model.md</c> 6.11): the
-/// page's guards (<c>close-request</c>, through the heartbeat's <see cref="PageWatch"/>), then the backend's, each
+/// The two-stage close of each of the app's windows on Linux (decision "Two-stage close"; <c>docs/app-model.md</c>
+/// 6.11): first the windows that close before it (the main window's others, a window's own modals;
+/// <c>AppWindow.Family.cs</c>), each through its own request, then the page's guards (<c>close-request</c>, through the heartbeat's <see cref="PageWatch"/>), then the backend's, each
 /// closing, keeping or asking, one native confirmation per ask (or a window test's answer), and the teardown only for an
 /// approved request. A page that does not answer gets "Wait / Close anyway". A second request joins the open one. A
 /// close with <see cref="CloseReason.SessionEnd"/> runs the session end's rules and budgets (the guards' 3 s, the page's
@@ -51,6 +52,11 @@ internal sealed partial class AppWindow
         if (_state == State.Closing)
         {
             return Task.FromResult(new CloseReport(closed: true, null, false));
+        }
+
+        if (reason == CloseReason.User && HidesToTray())
+        {
+            return Task.FromResult(new CloseReport(closed: false, null, false));
         }
 
         if (_closeRequest is { IsCompleted: false } open)
@@ -101,6 +107,9 @@ internal sealed partial class AppWindow
         _state = State.Closing;
         _view?.EndRecovery();
         _owner.TeardownStarted();
+
+        // The main window's others, or a window's own modals, close with it, before it.
+        var othersClosed = Family?.TearDownFirst(this, deadline) ?? Task.CompletedTask;
         if (!_failed)
         {
             _exitCode = exitCode;
@@ -128,18 +137,36 @@ internal sealed partial class AppWindow
             _view?.TerminateHungWebProcess();
         }
 
+        // A file dialog is cancelled and its answer awaited too: it holds the window as its parent.
+        _fileDialogs?.CloseOpen();
+        if (_fileDialogs is { } files && await Task.WhenAny(files.Closed, Task.Delay(DialogCloseMilliseconds)) != files.Closed)
+        {
+            _log.Warn($"The file dialog had not answered {DialogCloseMilliseconds} ms after it was cancelled.");
+        }
+
         // Its dialogs go first, their answers read, so none is destroyed with the window (WindowDialogs).
         if (!await _dialogs.CloseAllAsync(DialogCloseMilliseconds))
         {
             _log.Warn($"A dialog of the window had not answered {DialogCloseMilliseconds} ms after it was taken down.");
         }
 
+        if (!othersClosed.IsCompleted)
+        {
+            // Its modals are destroyed before it, through their own teardown, as the main window's others are.
+            var others = await Task.WhenAny(othersClosed, Task.Delay(Within(deadline, OthersCloseMilliseconds)));
+            _log.Step(others == othersClosed ? "the windows closing first are closed" : "the windows closing first are still closing at the limit");
+        }
+
         _theme?.Close();
         _view?.Close();
+        StopFollowingPlacement();
+        StopTitleBar();
         GLib.g_signal_handler_disconnect(_window, _closeHandler);
         Gtk.gtk_window_destroy(_window);
         _window = 0;
+        ReleaseModalOwner();
         _log.Step("window destroyed");
+        _bridge?.Window?.Close();
 
         await WaitForWebProcessesAsync();
         _owner.WindowClosed();
@@ -192,8 +219,19 @@ internal sealed partial class AppWindow
         var unanswered = false;
         try
         {
-            var request = new CloseRequest("main", reason, automated);
+            var request = new CloseRequest(Name, reason, automated);
             _log.Step($"close requested ({reason}{(automated ? ", automated" : "")})");
+
+            // The main window's others, or this window's own modals, first, each through its own guards.
+            if (await CloseOthersFirstAsync(reason, automated, questions) is { } kept)
+            {
+                return kept;
+            }
+
+            if (_state == State.Closing)
+            {
+                return new CloseReport(closed: true, question, unanswered);
+            }
 
             var page = _watch is null ? PageCloseResult.NoPage : await _watch.AskPageAsync(reason, automated, questions, TimeSpan.Zero);
             unanswered = page.Unanswered;
@@ -254,17 +292,36 @@ internal sealed partial class AppWindow
     }
 
     /// <summary>
-    /// The session-end close: the page's guard with <c>sessionEnd</c> (at most 2 s), the backend's in what is left of
-    /// 3 s, neither able to keep the window or ask, then the teardown, cut short at 4 s from <paramref name="start"/>.
+    /// The session-end close: every window that closes before this one (the main window's others, a window's own
+    /// modals) hears it at the same time, each through its own guards, so every page has the one deadline (decision
+    /// "M3d's decide-first questions", item 4); then the teardown, which takes them first, cut short at 4 s from
+    /// <paramref name="start"/>.
     /// </summary>
     private async Task<CloseReport> SessionEndAsync(long start, bool automated)
     {
-        string? question = null;
         _log.Step("session ending");
+
+        // The app hears it once, before any guard is asked, with what is left of the session end's budget (decision
+        // "M3f's decide-first questions", item 6).
+        _systemEvents?.SessionEnding(SessionEnd.Left(start));
+        var others = Family?.AskAtSessionEndAsync(this, start) ?? Task.CompletedTask;
+        var question = await AskGuardsAtSessionEndAsync(start, automated);
+        await others;
+        await TeardownAsync(0, start + (Stopwatch.Frequency * SessionEndMilliseconds / 1_000));
+        return new CloseReport(closed: true, question, false);
+    }
+
+    /// <summary>
+    /// The window's guards at session end: the page's with <c>sessionEnd</c> (at most 2 s), the backend's in what is left
+    /// of 3 s, neither able to keep the window or ask. Returns the question either would have asked.
+    /// </summary>
+    private async Task<string?> AskGuardsAtSessionEndAsync(long start, bool automated)
+    {
+        string? question = null;
         _view?.EndRecovery();
         try
         {
-            var request = new CloseRequest("main", CloseReason.SessionEnd, automated);
+            var request = new CloseRequest(Name, CloseReason.SessionEnd, automated);
             var page = _watch is null
                 ? PageCloseResult.NoPage
                 : await _watch.AskPageAsync(CloseReason.SessionEnd, automated, questions: null, Remaining(start, SessionEndPageMilliseconds));
@@ -275,15 +332,14 @@ internal sealed partial class AppWindow
                 ? CloseVerdict.Close
                 : await _guard.DecideAsync(request, _stopping.Token, Remaining(start, SessionEndGuardsMilliseconds));
             question = verdict.Question ?? question;
-            _log.Step($"session end: the backend's guard answered {verdict.Kind}; closing");
+            _log.Step($"session end: the backend's guard answered {verdict.Kind}");
         }
         catch (Exception exception)
         {
             _log.Error("The session-end close failed", exception);
         }
 
-        await TeardownAsync(0, start + (Stopwatch.Frequency * SessionEndMilliseconds / 1_000));
-        return new CloseReport(closed: true, question, false);
+        return question;
     }
 
     /// <summary>The question a page's answer asks: its own, or the failed guard's; null for close and keep.</summary>

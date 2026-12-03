@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,18 @@ public sealed class SparCallContext(IServiceProvider services, ReadOnlyMemory<by
     public ReadOnlyMemory<byte> Request { get; } = request;
 
     public CancellationToken CancellationToken { get; } = cancellationToken;
+
+    /// <summary>
+    /// The blob a <see cref="SparResourceAttribute"/> command returned, which the host serves for the load that ran it;
+    /// null for none (a 404).
+    /// </summary>
+    public SparBlob? Resource { get; set; }
+
+    /// <summary>The handles of the call's document, where a result's blobs go; null when nothing can hold them.</summary>
+    internal BlobOwner? BlobOwner { get; init; }
+
+    /// <summary>The window the call came from, whose grants a request's ids name; null for none.</summary>
+    internal Files.HostWindow? Window => BlobOwner?.Window;
 }
 
 /// <summary>
@@ -23,6 +36,17 @@ public sealed class SparCallContext(IServiceProvider services, ReadOnlyMemory<by
 /// </summary>
 internal sealed class SparDispatcher(IServiceProvider services, SparCatalog catalog, ILogger? testLog = null)
 {
+    private readonly SerialGroups _serial = new();
+
+    /// <summary>The app's serial groups; a bridge session takes a call's place in its group as it admits the call.</summary>
+    internal SerialGroups Serial => _serial;
+
+    /// <summary>The app's services, for the host's own commands that use them (the file dialogs).</summary>
+    public IServiceProvider Services => services;
+
+    /// <summary>Every blob handle of the app's documents (<see cref="SparBlob"/>).</summary>
+    public BlobStore Blobs { get; } = new();
+
     /// <summary>The app's bridge limits (<see cref="SparBuilder.Bridge"/>), or the defaults.</summary>
     public BridgeLimits Limits { get; } = services.GetService<BridgeLimits>() ?? BridgeLimits.Default;
 
@@ -45,14 +69,63 @@ internal sealed class SparDispatcher(IServiceProvider services, SparCatalog cata
     /// </summary>
     internal Devtools.CallRecorder? Recorder { get; set; }
 
-    public async ValueTask<SparOutcome> InvokeAsync(
+    /// <summary>The command of that name, or null; the bridge reads a stream's kind from it before it opens the stream.</summary>
+    public SparCommandEntry? Find(string contract, string command) => catalog.Find(contract, command);
+
+    public ValueTask<SparOutcome> InvokeAsync(
         string contract, string command, long callId, ReadOnlyMemory<byte> request, CancellationToken cancellationToken,
-        SparCaller caller = SparCaller.Page)
+        SparCaller caller = SparCaller.Page) =>
+        InvokeAsync(contract, command, callId, request, null, null, cancellationToken, caller, null);
+
+    /// <summary>A call whose result's blobs become handles of <paramref name="blobs"/>, a document's or the test host's.</summary>
+    internal ValueTask<SparOutcome> InvokeAsync(
+        string contract, string command, long callId, ReadOnlyMemory<byte> request, BlobOwner? blobs, CancellationToken cancellationToken,
+        SparCaller caller = SparCaller.Page) =>
+        InvokeAsync(contract, command, callId, request, null, null, cancellationToken, caller, new BlobCall(blobs, IsResource: false));
+
+    /// <summary>
+    /// One load of a <see cref="SparResourceAttribute"/> command's address: run like a call, in its own scope, and its
+    /// blob given back to serve once; nothing is kept. Only a resource command runs this way, and never as a call.
+    /// </summary>
+    internal async ValueTask<(SparOutcome Outcome, SparBlob? Blob)> InvokeResourceAsync(
+        string contract, string command, ReadOnlyMemory<byte> request, CancellationToken cancellationToken, SparCaller caller = SparCaller.Page)
+    {
+        var call = new BlobCall(null, IsResource: true);
+        var outcome = await InvokeAsync(contract, command, 0, request, null, null, cancellationToken, caller, call);
+        return (outcome, call.Resource);
+    }
+
+    /// <summary>
+    /// Runs a stream or a subscription to its end: its items go to <paramref name="sink"/>, and the outcome is how it ended
+    /// (a value for a stream that finished, its declared error, or a failure). A unary command named here, or a stream
+    /// named through <see cref="InvokeAsync(string, string, long, ReadOnlyMemory{byte}, CancellationToken, SparCaller)"/>,
+    /// is refused before it runs.
+    /// </summary>
+    public ValueTask<SparOutcome> InvokeStreamAsync(
+        string contract, string command, long callId, ReadOnlyMemory<byte> request, SparItemSink sink, CancellationToken cancellationToken,
+        SparCaller caller = SparCaller.Page) =>
+        InvokeAsync(contract, command, callId, request, sink, null, cancellationToken, caller, null);
+
+    /// <summary>
+    /// A page's call, as the bridge runs it: <paramref name="running"/> is told when the command starts, after a serial
+    /// call's wait for its group, so the bridge counts the wait in its queue and nothing after it.
+    /// </summary>
+    internal ValueTask<SparOutcome> InvokeAsync(
+        string contract, string command, long callId, ReadOnlyMemory<byte> request, Action running, BlobOwner? blobs,
+        CancellationToken cancellationToken, ValueTask<SerialGroups.Turn>? place = null) =>
+        InvokeAsync(contract, command, callId, request, null, running, cancellationToken, SparCaller.Page, new BlobCall(blobs, IsResource: false), place);
+
+    private async ValueTask<SparOutcome> InvokeAsync(
+        string contract, string command, long callId, ReadOnlyMemory<byte> request, SparItemSink? sink, Action? running,
+        CancellationToken cancellationToken,
+        SparCaller caller,
+        BlobCall? blobs,
+        ValueTask<SerialGroups.Turn>? place = null)
     {
         var record = Devtools.SparDevtools.IsSupported || SparTestSession.IsSupported
             ? Recorder?.Begin(callId, contract, command, caller)
             : null;
-        var outcome = await RunAsync(contract, command, callId, request, caller, cancellationToken);
+        var outcome = await RunAsync(contract, command, callId, request, sink, running, caller, blobs, place, cancellationToken);
         if (Devtools.SparDevtools.IsSupported || SparTestSession.IsSupported)
         {
             record?.End(outcome);
@@ -62,32 +135,117 @@ internal sealed class SparDispatcher(IServiceProvider services, SparCatalog cata
     }
 
     private async ValueTask<SparOutcome> RunAsync(
-        string contract, string command, long callId, ReadOnlyMemory<byte> request, SparCaller caller, CancellationToken cancellationToken)
+        string contract, string command, long callId, ReadOnlyMemory<byte> request, SparItemSink? sink, Action? running, SparCaller caller,
+        BlobCall? blobs, ValueTask<SerialGroups.Turn>? place, CancellationToken cancellationToken)
     {
-        if (!catalog.TryGet(contract, command, out var entry))
+        if (Refusal(contract, command, sink, blobs, out var entry) is { } refused)
         {
-            return SparOutcome.FromFailure(SparFailure.UnknownCommand(contract, command));
+            // A place the bridge reserved is given back when its turn comes, so the calls behind it still run.
+            if (place is { } reserved)
+            {
+                await GiveBackAsync(reserved);
+            }
+
+            return refused;
         }
 
+        // A serial call waits for its group's turn first; cancelled meanwhile, it never ran.
+        SerialGroups.Turn? turn = null;
+        if (entry.SerialGroup is { } group)
+        {
+            var waiting = Time.GetTimestamp();
+            try
+            {
+                // A page's call took its place as the bridge admitted it, in arrival order; any other caller takes it now.
+                turn = await (place ?? _serial.EnterAsync(group, cancellationToken));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return SparOutcome.FromFailure(new SparFailure("cancelled", "cancelled-before-start", "notStarted"));
+            }
+
+            Activity.Current?.SetTag("spar.serial.group", group);
+            Activity.Current?.SetTag("spar.serial.wait", Time.GetElapsedTime(waiting).TotalSeconds);
+        }
+
+        using var _ = turn;
+        running?.Invoke();
+
+        // The time limit counts from here: a call's wait for its group is not its own time.
         using var limit = entry.TimeoutSeconds > 0 ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
         limit?.CancelAfter(TimeSpan.FromSeconds(entry.TimeoutSeconds));
         var callToken = limit?.Token ?? cancellationToken;
 
         await using var scope = services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<SparCall>().Start(callId, contract, command, caller, callToken);
+        scope.ServiceProvider.GetRequiredService<SparCall>().Start(callId, contract, command, caller, callToken, blobs?.Owner?.Window);
 
         try
         {
-            return await entry.Handler(new SparCallContext(scope.ServiceProvider, request, callToken));
+            var context = new SparCallContext(scope.ServiceProvider, request, callToken) { BlobOwner = blobs?.Owner };
+
+            // A stream's handler has disposed its iterator by the time it returns or throws: `await foreach` does.
+            if (sink is not null)
+            {
+                return await entry.StreamHandler!(context, sink);
+            }
+
+            var outcome = await entry.Handler!(context);
+            if (blobs is not null)
+            {
+                blobs.Resource = context.Resource;
+            }
+
+            return outcome;
         }
         catch (OperationCanceledException exception) when (exception.CancellationToken == callToken && callToken.IsCancellationRequested)
         {
             // Confirmed: the command ended on its own call token. Another token's cancellation is not a confirmation.
             return SparOutcome.FromFailure(SparFailure.Cancelled());
         }
+        catch (SparStreamStopped stopped)
+        {
+            return SparOutcome.FromFailure(stopped.Failure);
+        }
         catch (Exception exception)
         {
             return SparOutcome.FromFailure(SparFailure.Failed(exception));
+        }
+    }
+
+    /// <summary>Why the call cannot run as it was made, or null; <paramref name="entry"/> is the command when there is one.</summary>
+    private SparOutcome? Refusal(string contract, string command, SparItemSink? sink, BlobCall? blobs, out SparCommandEntry entry)
+    {
+        if (!catalog.TryGet(contract, command, out entry))
+        {
+            return SparOutcome.FromFailure(SparFailure.UnknownCommand(contract, command));
+        }
+
+        // A resource is loaded by its address, never called; and only a resource has an address.
+        if (entry.IsResource != (blobs?.IsResource == true))
+        {
+            var expected = entry.IsResource ? "a resource, loaded by its address" : "a command, not a resource";
+            return SparOutcome.FromFailure(SparFailure.InvalidRequest($"{contract}.{command} is {expected}."));
+        }
+
+        if (entry.IsStream != sink is not null)
+        {
+            var expected = entry.IsStream ? "a stream, opened with a stream message" : "a unary command, called with a call message";
+            return SparOutcome.FromFailure(SparFailure.InvalidRequest($"{contract}.{command} is {expected}."));
+        }
+
+        return null;
+    }
+
+    /// <summary>Waits for a reserved place's turn and gives it back at once; one cancelled while it waits is already gone.</summary>
+    private static async Task GiveBackAsync(ValueTask<SerialGroups.Turn> reserved)
+    {
+        try
+        {
+            (await reserved).Dispose();
+        }
+        catch (OperationCanceledException)
+        {
+            // It left the queue when its call was cancelled.
         }
     }
 }
@@ -105,13 +263,20 @@ internal sealed class SparCall : ISparCall
 
     public SparCaller Caller { get; private set; }
 
-    public void Start(long callId, string contract, string command, SparCaller caller, CancellationToken cancellationToken)
+    /// <summary>The window the call came from (its grants and dialogs), or null for a call without one.</summary>
+    public Files.HostWindow? HostWindow { get; private set; }
+
+    /// <summary>The caller's window as the app's C# code sees it.</summary>
+    public IAppWindow? Window => HostWindow?.Handle;
+
+    public void Start(long callId, string contract, string command, SparCaller caller, CancellationToken cancellationToken, Files.HostWindow? window)
     {
         CallId = callId;
         Contract = contract;
         Command = command;
         Caller = caller;
         CancellationToken = cancellationToken;
+        HostWindow = window;
     }
 }
 
@@ -136,4 +301,10 @@ internal sealed class BothLoggers(ILogger first, ILogger second) : ILogger
         first.Log(logLevel, eventId, state, exception, formatter);
         second.Log(logLevel, eventId, state, exception, formatter);
     }
+}
+
+/// <summary>Where a call's blobs go: the handles of its document, or, for a resource's load, the one blob it serves.</summary>
+internal sealed record BlobCall(BlobOwner? Owner, bool IsResource)
+{
+    public SparBlob? Resource { get; set; }
 }

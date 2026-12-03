@@ -65,6 +65,13 @@ public enum BridgeMessageType
     /// </summary>
     CloseEnded,
 
+    /// <summary>
+    /// The page called <c>window.print()</c>: the host-injected script sends it (M3f step 5), and the host shows its print
+    /// dialog as <c>print.show()</c> does, the outcome only logged. No payload. Hosts without the injected script never
+    /// receive it.
+    /// </summary>
+    Print,
+
     /// <summary>A well-formed message of a type this side does not know (a newer peer).</summary>
     Unknown,
 }
@@ -125,6 +132,12 @@ public sealed record BridgeMessage(BridgeMessageType Type)
     /// <summary>The JSON after the TAB, as UTF-8; empty when there is none.</summary>
     public ReadOnlyMemory<byte> Payload { get; init; }
 
+    /// <summary>
+    /// The paths of the files a host read from the message itself, never from its text: WebView2's drop message. Only
+    /// a call of the page's drop command carries them.
+    /// </summary>
+    internal IReadOnlyList<string>? Files { get; init; }
+
     public static string TypeNameOf(BridgeMessageType type) => type switch
     {
         BridgeMessageType.Hello => "hello",
@@ -148,6 +161,7 @@ public sealed record BridgeMessage(BridgeMessageType Type)
         BridgeMessageType.CloseRequest => "close-request",
         BridgeMessageType.CloseAnswer => "close-answer",
         BridgeMessageType.CloseEnded => "close-ended",
+        BridgeMessageType.Print => "print",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "An unknown message has no type name of its own."),
     };
 
@@ -174,6 +188,7 @@ public sealed record BridgeMessage(BridgeMessageType Type)
         "close-request" => BridgeMessageType.CloseRequest,
         "close-answer" => BridgeMessageType.CloseAnswer,
         "close-ended" => BridgeMessageType.CloseEnded,
+        "print" => BridgeMessageType.Print,
         _ => BridgeMessageType.Unknown,
     };
 }

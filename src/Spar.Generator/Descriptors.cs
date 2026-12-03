@@ -41,8 +41,48 @@ internal static class Descriptors
 
     public static readonly DiagnosticDescriptor UnsupportedReturn = Error(
         "SPAR010", "Unsupported command return type",
-        "Command '{0}' returns '{1}'. A command returns Task, Task<T>, Task<Result<T, TError>>, Task<Result<TError>> or their ValueTask forms",
+        "Command '{0}' returns '{1}'. A command returns Task, Task<T>, Task<Result<T, TError>>, Task<Result<TError>>, their ValueTask forms, IAsyncEnumerable<T> or IAsyncEnumerable<Result<T, TError>>",
         Contracts);
+
+    public static readonly DiagnosticDescriptor SubscriptionNotStream = Error(
+        "SPAR017", "A subscription is a stream",
+        "Command '{0}' has [SparSubscription] but returns '{1}'. A subscription returns IAsyncEnumerable<T> or IAsyncEnumerable<Result<T, TError>>",
+        Contracts);
+
+    public static readonly DiagnosticDescriptor InvalidSubscription = Error(
+        "SPAR018", "Invalid subscription settings", "The [SparSubscription] of command '{0}' {1}", Contracts);
+
+    public const string CapacityWithLatestOnly =
+        "sets Capacity with LatestOnly. A subscription that keeps only the newest value holds one; remove Capacity";
+
+    public static readonly DiagnosticDescriptor InvalidSerialGroup = Error(
+        "SPAR019", "Invalid serial group", "Command '{0}' {1}", Contracts);
+
+    public static readonly DiagnosticDescriptor BlobOutOfPlace = Error(
+        "SPAR026", "SparBlob out of place",
+        "{0} holds a SparBlob {1}. A SparBlob goes from the backend to the page only, in a unary command's result: send bytes to the backend as a byte[] request, and give a stream byte[] items or a resource's address",
+        Contracts);
+
+    public static readonly DiagnosticDescriptor GrantInSettings = Error(
+        "SPAR028", "Grant in a settings record",
+        "Settings record '{0}' holds a FileGrant or a FolderGrant. A grant ends when its window closes, and a settings file outlives it: keep what the app needs, such as the file's name, instead",
+        Contracts);
+
+    public static readonly DiagnosticDescriptor InvalidResource = Error(
+        "SPAR027", "Invalid resource", "Resource '{0}' {1}", Contracts);
+
+    public const string ResourceReturn =
+        "must return Task<SparBlob> or Task<SparBlob?> (or the ValueTask forms): each load of its address serves the blob it returns";
+
+    public const string ResourceRequest =
+        "takes a request that is not a scalar or a record of scalars; the request travels in the resource's address";
+
+    public const string SerialGroupEmpty = "is in a serial group without a name. Name the group, as in [SparSerial(\"recipes\")]";
+
+    public const string SerialGroupStream =
+        "is a stream or a subscription in a serial group. A stream would hold its group for as long as it runs; take [SparSerial] off it, or off its contract and onto its other commands";
+
+    public const string CapacityNotPositive = "sets Capacity to {0}. Capacity is a positive number of values, or left out for 256";
 
     public static readonly DiagnosticDescriptor TooManyRequests = Error(
         "SPAR011", "Too many request parameters",
@@ -161,6 +201,24 @@ internal static class Descriptors
     public static readonly DiagnosticDescriptor WindowColours = Error(
         "SPAR106", "The window colours must be constants the build can read",
         "{0}. The build reads the colours of spar.Window(w => w.Background(light, dark)) from Program.cs without running the app, for the page's theme style and its hash in the Content Security Policy.",
+        PageSecurity);
+
+    /// <summary>{0}: what the build cannot read, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor WindowKinds = Error(
+        "SPAR107", "Window kind names must be constants the build can read",
+        "{0}. The build reads the window kinds of spar.Window(kind, w => …) from Program.cs without running the app, for the page's WindowKind union in @spar/app/windows.",
+        PageSecurity);
+
+    /// <summary>{0}: what the build cannot read, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor BackendActions = Error(
+        "SPAR108", "C# actions must be declared with constants the build can read",
+        "{0}. The build reads the id, the label and the shortcut of spar.Action(id, label, run, shortcut) from Program.cs without running the app, for the page's backendActions in @spar/app/actions.",
+        PageSecurity);
+
+    /// <summary>{0}: what the build cannot read, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor TrayIcon = Error(
+        "SPAR109", "The tray icon must be a constant the build can read",
+        "{0}. The build reads the path of spar.Tray(t => t.Icon(path)) from Program.cs without running the app, to embed the PNG in the app.",
         PageSecurity);
 
     /// <summary>{0}: the method; {1}: what is wrong with it.</summary>

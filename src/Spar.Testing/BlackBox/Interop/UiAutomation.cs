@@ -325,3 +325,14 @@ internal struct UiaRect
 
     public override readonly string ToString() => $"[{Left},{Top},{Right},{Bottom}]";
 }
+
+/// <summary>
+/// <c>IUIAutomationLegacyIAccessiblePattern</c> (slot 3): <c>Select</c> with <c>SELFLAG_TAKEFOCUS</c> asks the element's
+/// provider for the focus, as <c>IAccessible::accSelect</c> does.
+/// </summary>
+[GeneratedComInterface(Options = ComInterfaceOptions.ComObjectWrapper)]
+[Guid("828055ad-355b-4435-86d5-3b51c14a9b1b")]
+internal partial interface IUIAutomationLegacyIAccessiblePattern
+{
+    void Select(int flagsSelect);
+}

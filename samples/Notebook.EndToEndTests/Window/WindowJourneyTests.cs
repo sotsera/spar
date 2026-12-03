@@ -82,12 +82,13 @@ public sealed class WindowJourneyTests
         await notebook.CreateAsync("Plans");
         await notebook.ExpectStatusAsync("Saved");
 
-        // Another window saves first, through the app's own commands.
+        // This window has unsaved typing when another window saves, through the app's own commands: the live changes
+        // show the conflict at once, before this window's autosave would have found it.
+        await notebook.TypeAtEndAsync("\nFrom this window\n");
         var pages = new PagesClient(notebook.App);
         var page = Value(await pages.GetAsync(new PageRef("plans"), Token));
         Value(await pages.SaveAsync(new SavePage("plans", "# Plans\n\nFrom the other window\n", page.Revision), Token));
 
-        await notebook.TypeAtEndAsync("\nFrom this window\n");
         var banner = notebook.Page.GetByRole(SparRole.Alert).Filter(new() { HasText = "changed in another window" });
         await Expect(banner).ToBeVisibleAsync(new() { Timeout = 5_000 });
         await notebook.ExpectStatusAsync("Not saved: changed elsewhere");
@@ -101,7 +102,28 @@ public sealed class WindowJourneyTests
     }
 
     [Fact]
-    public async Task Deleting_a_page_asks_first_and_removes_its_file()
+    public async Task A_page_saved_in_another_window_shows_its_new_text_and_a_new_page_joins_the_list()
+    {
+        await using var notebook = await NotebookWindow.OpenAsync();
+        await notebook.CreateAsync("Plans");
+        await notebook.ExpectStatusAsync("Saved");
+
+        // Nothing is unsaved here, so the open page follows the other window's save, through the subscription.
+        var pages = new PagesClient(notebook.App);
+        var page = Value(await pages.GetAsync(new PageRef("plans"), Token));
+        Value(await pages.SaveAsync(new SavePage("plans", "# Plans\n\nFrom the other window\n", page.Revision), Token));
+        await Expect(notebook.Editor).ToHaveValueAsync("# Plans\n\nFrom the other window\n", new() { Timeout = 5_000 });
+        await notebook.ExpectStatusAsync("Saved");
+
+        Value(await pages.CreateAsync(new CreatePage("Ideas", Markdown: null), Token));
+        var list = notebook.Page.GetByRole(SparRole.Navigation, new() { Name = "Pages" });
+        await Expect(list.GetByRole(SparRole.Button).Filter(new() { HasText = "Ideas" })).ToBeVisibleAsync(new() { Timeout = 5_000 });
+        await notebook.ScreenshotAsync("live-changes");
+        notebook.AssertClean();
+    }
+
+    [Fact]
+    public async Task Deleting_a_page_from_its_menu_in_the_list_asks_with_a_native_message_first()
     {
         await using var notebook = await NotebookWindow.OpenAsync();
         await notebook.CreateAsync("Old notes");
@@ -109,14 +131,22 @@ public sealed class WindowJourneyTests
         var file = Path.Combine(notebook.App.Folders.Data, "pages", "old-notes.md");
         Assert.True(File.Exists(file));
 
-        await notebook.Page.GetByRole(SparRole.Button, new() { Name = "Page actions" }).ClickAsync();
-        await notebook.Page.GetByRole(SparRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
-        var confirm = notebook.Page.GetByRole(SparRole.Alertdialog);
-        await Expect(confirm).ToContainTextAsync("This cannot be undone.");
-        await confirm.GetByRole(SparRole.Button, new() { Name = "Delete page" }).ClickAsync();
+        // A right click on the page in the list opens the OS's own menu; the test answers it, and then the message.
+        await Expect(notebook.Sidebar.GetByRole(SparRole.Button).Filter(new() { HasText = "Old notes" })).ToBeVisibleAsync();
+        var (x, y) = await WindowsJourneyTests.CentreAsync(notebook.Page, "nav[aria-label=Pages] li button");
+        await notebook.Page.Mouse.ClickAsync(x, y, button: SparMouseButton.Right);
+        var menu = await notebook.App.Window.MenuAsync();
+        Assert.Equal(
+            ["Open", "Open in new window", "-", "Export…", "Delete…", "-", "New page"],
+            menu.Items.Select(item => item.ToString()));
+        Assert.Equal("Ctrl+N", menu.Items[^1].Shortcut);
+        notebook.App.Dialogs.Choose("Delete");
+        menu.Choose("Delete…");
 
         await Expect(notebook.Page.GetByRole(SparRole.Heading, new() { Name = "Start your notebook" })).ToBeVisibleAsync();
         Assert.False(File.Exists(file));
+        var asked = Assert.Single(notebook.App.Dialogs.Shown);
+        Assert.Equal(("Delete \"Old notes\"?", "Cancel", "Cancel"), (asked.Title, asked.Default, asked.Cancel));
         notebook.AssertClean();
     }
 
@@ -136,6 +166,9 @@ public sealed class WindowJourneyTests
             Value(await pages.CreateAsync(new CreatePage(title, null), Token));
         }
 
+        // The first page has its three pages before the reload: it answers each change of the list over the bridge, and
+        // answers still on their way when the reload started arrived between documents (a warning; Linux in CI).
+        await Expect(notebook.Sidebar.GetByRole(SparRole.Listitem)).ToHaveCountAsync(3);
         await notebook.Page.ReloadAsync();
         await Expect(notebook.Sidebar.GetByRole(SparRole.Listitem)).ToHaveCountAsync(3);
 

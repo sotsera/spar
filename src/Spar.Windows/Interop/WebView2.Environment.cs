@@ -50,12 +50,12 @@ internal partial interface ICoreWebView2Environment10
     EventRegistrationToken AddBrowserProcessExited(ICoreWebView2BrowserProcessExitedEventHandler eventHandler);
     void RemoveBrowserProcessExited(EventRegistrationToken token);
     // ICoreWebView2Environment6
-    [PreserveSig] int Slot014_CreatePrintSettings();
+    nint CreatePrintSettings();
     // ICoreWebView2Environment7
     string GetUserDataFolder();
     // ICoreWebView2Environment8
-    [PreserveSig] int Slot016_AddProcessInfosChanged();
-    [PreserveSig] int Slot017_RemoveProcessInfosChanged();
+    EventRegistrationToken AddProcessInfosChanged(ICoreWebView2ProcessInfosChangedEventHandler eventHandler);
+    void RemoveProcessInfosChanged(EventRegistrationToken token);
     nint GetProcessInfos();
     // ICoreWebView2Environment9
     [PreserveSig] int Slot019_CreateContextMenuItem();
@@ -75,10 +75,10 @@ internal partial interface ICoreWebView2Controller
     void PutIsVisible(int isVisible);
     [PreserveSig] int Slot005_GetBounds();
     void PutBounds(Rect bounds);
-    [PreserveSig] int Slot007_GetZoomFactor();
-    [PreserveSig] int Slot008_PutZoomFactor();
-    [PreserveSig] int Slot009_AddZoomFactorChanged();
-    [PreserveSig] int Slot010_RemoveZoomFactorChanged();
+    double GetZoomFactor();
+    void PutZoomFactor(double zoomFactor);
+    EventRegistrationToken AddZoomFactorChanged(ICoreWebView2ZoomFactorChangedEventHandler eventHandler);
+    void RemoveZoomFactorChanged(EventRegistrationToken token);
     [PreserveSig] int Slot011_SetBoundsAndZoomFactor();
     void MoveFocus(int reason);
     EventRegistrationToken AddMoveFocusRequested(ICoreWebView2MoveFocusRequestedEventHandler eventHandler);

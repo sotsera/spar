@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Spike (M3f, decision "M3f's decide-first questions", item 1): printing with WebKitGTK 6.0 and GTK 4 (the print
+    dialog, window.print(), print to PDF with options), the network as GIO, .NET and the page see it, and logind's
+    sleep, lock and inhibitors against a fake logind on a private bus. Run in Spar's Linux CI image; see ../RESULTS.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <AssemblyName>SystemProbe</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../Windows/page.html" Link="page.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

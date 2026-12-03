@@ -62,10 +62,15 @@ internal sealed class TestBackend : IAsyncDisposable
                 }),
                 new("call", "caller", 0, call =>
                     ValueTask.FromResult(Json($"\"{call.Services.GetRequiredService<ISparCall>().Caller}\""))),
+                .. Streams.TestStreams.Entries,
+                .. Serial.TestSerial.Entries,
+                .. Blobs.TestBlobs.Entries,
+                .. Files.TestGrants.Entries,
             ],
             _ => { });
 
-        var folders = SparFolders.ForTest(Path.Combine(Path.GetTempPath(), "spar-tests-unused"));
+        // Under the disposable artifacts folder: printing writes its PDFs to the cache folder before they are copied.
+        var folders = SparFolders.ForTest(Path.Combine(TestFolders.Artifacts(), "test-host", "test-backend"));
         SparRunningApp.AddSparServices(services, catalog, folders, (limits ?? new BridgeOptions()).Freeze());
         backend = new TestBackend(SparRunningApp.Build(services, catalog, folders));
         return backend;

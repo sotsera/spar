@@ -75,6 +75,12 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
     /// <summary>Whether the page bundles its telemetry chunk: <c>true</c> when the app references Spar.OpenTelemetry.</summary>
     public bool PageTelemetry { get; set; }
 
+    /// <summary>
+    /// The file the tray icon's path goes in, relative to the project, for the build to embed the PNG: one line, empty
+    /// when the app declares no tray. Written only when it changes.
+    /// </summary>
+    public string TrayIconFile { get; set; } = "";
+
     public override bool Execute()
     {
         var project = TaskEnvironment.GetAbsolutePath(ProjectDirectory);
@@ -110,11 +116,12 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
 
         var layout = ClientLayout.Plan(read.Contracts);
         WriteSnapshot(layout);
+        WriteTrayIcon(read.TrayIcon);
 
         var output = TaskEnvironment.GetAbsolutePath(OutputDirectory);
         Directory.CreateDirectory(output);
         var sourcePrefix = Path.GetRelativePath(output, project).Replace('\\', '/') + "/";
-        var files = ClientPackage.Files(layout, sdk, sdkSources, SdkVersion, sourcePrefix, read.PageSecurity, read.WindowColors, PageTelemetry);
+        var files = ClientPackage.Files(layout, sdk, sdkSources, SdkVersion, sourcePrefix, read.PageSecurity, read.WindowColors, PageTelemetry, read.WindowKinds, read.Actions);
         // The app's variants build at the same time and share this folder, which the frontend's package.json names.
         var leasePath = new AbsolutePath(Path.TrimEndingDirectorySeparator(output.Value) + ".lease");
         using var lease = FileLease.Acquire(leasePath, Log, "Spar: waiting for another build to finish writing the client.");
@@ -163,6 +170,24 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
     /// Writes the expected snapshot on every run: it is one of the step's Outputs, so its time must be this run's. It is
     /// the variant's own file, so no other build writes it.
     /// </summary>
+    private void WriteTrayIcon(string? icon)
+    {
+        if (TrayIconFile.Length == 0)
+        {
+            return;
+        }
+
+        var path = TaskEnvironment.GetAbsolutePath(TrayIconFile);
+        var text = (icon ?? "") + "\n";
+        if (File.Exists(path) && File.ReadAllText(path) == text)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(new AbsolutePath(Path.GetDirectoryName(path.Value)!));
+        File.WriteAllText(path, text);
+    }
+
     private void WriteSnapshot(ClientLayout layout)
     {
         var path = TaskEnvironment.GetAbsolutePath(SnapshotFile);

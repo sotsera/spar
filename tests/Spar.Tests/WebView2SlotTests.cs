@@ -40,15 +40,47 @@ public sealed class WebView2SlotTests
         ("ICoreWebView2Controller", 13, "AddMoveFocusRequested"),
         ("ICoreWebView2Controller", 23, "NotifyParentWindowPositionChanged"),
         ("ICoreWebView2MoveFocusRequestedEventArgs", 5, "PutHandled"),
+        ("ICoreWebView2Settings9", 38, "PutIsNonClientRegionSupportEnabled"),
+        ("ICoreWebView2_28", 135, "GetFind"),
+        ("ICoreWebView2Environment15", 29, "CreateFindOptions"),
+        ("ICoreWebView2_22", 21, "AddScriptDialogOpening"),
+        ("ICoreWebView2Settings8", 8, "PutAreDefaultScriptDialogsEnabled"),
+        ("ICoreWebView2ScriptDialogOpeningEventArgs", 10, "GetDeferral"),
     ];
+
+    /// <summary>
+    /// The interfaces from the Windows SDK's headers rather than WebView2's: the file dialogs' (Interop/Shell.cs), the taskbar's
+    /// list (Interop/TaskbarList.cs) and UI Automation's provider (Interop/Automation.cs).
+    /// </summary>
+    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple", "ITaskbarList3"];
 
     [Fact]
     public void Every_declared_method_sits_in_its_header_slot()
     {
-        var problems = ComSlots.Problems(Path.Combine(AppContext.BaseDirectory, "WebView2.h"), "Spar.Windows", out var declared);
+        // The SDK's interfaces are checked where the Windows SDK is installed (the development PC, GitHub's Windows
+        // runners); elsewhere only WebView2's, whose header comes with the package.
+        var sdk = SdkHeaders();
+        var headers = new[] { Path.Combine(AppContext.BaseDirectory, "WebView2.h") }.Concat(sdk).ToList();
+        var problems = ComSlots.Problems(headers, "Spar.Windows", name => sdk.Count == 0 && SdkInterfaces.Contains(name), out var declared);
 
         Assert.True(declared > 0);
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    /// <summary>The newest Windows SDK's <c>um/ShObjIdl_core.h</c>, <c>um/oleidl.h</c> and <c>um/UIAutomationCore.h</c>, or none where there is no SDK.</summary>
+    private static List<string> SdkHeaders()
+    {
+        var kits = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Windows Kits", "10", "Include");
+        if (!OperatingSystem.IsWindows() || !Directory.Exists(kits))
+        {
+            return [];
+        }
+
+        var newest = Directory.GetDirectories(kits)
+            .Where(version => File.Exists(Path.Combine(version, "um", "ShObjIdl_core.h")) && File.Exists(Path.Combine(version, "um", "UIAutomationCore.h")))
+            .Order(StringComparer.Ordinal)
+            .LastOrDefault();
+        return newest is null ? [] : [Path.Combine(newest, "um", "ShObjIdl_core.h"), Path.Combine(newest, "um", "oleidl.h"), Path.Combine(newest, "um", "UIAutomationCore.h")];
     }
 
     [Fact]

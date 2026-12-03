@@ -228,6 +228,24 @@ public sealed class PageHeartbeatTests
         Assert.False(heartbeat.IsUnresponsive);
     }
 
+    /// <summary>
+    /// "Reload page" ends the hung page's process, so the dialog names the app's other windows whose page runs in it
+    /// (decision "The window design, from the windows spike", item 1); "Close anyway" closes only this window.
+    /// </summary>
+    [Fact]
+    public void The_hung_page_dialog_names_the_windows_that_share_the_pages_process()
+    {
+        var alone = PageWatch.HungPageContent(15, forClose: false, []);
+        var one = PageWatch.HungPageContent(15, forClose: false, ["Settings"]);
+        var three = PageWatch.HungPageContent(15, forClose: false, ["Settings", "Note", "Notebook"]);
+        var closing = PageWatch.HungPageContent(15, forClose: true, ["Settings"]);
+
+        Assert.EndsWith("and the app's other data is kept.", alone, StringComparison.Ordinal);
+        Assert.EndsWith("Reloading it also reloads the window \"Settings\", whose page runs in the same process.", one, StringComparison.Ordinal);
+        Assert.Contains("the windows \"Settings\", \"Note\" and \"Notebook\",", three, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings", closing, StringComparison.Ordinal);
+    }
+
     private HeartbeatAction Tick(PageHeartbeat heartbeat, bool visible = true)
     {
         _now += PageHeartbeat.IntervalMilliseconds;

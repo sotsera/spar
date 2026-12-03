@@ -1,0 +1,74 @@
+crash none clean: 361 ms 0 
+crash none main: 4876 ms -1073740791 
+crash none thread: 3714 ms -1073740791 
+crash none pool: 4357 ms -1073740791 
+crash none task: 877 ms 0 
+crash none callback: 3805 ms -1073740791 
+crash none stack: 3980 ms -1073741571 
+crash none failfast: 3627 ms -1073740791 
+crash none fault: 3642 ms -1073741819 
+crash none abort: 3680 ms -1073740791 
+crash handler-false clean: 389 ms 0 
+crash handler-false main: 3374 ms -1073740791 
+crash handler-false thread: 3901 ms -1073740791 
+crash handler-false pool: 3914 ms -1073740791 
+crash handler-false task: 879 ms 0 
+crash handler-false callback: 3886 ms -1073740791 
+crash handler-false stack: 4432 ms -1073741571 
+crash handler-false failfast: 3652 ms -1073740791 
+crash handler-false fault: 3416 ms -1073741819 
+crash handler-false abort: 3211 ms -1073740791 
+crash handler-true clean: 320 ms 0 
+crash handler-true main: 3477 ms -1073740791 
+crash handler-true thread: 2503 ms 0 
+crash handler-true pool: 3381 ms 0 
+crash handler-true task: 870 ms 0 
+crash handler-true callback: 3271 ms -1073740791 
+crash handler-true stack: 3651 ms -1073741571 
+crash handler-true failfast: 3398 ms -1073740791 
+crash handler-true fault: 3331 ms -1073741819 
+crash handler-true abort: 3388 ms -1073740791 
+
+none main files: start ue 
+   ue: 2 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+none thread files: start ue 
+   ue: 2 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4() 
+none pool files: start ue 
+   ue: 2 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object) 
+none task files: exit start survived unobserved 
+none callback files: start ue 
+   ue: 2 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+none stack files: start 
+none failfast files: start 
+none fault files: start 
+none abort files: start 
+handler-false main files: start ue 
+   ue: 2 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+handler-false thread files: start ue ueh 
+   ue: 14 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a thread of its own.    at CrashSpike.Program.<>c.<Main>b__3_4() 
+   ueh: 2 ms returns False thread=2 InvalidOperationException: Thrown on a thread of its own. 13 ms returns False thread=2 InvalidOperationException: Thrown on a thread of its own. 
+handler-false pool files: start ue ueh 
+   ue: 3 ms terminating=True thread=2 System.InvalidOperationException: Thrown on a pool thread.    at CrashSpike.Program.<>c.<Main>b__3_5(Object) 
+   ueh: 2 ms returns False thread=2 InvalidOperationException: Thrown on a pool thread. 
+handler-false task files: exit start survived unobserved 
+handler-false callback files: start ue 
+   ue: 2 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+handler-false stack files: start 
+handler-false failfast files: start 
+handler-false fault files: start 
+handler-false abort files: start 
+handler-true main files: start ue 
+   ue: 2 ms terminating=True thread=1 System.InvalidOperationException: Thrown on the main thread.    at CrashSpike.Program.Main(String[] args) 
+handler-true thread files: exit start survived ueh 
+   ueh: 8 ms returns True thread=2 InvalidOperationException: Thrown on a thread of its own. 
+handler-true pool files: exit start survived ueh 
+   ueh: 3 ms returns True thread=2 InvalidOperationException: Thrown on a pool thread. 
+handler-true task files: exit start survived unobserved 
+handler-true callback files: start ue 
+   ue: 3 ms terminating=True thread=1 System.InvalidOperationException: Thrown inside a native callback.    at CrashSpike.Program.ThrowingCallback(IntPtr, IntPtr) 
+handler-true stack files: start 
+handler-true failfast files: start 
+handler-true fault files: start 
+handler-true abort files: start 
+
+WER ReportArchive entries after the crash runs (C:\ProgramData\Microsoft\Windows\WER\ReportArchive, AppCrash_Crash.exe_*): 22

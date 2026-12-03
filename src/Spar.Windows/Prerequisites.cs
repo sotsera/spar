@@ -49,10 +49,13 @@ internal static class Prerequisites
         return DecideWindows(found, RequiredWindowsBuild());
     }
 
-    /// <summary>The Runtime checks: null when a Runtime is found and is new enough.</summary>
-    public static StartupProblem? CheckRuntime()
+    /// <summary>
+    /// The Runtime checks: null when a Runtime is found and is new enough, with its version in <paramref name="found"/>
+    /// whenever one answered.
+    /// </summary>
+    public static StartupProblem? CheckRuntime(out string? found)
     {
-        string? found = null;
+        found = null;
         int status;
         try
         {

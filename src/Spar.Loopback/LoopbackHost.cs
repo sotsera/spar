@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Spar.Bridge;
 using Spar.DevServer;
+using Spar.Files;
 using Spar.Hosting;
 using Spar.Telemetry;
 using Spar.Runtime;
@@ -87,7 +88,7 @@ internal sealed class LoopbackOptions
 /// (decision "Loopback transport: one ordered send path"). Every request must name this host and port (<c>Host</c>);
 /// bridge requests need the bearer token and, when the browser sends one, this origin.
 /// </summary>
-internal sealed class LoopbackHost : IAsyncDisposable
+internal sealed partial class LoopbackHost : IAsyncDisposable
 {
     /// <summary>The header of a dev session's channel that names the backend's run (<see cref="LoopbackOptions.RunId"/>).</summary>
     public const string RunHeader = "X-Spar-Run";
@@ -96,17 +97,21 @@ internal sealed class LoopbackHost : IAsyncDisposable
     private const string SendPath = "/_spar/send";
     private const string SessionPath = "/_spar/session";
     private const string DocumentHeader = "X-Spar-Doc";
+    private const string KeyHeader = "X-Spar-Key";
     private const int MaxReportBytes = 64 * 1024;
 
     private readonly WebApplication _server;
     private readonly LoopbackOptions _options;
     private readonly byte[] _token;
     private readonly ConcurrentDictionary<string, Document> _documents = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Document> _keys = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stopping = new();
     private readonly ConcurrentDictionary<string, PagePolicy> _policies = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DevServerProxy> _proxies = new(StringComparer.Ordinal);
     private readonly HostCommands? _hostCommands;
+    private readonly HostWindow _window;
     private int _port;
+    private volatile bool _dropped;
 
     private LoopbackHost(WebApplication server, LoopbackOptions options, byte[] token)
     {
@@ -117,6 +122,17 @@ internal sealed class LoopbackHost : IAsyncDisposable
 
         // No window here: the page's colour scheme choice is saved for the window's next start, and the browser keeps its own.
         _hostCommands = options.DataRoot is { } dataRoot ? new HostCommands(dataRoot, apply: null, options.Dispatcher.Logger) : null;
+
+        // The pages of this host share one window: its grants, and the test host's fake file and message dialogs when there
+        // are (a page in a browser has no window to own a native dialog, so outside the test host a file dialog is
+        // unavailable and a message dismissed).
+        var profile = options.Dispatcher.Services.GetService<BrowserProfile>();
+        _window = new HostWindow(
+            options.Dispatcher.Time, options.Dispatcher.Services.GetService<INativeFileDialogs>(), profile is null ? null : profile.Contains)
+        {
+            Messages = options.Dispatcher.Services.GetService<Spar.Dialogs.INativeMessages>(),
+        };
+        ListenForSystemEvents(options.Dispatcher.Services);
     }
 
     /// <summary>The bearer token, which the page gets from the URL fragment only (plan section 3c).</summary>
@@ -171,6 +187,7 @@ internal sealed class LoopbackHost : IAsyncDisposable
         {
             await server.DisposeAsync();
             host._stopping.Dispose();
+            host._systemEvents?.Dispose();
             throw;
         }
 
@@ -194,12 +211,31 @@ internal sealed class LoopbackHost : IAsyncDisposable
         return open;
     }
 
+    /// <summary>
+    /// For tests of resumption: ends every document's channel, as a lost connection would, and refuses new ones until
+    /// <see cref="Restore"/>. The pages stay; their SDK reports their calls and streams lost and resumes automatic
+    /// subscriptions on a new channel once one is accepted again.
+    /// </summary>
+    public void Drop()
+    {
+        _dropped = true;
+        foreach (var document in _documents.Values)
+        {
+            document.End();
+        }
+    }
+
+    /// <summary>Accepts channels again after <see cref="Drop"/>.</summary>
+    public void Restore() => _dropped = false;
+
     /// <summary>The page's address with the token in its fragment, for the browser to open.</summary>
     public Uri PageUrl(string path = "/") => new(Origin, $"{path}#token={Token}");
 
     public async ValueTask DisposeAsync()
     {
         _stopping.Cancel();
+        _window.Close();
+        _systemEvents?.Dispose();
         foreach (var document in _documents.Values)
         {
             document.Session.Close();
@@ -249,6 +285,12 @@ internal sealed class LoopbackHost : IAsyncDisposable
         if (_options.DevServer is not null && path.StartsWith(DevServerProxy.RoutePrefix, StringComparison.Ordinal))
         {
             await DevServerRouteAsync(context, origin);
+            return;
+        }
+
+        if (BlobRoutes.Matches(path))
+        {
+            await BlobAsync(context, path);
             return;
         }
 
@@ -406,8 +448,21 @@ internal sealed class LoopbackHost : IAsyncDisposable
             return;
         }
 
-        using var ended = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, _stopping.Token);
+        if (_dropped)
+        {
+            // A test dropped the channels: the page finds no host until it restores them.
+            await RefuseAsync(response, StatusCodes.Status503ServiceUnavailable, "unavailable");
+            return;
+        }
+
         var document = OpenDocument();
+        var key = context.Request.Headers[KeyHeader].ToString();
+        if (IsKey(key))
+        {
+            _keys[key] = document;
+        }
+
+        using var ended = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, _stopping.Token, document.Ending);
         try
         {
             response.ContentType = "text/plain; charset=utf-8";
@@ -423,15 +478,64 @@ internal sealed class LoopbackHost : IAsyncDisposable
         }
         catch (OperationCanceledException) when (ended.IsCancellationRequested)
         {
-            // The page went away (navigation, reload, closed tab) or the host is stopping.
+            // The page went away (navigation, reload, closed tab), the host is stopping, or a test dropped the channel.
         }
         finally
         {
             _documents.TryRemove(document.Id, out _);
+            _keys.TryRemove(new KeyValuePair<string, Document>(key, document));
             document.Session.Close();
             document.Session.Dispose();
+            document.Dispose();
         }
     }
+
+    /// <summary>
+    /// <c>GET /_spar/blob/&lt;id&gt;</c> and <c>/_spar/resource/…</c>: only with the key the page's open channel registered
+    /// (<c>k=</c>), since any local program can reach this port and an <c>&lt;img&gt;</c> cannot send the token. A page
+    /// may build an address before its channel is open, so an unknown key waits a few seconds for one.
+    /// </summary>
+    private async Task BlobAsync(HttpContext context, string path)
+    {
+        var request = context.Request;
+        var response = context.Response;
+        var query = request.QueryString.HasValue ? request.QueryString.Value![1..] : "";
+        await WaitForKeyAsync(request.Query["k"].ToString(), context.RequestAborted);
+
+        var answer = await BlobRoutes.AnswerAsync(
+            _options.Dispatcher, request.Method, path, query, key => _keys.TryGetValue(key, out var document) ? document.Session.Blobs : null,
+            context.RequestAborted);
+        response.StatusCode = answer.Status;
+        response.ContentType = answer.ContentType;
+        if (answer.Csp is { } csp)
+        {
+            response.Headers.ContentSecurityPolicy = csp;
+        }
+
+        if (answer.Allow is { } allow)
+        {
+            response.Headers.Allow = allow;
+        }
+
+        if (answer.Disposition is { } disposition)
+        {
+            response.Headers.ContentDisposition = disposition;
+        }
+
+        response.ContentLength = answer.Body.Length;
+        await response.Body.WriteAsync(answer.Body, context.RequestAborted);
+    }
+
+    private async Task WaitForKeyAsync(string key, CancellationToken cancellationToken)
+    {
+        for (var tries = 0; IsKey(key) && !_keys.ContainsKey(key) && tries < 50; tries++)
+        {
+            await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    /// <summary>A page's address key: 32 lower-case hex digits, as the SDK makes it.</summary>
+    private static bool IsKey(string key) => key.Length == 32 && key.All(char.IsAsciiHexDigitLower);
 
     /// <summary><c>POST /_spar/send</c>: one or more page messages, one per line, for the document in <c>X-Spar-Doc</c>.</summary>
     private async Task SendAsync(HttpContext context)
@@ -518,6 +622,7 @@ internal sealed class LoopbackHost : IAsyncDisposable
             _options.IncludeDetails)
         {
             HostCommands = _hostCommands,
+            Window = _window,
         };
 
         session.Ready += () => DocumentReady?.Invoke(id);
@@ -647,16 +752,34 @@ internal sealed class LoopbackHost : IAsyncDisposable
         await response.WriteAsync(code);
     }
 
-    /// <summary>One document: its bridge session and the queue its channel writes from.</summary>
-    private sealed class Document(string id, BridgeSession session, Channel<string> outbox)
+    /// <summary>One document: its bridge session, the queue its channel writes from, and what ends its channel early.</summary>
+    private sealed class Document(string id, BridgeSession session, Channel<string> outbox) : IDisposable
     {
         private readonly Lock _receiving = new();
+        private readonly CancellationTokenSource _ending = new();
 
         public string Id { get; } = id;
 
         public BridgeSession Session { get; } = session;
 
         public Channel<string> Outbox { get; } = outbox;
+
+        /// <summary>Cancelled when a test drops the channel (<see cref="LoopbackHost.Drop"/>).</summary>
+        public CancellationToken Ending => _ending.Token;
+
+        public void End()
+        {
+            try
+            {
+                _ending.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The channel ended on its own meanwhile.
+            }
+        }
+
+        public void Dispose() => _ending.Dispose();
 
         /// <summary>Hands a batch to the session in order; two requests for one document never interleave.</summary>
         public void Receive(string[] messages)

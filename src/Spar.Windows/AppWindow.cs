@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Spar.AppWindows;
 using Spar.Bridge;
+using Spar.Files;
 using Spar.Hosting;
 using Spar.Logging;
 using Spar.Runtime;
@@ -64,6 +66,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     private readonly IAppWindowOwner _owner;
     private readonly bool _offscreen;
     private readonly BrowserSource? _source;
+    private readonly OpenWindow? _opened;
+    private readonly AppWindowSet? _windows;
     private readonly CancellationTokenSource _stopping = new();
     private readonly TaskCompletionSource<WebViewBridge> _bridge = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private CspViolationLog? _violations;
@@ -76,6 +80,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     private BrowserView? _view;
     private PageWatch? _watch;
     private HWND _window;
+    private HostWindow? _files;
+    private FileDialogHost? _dialogs;
     private HBRUSH _background;
     private State _state;
     private bool _failed;
@@ -90,6 +96,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     /// A window of a test process (plan section 5): shown offscreen, with no taskbar button, never activated.
     /// </param>
     /// <param name="source">Where the WebView's browser comes from: null for the app's own environment.</param>
+    /// <param name="opened">A window of one of the app's kinds (decision "Secondary and modal windows"); null for the main window.</param>
+    /// <param name="windows">The app's windows, which the page may open more of; null where it opens none.</param>
     public AppWindow(
         SparApp app,
         HostLog log,
@@ -99,7 +107,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         PageHangHook hangHook,
         IAppWindowOwner owner,
         bool offscreen = false,
-        BrowserSource? source = null)
+        BrowserSource? source = null,
+        OpenWindow? opened = null,
+        AppWindowSet? windows = null)
     {
         _app = app;
         _log = log;
@@ -110,7 +120,12 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         _owner = owner;
         _offscreen = offscreen;
         _source = source;
+        _opened = opened;
+        _windows = windows;
     }
+
+    /// <summary>The window's id in the app: <c>main</c>, or its kind's name with a number.</summary>
+    public string Id => _opened?.Id ?? WindowRoutes.Main;
 
     /// <summary>The window's handle, once <see cref="Start"/> created it.</summary>
     public HWND Handle => _window;
@@ -132,6 +147,15 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
 
     public void Report(Exception exception) => _log.Error("The window's thread failed", exception);
 
+    /// <summary>The window's options: its kind's, or the main window's.</summary>
+    private WindowOptions Options => _opened?.Options ?? _app.Builder.MainWindow;
+
+    /// <summary>The window's name in hooks and logs: <c>main</c>, or its kind.</summary>
+    private string Name => _opened?.Kind ?? WindowRoutes.Main;
+
+    /// <summary>Where the window's page starts: the app's origin at the kind's route, or its root.</summary>
+    private string StartAddress => PageServer.Origin + Options.PageRoute;
+
     /// <summary>
     /// A Debug build's development server, which the page comes from (before <see cref="Start"/>). Called only behind
     /// <see cref="Spar.DevServer.DevServerSettings.IsSupported"/>, so no other build has it.
@@ -148,39 +172,69 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     public void Start(UiThread ui, WindowTheme theme, Task<SparRunningApp> built)
     {
         _ui = ui;
+        AttachHandle();
         _theme = theme;
         _background = PInvoke.CreateSolidBrush(new COLORREF(theme.Background.ColorRef));
-        var bounds = WindowPlacement.Initial(_app.Builder.MainWindow.InitialSize);
+        StartTaskbar();
+        var modalOwner = FindModalOwner();
+        var (bounds, maximizedAtStart) = StartBounds(modalOwner);
         if (SparTestSession.IsSupported && _offscreen)
         {
-            // Offscreen and never activated: no taskbar button, no focus taken from the person at the desktop.
-            bounds = WindowPlacement.Offscreen(bounds);
-            _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this, WindowPlacement.TestExtendedStyle);
+            // Offscreen and never activated: no taskbar button, no focus taken from the person at the desktop. A modal
+            // centred on its offscreen owner is offscreen too.
+            bounds = modalOwner is null ? WindowPlacement.Offscreen(bounds) : bounds;
+            _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this, WindowPlacement.TestExtendedStyle, modalOwner?.Handle ?? default);
             theme.ApplyTitleBar(_window);
+            StartCaptureProtection();
+            StartTitleBar(ui);
             PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
+        }
+        else if (modalOwner is not null)
+        {
+            // Owned by its opener: above it, minimized with it, no taskbar button of its own.
+            _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this, owner: modalOwner.Handle);
+            theme.ApplyTitleBar(_window);
+            StartCaptureProtection();
+            StartTitleBar(ui);
+            PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWNORMAL);
         }
         else
         {
-            var maximized = false;
-            if (SparDevelopment.IsSupported && WindowPlacement.Kept() is { } kept)
+            var maximized = maximizedAtStart;
+            var restart = false;
+            if (SparDevelopment.IsSupported && _opened is null && WindowPlacement.Kept() is { } kept)
             {
                 // spar dev's restart: the previous run's place and size; its start shows it without the focus.
                 bounds = kept.Bounds;
                 maximized = kept.Maximized;
+                restart = true;
             }
 
             _window = ui.CreateWindow(_title, WindowPlacement.Style, bounds, this);
             theme.ApplyTitleBar(_window);
-            if (SparDevelopment.IsSupported && maximized)
+            StartCaptureProtection();
+            StartTitleBar(ui);
+            if (SparDevelopment.IsSupported && restart && maximized)
             {
                 // Maximized again without activation (SW_SHOWMAXIMIZED would take the focus): hidden, then SW_SHOWNA.
                 WindowPlacement.MaximizeHidden(_window, bounds);
                 PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWNA);
             }
+            else if (maximized)
+            {
+                // Remembered maximized: shown so, over the normal place it keeps for a restore.
+                PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED);
+            }
             else
             {
                 PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOWDEFAULT);
             }
+        }
+
+        if (modalOwner is not null)
+        {
+            _modalOwner = modalOwner;
+            modalOwner.ModalOpened();
         }
 
         _log.Phase("window shown");
@@ -197,7 +251,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             _violations = new CspViolationLog(_log.Logger, TimeProvider.System, SparDevelopment.IsSupported ? CspAdvice.For : null);
         }
 
-        var pages = new PageServer(frontend, ui, _log, security, development, endpointReports ? _violations : null);
+        var routes = _app.Builder.WindowKinds.Values.Select(kind => kind.PageRoute).Distinct().ToList();
+        var pages = new PageServer(frontend, ui, _log, security, development, endpointReports ? _violations : null, routes);
         if (Spar.DevServer.DevServerSettings.IsSupported && _devServer is { } devServer)
         {
             // A development server that stops takes the page to the error page, which offers Retry.
@@ -206,7 +261,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             {
                 if (_state != State.Closing)
                 {
-                    _view?.WebView?.Navigate(PageServer.StartUrl);
+                    _view?.WebView?.Navigate(StartAddress);
                 }
             });
         }
@@ -215,6 +270,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         // page loads its telemetry code only when an endpoint is set (section 6b).
         var telemetry = Spar.Telemetry.TelemetryRoute.For(_app.Builder);
         pages.UseTelemetry(telemetry);
+        pages.UseBlobs(built);
 
         _ = LogPolicyAsync(pages);
         var guard = new PageGuard(_log, security, _app.Builder.BrowserOptions.HistoryNavigation);
@@ -225,7 +281,15 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             script += "\n" + settings;
         }
         _view = new BrowserView(
-            ui, _log, _window, _profile, defaults, pages, guard, script, _bridge.Task, theme, TransparentWebView(), Fail, StartupFailed, _source);
+            ui, _log, _window, _profile, defaults, pages, guard, script, _bridge.Task, theme, TransparentWebView(), Fail, StartupFailed, _source)
+        {
+            StartAddress = StartAddress,
+            Zoom = (Options.ZoomLimits.Enabled, Options.ZoomLimits.Min, Options.ZoomLimits.Max, Placements?.Get(Options)?.Zoom ?? 1),
+            ZoomChanged = OnZoomChanged,
+            DragRegions = CustomFrame,
+            ScriptDialogs = _source is null ? new ScriptDialogs(ui, _window, _title, _log) : null,
+            Processes = Processes,
+        };
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools
             && Spar.Devtools.DevtoolsHost.EngineScript(_app.Catalog.AppAssembly) is { } engine)
         {
@@ -240,22 +304,38 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     public LRESULT? OnMessage(HWND window, uint message, WPARAM wParam, LPARAM lParam)
     {
         using var scope = MessageName(message) is { } name && _ui is { } ui ? ui.Enter(name) : default;
+        if (OnTitleBarMessage(window, message, wParam, lParam) is { } titleBar)
+        {
+            return titleBar;
+        }
+
+        if (OnTaskbarMessage(message))
+        {
+            return default(LRESULT);
+        }
+
         switch (message)
         {
             case PInvoke.WM_ERASEBKGND:
                 return PaintBackground(window, wParam);
             case PInvoke.WM_SIZE:
                 _view?.Resize();
+                TitleBarResized();
                 return default(LRESULT);
             case PInvoke.WM_WINDOWPOSCHANGED:
                 // Shown, hidden, minimized or moved; DefWindowProc then sends WM_SIZE and WM_MOVE.
                 _view?.WindowState.OnPositionChanged(lParam);
+                PlacementChanged();
                 return null;
             case PInvoke.WM_SETFOCUS:
-                _view?.WindowState.OnSetFocus();
+                if (!_menuTakesFocus)
+                {
+                    _view?.WindowState.OnSetFocus();
+                }
+
                 return default(LRESULT);
             case PInvoke.WM_GETMINMAXINFO:
-                WindowPlacement.ApplyMinimum(window, _app.Builder.MainWindow.Minimum, lParam);
+                WindowPlacement.ApplyMinimum(window, Options.Minimum, lParam, CustomFrame);
                 return default(LRESULT);
             case PInvoke.WM_DPICHANGED:
                 WindowPlacement.OnDpiChanged(window, lParam);
@@ -282,6 +362,8 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
                 return default(LRESULT);
             case PInvoke.WM_DESTROY:
                 _destroyed = true;
+                EndTitleBar(window);
+                _taskbarButton?.Release();
                 DeleteBackground();
                 _owner.WindowDestroyed();
                 return default(LRESULT);
@@ -293,17 +375,29 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     /// <summary>Shows and restores the window and asks for the foreground, which the relaunching process allowed.</summary>
     public void BringForward(int arguments)
     {
+        var foreground = ShowInFront();
+        _log.Step($"relaunch with {arguments} arguments: window shown, foreground {(foreground ? "taken" : "refused")}");
+    }
+
+    /// <summary>A single-instance kind opened again: its window is restored and brought to the front (UI thread).</summary>
+    public void Focus()
+    {
+        var foreground = ShowInFront();
+        _log.Step($"window {Id} focused, foreground {(foreground ? "taken" : "refused")}");
+    }
+
+    private bool ShowInFront()
+    {
         if (PInvoke.IsIconic(_window))
         {
             PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_RESTORE);
         }
         else if (!PInvoke.IsWindowVisible(_window))
         {
-            PInvoke.ShowWindow(_window, SHOW_WINDOW_CMD.SW_SHOW);
+            PInvoke.ShowWindow(_window, _offscreen ? SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE : SHOW_WINDOW_CMD.SW_SHOW);
         }
 
-        var foreground = PInvoke.SetForegroundWindow(_window);
-        _log.Step($"relaunch with {arguments} arguments: window shown, foreground {(foreground ? "taken" : "refused")}");
+        return PInvoke.SetForegroundWindow(_window);
     }
 
     /// <summary>
@@ -322,6 +416,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         _state = State.Closing;
         _view?.EndRecovery();
         _owner.TeardownStarted();
+
+        // The main window's others, or a window's own modals, close with it, before it.
+        var othersClosed = Family?.TearDownFirst(this, deadline ?? 0) ?? Task.CompletedTask;
         if (!_failed)
         {
             _exitCode = exitCode;
@@ -339,6 +436,7 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
                 await bridge.RunPageCloseWorkAsync(Bounded(PageCloseWorkMilliseconds, deadline));
             }
 
+            _dialogs?.CloseOpen();
             var settled = bridge.CloseAsync("window closing");
             _log.Step("calls stopped");
             var first = await Task.WhenAny(settled, Task.Delay(Bounded(CommandSettleMilliseconds, deadline)));
@@ -351,8 +449,18 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             _ = _view?.TerminateRenderers();
         }
 
+        if (!othersClosed.IsCompleted)
+        {
+            // Windows destroys a window's owned windows with it: its modals go first, through their own teardown.
+            var others = await Task.WhenAny(othersClosed, Task.Delay(Bounded(OthersCloseMilliseconds, deadline)));
+            _log.Step(others == othersClosed ? "the windows closing first are closed" : "the windows closing first are still closing at the limit");
+        }
+
+        DismissMessages();
         _view?.Close();
         _log.Step("controller closed");
+        _files?.Close();
+        ReleaseModalOwner();
         if (_sessionEnding)
         {
             // Windows ended the process as soon as the window holding WM_ENDSESSION was gone, before the services' last
@@ -373,6 +481,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     /// </summary>
     public async Task StopAsync()
     {
+        // Off the UI thread: the windows' places still pending go to windows.json now.
+        Placements?.Flush();
+
         try
         {
             if (_bridge.Task.IsCompletedSuccessfully)
@@ -411,7 +522,14 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             return;
         }
 
+        if (_opened is null && _windows is not null)
+        {
+            // The app's C# code reaches its windows through IWindows from here on.
+            _running.Services.GetService<SparWindows>()?.Use(_windows);
+        }
+
         _guard = new CloseGuard(_app.Builder.CloseGuard, _running.Services, _log.Logger);
+        TaskbarHandle()?.WindowTaskbar.Reapply();
         _hangHook.Start(_running.Services);
         var pageLogger = _running.Services.GetService<ILoggerFactory>()?.CreateLogger(PageErrorLog.Category);
         _pageErrors = new PageErrorLog(pageLogger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System);
@@ -423,10 +541,11 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             SparDevelopment.IsSupported,
             _listenerReports ? _violations : null,
             _pageErrors,
-            new HostCommands(_running.Folders.DataRoot, ChooseSchemeAsync, _log.Logger));
+            new HostCommands(_running.Folders.DataRoot, ChooseSchemeAsync, _log.Logger),
+            HostWindow());
         if (_view is { } view && _state != State.Closing)
         {
-            _watch = WindowsPageHost.Watch(ui, _log, _window, _title, bridge, view, _hangHook, _automated, HeartbeatInterval());
+            _watch = WindowsPageHost.Watch(ui, _log, _window, _title, bridge, view, WindowsSharingRendererAsync, _hangHook, _automated, HeartbeatInterval());
             _watch.Start();
             if (SparDevelopment.IsSupported)
             {
@@ -446,6 +565,42 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     /// An unrecoverable failure: a message owned by the window, then the teardown with its exit code. In the automated
     /// mode nobody can answer, so the message goes to the log only.
     /// </summary>
+    /// <summary>
+    /// The window's grants and dialogs: the common item dialogs owned by this window, or the test host's fake when the
+    /// app runs under it (it registers one as a service). Revoked when the window closes.
+    /// </summary>
+    private HostWindow HostWindow()
+    {
+        var running = _running!;
+        var fake = running.Services.GetService<INativeFileDialogs>();
+        if (fake is null)
+        {
+            _dialogs = new FileDialogHost(_ui!, () => (nint)_window, _log);
+        }
+
+        var profile = running.Services.GetService<BrowserProfile>();
+        _files = new HostWindow(running.Dispatcher.Time, fake ?? _dialogs, profile is null ? null : profile.Contains)
+        {
+            Name = Name,
+            Id = Id,
+            Params = _opened?.Params ?? ReadOnlyMemory<byte>.Empty,
+            Access = Options.Access,
+            Windows = _windows,
+            Handle = (IAppWindow?)_opened?.Handle ?? _windows?.Main,
+            ZoomEnabled = Options.ZoomLimits.Enabled,
+            TitleBar = TitleBarShared,
+            Capture = _capture,
+            Find = this,
+            Menus = _source?.Menus ?? this,
+            Messages = running.Services.GetService<Dialogs.INativeMessages>() ?? this,
+            Printer = this,
+            PrintService = running.Services.GetService<Spar.Printing.PrintService>(),
+            FindBar = Options.FindBar,
+            Zoom = _view?.ZoomFactor ?? 1,
+        };
+        return _files;
+    }
+
     private void Fail(int exitCode, string message) => _ui?.Post(() =>
     {
         if (_state == State.Closing || _failed)
@@ -523,8 +678,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     }
 
     /// <summary>
-    /// The page's <c>setColorScheme</c> (any thread): the window takes the choice on its UI thread, as it takes a change
-    /// of the system's theme, and the task completes once it has. The bridge's host command saved it already.
+    /// The page's <c>setColorScheme</c> (any thread; the bridge's host command saved it already). The choice is the
+    /// app's, saved for its next start, so every one of its open windows takes it on the UI thread, as for a change of
+    /// the system's theme, and the task completes once they have.
     /// </summary>
     private Task ChooseSchemeAsync(bool? dark)
     {
@@ -535,15 +691,29 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
             return applied.Task;
         }
 
-        ui.Post(() => _ = ApplySchemeAsync(dark, applied), "colour scheme");
+        ui.Post(() => _ = ApplySchemeToAllAsync(dark, applied), "colour scheme");
         return applied.Task;
+    }
+
+    /// <summary>Every open window of the app in the chosen scheme (UI thread); <paramref name="applied"/> once all have it.</summary>
+    private async Task ApplySchemeToAllAsync(bool? dark, TaskCompletionSource applied)
+    {
+        try
+        {
+            var windows = Family?.All ?? [this];
+            await Task.WhenAll(windows.Select(window => window.ApplySchemeAsync(dark)));
+        }
+        finally
+        {
+            applied.TrySetResult();
+        }
     }
 
     /// <summary>
     /// The window colour, the title bar and the page's scheme (the profile's <c>PreferredColorScheme</c>, which
     /// <c>prefers-color-scheme</c> follows), together (UI thread). A test window also emulates the scheme on the page.
     /// </summary>
-    private async Task ApplySchemeAsync(bool? dark, TaskCompletionSource applied)
+    private async Task ApplySchemeAsync(bool? dark)
     {
         try
         {
@@ -568,10 +738,6 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
         catch (Exception exception)
         {
             _log.Error("The colour scheme could not be applied", exception);
-        }
-        finally
-        {
-            applied.TrySetResult();
         }
     }
 

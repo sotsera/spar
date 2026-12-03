@@ -72,6 +72,13 @@ public sealed class TrayMenu
         return this;
     }
 
+    /// <summary>A C# action declared with spar.Action, by its id.</summary>
+    public TrayMenu Item(string actionId)
+    {
+        _items.Add($"[{actionId}]");
+        return this;
+    }
+
     /// <summary>An item whose handler gets a service from the app's container. <paramref name="id"/> lets <see cref="ITray"/> change it later.</summary>
     public TrayMenu Item<TService>(string id, string label, Action<TService> handler)
         where TService : notnull
@@ -99,19 +106,4 @@ public interface ITray
     void SetChecked(string itemId, bool isChecked);
 
     void SetEnabled(string itemId, bool isEnabled);
-}
-
-/// <summary>Changes the app's windows at run time; injectable. The page reaches it only through the app's own contracts.</summary>
-public interface IWindows
-{
-    void Maximize();
-
-    void Restore();
-
-    void SetSize(int width, int height);
-
-    void Focus();
-
-    /// <summary>Turns capture protection on or off at run time; returns whether it took effect.</summary>
-    bool SetCaptureProtection(bool enabled);
 }

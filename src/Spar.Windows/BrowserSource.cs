@@ -33,5 +33,8 @@ internal sealed class BrowserSource
     /// </summary>
     public Func<bool, Task>? ColorSchemeChosen { get; init; }
 
+    /// <summary>The test's menus, which a test answers instead of a native menu taking the screen.</summary>
+    public Spar.AppWindows.IContextMenus? Menus { get; init; }
+
     public bool IsShared => SharedEnvironment is not null;
 }

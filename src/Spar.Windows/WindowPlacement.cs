@@ -41,7 +41,7 @@ internal static unsafe class WindowPlacement
     };
 
     /// <summary>The first start's bounds: a client area of <paramref name="size"/>, centred in the primary monitor's work area.</summary>
-    public static RECT Initial((int Width, int Height) size)
+    public static RECT Initial((int Width, int Height) size, bool customFrame)
     {
         var monitor = PInvoke.MonitorFromPoint(default, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTOPRIMARY);
         uint dpi;
@@ -52,7 +52,7 @@ internal static unsafe class WindowPlacement
         }
 
         var outer = new RECT { right = Scale(size.Width, dpi), bottom = Scale(size.Height, dpi) };
-        PInvoke.AdjustWindowRectExForDpi(&outer, Style, false, 0, dpi);
+        Adjust(&outer, dpi, customFrame);
         var width = outer.right - outer.left;
         var height = outer.bottom - outer.top;
 
@@ -68,6 +68,152 @@ internal static unsafe class WindowPlacement
         height = Math.Min(height, work.bottom - work.top);
         var left = work.left + ((work.right - work.left - width) / 2);
         var top = work.top + ((work.bottom - work.top - height) / 2);
+        return new RECT { left = left, top = top, right = left + width, bottom = top + height };
+    }
+
+    /// <summary>
+    /// A remembered place: the frame's corner at (<paramref name="left"/>, <paramref name="top"/>) in physical pixels and a
+    /// page of <paramref name="size"/> CSS pixels at that monitor's DPI; null when the corner is on no monitor now.
+    /// </summary>
+    public static RECT? Restored(int left, int top, (int Width, int Height) size, bool customFrame)
+    {
+        var monitor = PInvoke.MonitorFromPoint(new System.Drawing.Point(left, top), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL);
+        if (monitor.IsNull)
+        {
+            return null;
+        }
+
+        uint dpi;
+        uint unused;
+        if (PInvoke.GetDpiForMonitor(monitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, &dpi, &unused).Failed)
+        {
+            dpi = DefaultDpi;
+        }
+
+        var outer = new RECT { right = Scale(size.Width, dpi), bottom = Scale(size.Height, dpi) };
+        Adjust(&outer, dpi, customFrame);
+        return new RECT { left = left, top = top, right = left + outer.right - outer.left, bottom = top + outer.bottom - outer.top };
+    }
+
+    /// <summary>
+    /// A window of <paramref name="size"/> CSS pixels offset by <paramref name="offset"/> CSS pixels down and right from
+    /// <paramref name="previous"/>, back to the top left of its monitor's work area where it would leave it.
+    /// </summary>
+    public static RECT Cascaded(HWND previous, (int Width, int Height) size, int offset, bool customFrame)
+    {
+        if (!PInvoke.GetWindowRect(previous, out var before))
+        {
+            return Initial(size, customFrame);
+        }
+
+        var dpi = PInvoke.GetDpiForWindow(previous);
+        if (dpi == 0)
+        {
+            dpi = DefaultDpi;
+        }
+
+        var (width, height) = OuterSize(previous, size, customFrame);
+        var step = Scale(offset, dpi);
+        var left = before.left + step;
+        var top = before.top + step;
+        var info = new MONITORINFO { cbSize = (uint)sizeof(MONITORINFO) };
+        var monitor = PInvoke.MonitorFromWindow(previous, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL);
+        if (!monitor.IsNull && PInvoke.GetMonitorInfo(monitor, &info))
+        {
+            var work = info.rcWork;
+            if (left + width > work.right || top + height > work.bottom)
+            {
+                left = work.left;
+                top = work.top;
+            }
+        }
+
+        return new RECT { left = left, top = top, right = left + width, bottom = top + height };
+    }
+
+    /// <summary>The window's outer size for a page of <paramref name="size"/> CSS pixels at the window's own DPI.</summary>
+    public static (int Width, int Height) OuterSize(HWND window, (int Width, int Height) size, bool customFrame)
+    {
+        var dpi = PInvoke.GetDpiForWindow(window);
+        if (dpi == 0)
+        {
+            dpi = DefaultDpi;
+        }
+
+        var outer = new RECT { right = Scale(size.Width, dpi), bottom = Scale(size.Height, dpi) };
+        Adjust(&outer, dpi, customFrame);
+        return (outer.right - outer.left, outer.bottom - outer.top);
+    }
+
+    /// <summary>The size of the window's client area, which the page fills, in CSS pixels at the window's DPI.</summary>
+    public static (int Width, int Height) ClientSize(HWND window)
+    {
+        var dpi = PInvoke.GetDpiForWindow(window);
+        if (dpi == 0)
+        {
+            dpi = DefaultDpi;
+        }
+
+        if (!PInvoke.GetClientRect(window, out var client))
+        {
+            return (0, 0);
+        }
+
+        return ((int)Math.Round((client.right - client.left) * (double)DefaultDpi / dpi), (int)Math.Round((client.bottom - client.top) * (double)DefaultDpi / dpi));
+    }
+
+    /// <summary>The window's title.</summary>
+    public static string Title(HWND window)
+    {
+        var length = PInvoke.GetWindowTextLength(window);
+        if (length <= 0)
+        {
+            return "";
+        }
+
+        var text = new char[length + 1];
+        fixed (char* buffer = text)
+        {
+            var copied = PInvoke.GetWindowText(window, buffer, text.Length);
+            return new string(buffer, 0, copied);
+        }
+    }
+
+    /// <summary>
+    /// A modal's bounds: a client area of <paramref name="size"/> at its owner's DPI, centred on <paramref name="owner"/>,
+    /// and kept within the work area of the owner's monitor. An owner on no monitor (an offscreen test window) keeps
+    /// the modal centred on it, offscreen too.
+    /// </summary>
+    public static RECT CentredOn(HWND owner, (int Width, int Height) size, bool customFrame)
+    {
+        var dpi = PInvoke.GetDpiForWindow(owner);
+        if (dpi == 0)
+        {
+            dpi = DefaultDpi;
+        }
+
+        var outer = new RECT { right = Scale(size.Width, dpi), bottom = Scale(size.Height, dpi) };
+        Adjust(&outer, dpi, customFrame);
+        var width = outer.right - outer.left;
+        var height = outer.bottom - outer.top;
+        if (!PInvoke.GetWindowRect(owner, out var around))
+        {
+            return Initial(size, customFrame);
+        }
+
+        var left = around.left + ((around.right - around.left - width) / 2);
+        var top = around.top + ((around.bottom - around.top - height) / 2);
+        var monitor = PInvoke.MonitorFromWindow(owner, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL);
+        var info = new MONITORINFO { cbSize = (uint)sizeof(MONITORINFO) };
+        if (!monitor.IsNull && PInvoke.GetMonitorInfo(monitor, &info))
+        {
+            var work = info.rcWork;
+            width = Math.Min(width, work.right - work.left);
+            height = Math.Min(height, work.bottom - work.top);
+            left = Math.Clamp(left, work.left, work.right - width);
+            top = Math.Clamp(top, work.top, work.bottom - height);
+        }
+
         return new RECT { left = left, top = top, right = left + width, bottom = top + height };
     }
 
@@ -144,7 +290,7 @@ internal static unsafe class WindowPlacement
     }
 
     /// <summary><c>WM_GETMINMAXINFO</c>: the smallest window whose client area is <paramref name="minimum"/> at the window's DPI.</summary>
-    public static void ApplyMinimum(HWND window, (int Width, int Height) minimum, LPARAM lParam)
+    public static void ApplyMinimum(HWND window, (int Width, int Height) minimum, LPARAM lParam, bool customFrame)
     {
         if (minimum.Width <= 0 && minimum.Height <= 0)
         {
@@ -158,7 +304,7 @@ internal static unsafe class WindowPlacement
         }
 
         var outer = new RECT { right = Scale(minimum.Width, dpi), bottom = Scale(minimum.Height, dpi) };
-        PInvoke.AdjustWindowRectExForDpi(&outer, Style, false, 0, dpi);
+        Adjust(&outer, dpi, customFrame);
         var info = (MINMAXINFO*)lParam.Value;
         info->ptMinTrackSize.X = Math.Max(info->ptMinTrackSize.X, outer.right - outer.left);
         info->ptMinTrackSize.Y = Math.Max(info->ptMinTrackSize.Y, outer.bottom - outer.top);
@@ -176,6 +322,21 @@ internal static unsafe class WindowPlacement
             suggested->right - suggested->left,
             suggested->bottom - suggested->top,
             SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+    }
+
+    /// <summary>
+    /// <paramref name="outer"/>, a client area at <paramref name="dpi"/>, grown to the window around it: the system frame,
+    /// or for a page-drawn title bar (<paramref name="customFrame"/>) the frame without its caption and top border, which
+    /// the custom frame keeps inside the client area (<see cref="PageFrame"/>).
+    /// </summary>
+    private static void Adjust(RECT* outer, uint dpi, bool customFrame)
+    {
+        var top = outer->top;
+        PInvoke.AdjustWindowRectExForDpi(outer, Style, false, 0, dpi);
+        if (customFrame)
+        {
+            outer->top = top;
+        }
     }
 
     private static int Scale(int value, uint dpi) => (int)Math.Round(value * (double)dpi / DefaultDpi);

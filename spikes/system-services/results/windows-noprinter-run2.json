@@ -1,0 +1,357 @@
+{
+  "ownDialog": {
+    "timedOut": "no answer within 25 s",
+    "openWindows": [
+      {
+        "class": "Shell_TrayWnd",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "WindowsForms10.Window.8.app.0.21b46d2_r3_ad1",
+        "title": "system spike",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "EdgeUiInputTopWndClass",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "DummyDWMListenerWindow",
+        "title": "",
+        "process": "explorer",
+        "own": false
+      },
+      {
+        "class": "Progman",
+        "title": "Program Manager",
+        "process": "explorer",
+        "own": false
+      }
+    ],
+    "callMs": 25016.7415,
+    "uiGapMs": 308,
+    "appeared": [
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      },
+      {
+        "class": "#32770",
+        "title": "Print",
+        "process": "SystemProbe",
+        "own": true
+      }
+    ],
+    "pageEvents": []
+  },
+  "printDefault": {
+    "status": "PrinterUnavailable",
+    "callMs": 8.544,
+    "uiGapMs": 17,
+    "appeared": [],
+    "pageEvents": []
+  },
+  "showPrintUiSystem": {
+    "callMs": 0.6438,
+    "uiGapMs": 47.2,
+    "appeared": [
+      {
+        "class": "Chrome_WidgetWin_1",
+        "title": "",
+        "process": "msedgewebview2",
+        "own": false
+      }
+    ],
+    "pageEvents": [
+      {
+        "type": "beforeprint",
+        "at": 30218.70000000007,
+        "ticks": 1510,
+        "online": true,
+        "hostAt": 30487.9
+      },
+      {
+        "type": "afterprint",
+        "at": 30220.300000000047,
+        "ticks": 1510,
+        "online": true,
+        "hostAt": 30489.5
+      }
+    ]
+  },
+  "pdf": {
+    "a4-portrait-0": {
+      "ok": true,
+      "ms": 95.5164,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 51.4
+    },
+    "a4-portrait-1": {
+      "ok": true,
+      "ms": 147.9845,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 60.2
+    },
+    "a4-portrait-2": {
+      "ok": true,
+      "ms": 160.8113,
+      "bytes": 21106,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 31.4
+    },
+    "letter-landscape-0": {
+      "ok": true,
+      "ms": 64.0032,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 45.7
+    },
+    "letter-landscape-1": {
+      "ok": true,
+      "ms": 166.4209,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 37.4
+    },
+    "letter-landscape-2": {
+      "ok": true,
+      "ms": 83.7329,
+      "bytes": 21097,
+      "mediaBox": "/MediaBox [0 0 792 612]",
+      "uiGapMs": 40.3
+    },
+    "a4-no-margins-no-background-0": {
+      "ok": true,
+      "ms": 150.3486,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 31.6
+    },
+    "a4-no-margins-no-background-1": {
+      "ok": true,
+      "ms": 61.0649,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 36.7
+    },
+    "a4-no-margins-no-background-2": {
+      "ok": true,
+      "ms": 59.2156,
+      "bytes": 21082,
+      "mediaBox": "/MediaBox [0 0 594.95996 841.91998]",
+      "uiGapMs": 29.4
+    },
+    "stream": {
+      "ms": 90.1136,
+      "bytes": 21059
+    }
+  },
+  "pageEvents": [
+    {
+      "type": "ready",
+      "at": 136.90000000002328,
+      "ticks": 6,
+      "online": true,
+      "hostAt": 421.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 30218.70000000007,
+      "ticks": 1510,
+      "online": true,
+      "hostAt": 30487.9
+    },
+    {
+      "type": "afterprint",
+      "at": 30220.300000000047,
+      "ticks": 1510,
+      "online": true,
+      "hostAt": 30489.5
+    },
+    {
+      "type": "beforeprint",
+      "at": 34727.90000000002,
+      "ticks": 1736,
+      "online": true,
+      "hostAt": 34997.8
+    },
+    {
+      "type": "afterprint",
+      "at": 34735,
+      "ticks": 1736,
+      "online": true,
+      "hostAt": 35004.2
+    },
+    {
+      "type": "beforeprint",
+      "at": 34865.5,
+      "ticks": 1743,
+      "online": true,
+      "hostAt": 35134.8
+    },
+    {
+      "type": "afterprint",
+      "at": 34869,
+      "ticks": 1743,
+      "online": true,
+      "hostAt": 35138.1
+    },
+    {
+      "type": "beforeprint",
+      "at": 35059.90000000002,
+      "ticks": 1752,
+      "online": true,
+      "hostAt": 35329.2
+    },
+    {
+      "type": "afterprint",
+      "at": 35063.70000000007,
+      "ticks": 1752,
+      "online": true,
+      "hostAt": 35332.9
+    },
+    {
+      "type": "beforeprint",
+      "at": 35248,
+      "ticks": 1762,
+      "online": true,
+      "hostAt": 35517.2
+    },
+    {
+      "type": "afterprint",
+      "at": 35250.70000000007,
+      "ticks": 1762,
+      "online": true,
+      "hostAt": 35519.9
+    },
+    {
+      "type": "beforeprint",
+      "at": 35356.60000000009,
+      "ticks": 1767,
+      "online": true,
+      "hostAt": 35625.9
+    },
+    {
+      "type": "afterprint",
+      "at": 35359.30000000005,
+      "ticks": 1767,
+      "online": true,
+      "hostAt": 35628.4
+    },
+    {
+      "type": "beforeprint",
+      "at": 35547.80000000005,
+      "ticks": 1777,
+      "online": true,
+      "hostAt": 35817
+    },
+    {
+      "type": "afterprint",
+      "at": 35550.5,
+      "ticks": 1777,
+      "online": true,
+      "hostAt": 35819.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 35669.70000000007,
+      "ticks": 1783,
+      "online": true,
+      "hostAt": 35938.8
+    },
+    {
+      "type": "afterprint",
+      "at": 35672.5,
+      "ticks": 1783,
+      "online": true,
+      "hostAt": 35941.7
+    },
+    {
+      "type": "beforeprint",
+      "at": 35842.70000000007,
+      "ticks": 1792,
+      "online": true,
+      "hostAt": 36111.9
+    },
+    {
+      "type": "afterprint",
+      "at": 35846.60000000009,
+      "ticks": 1792,
+      "online": true,
+      "hostAt": 36115.8
+    },
+    {
+      "type": "beforeprint",
+      "at": 35925.90000000002,
+      "ticks": 1796,
+      "online": true,
+      "hostAt": 36195.1
+    },
+    {
+      "type": "afterprint",
+      "at": 35929.70000000007,
+      "ticks": 1796,
+      "online": true,
+      "hostAt": 36198.9
+    },
+    {
+      "type": "beforeprint",
+      "at": 36007.60000000009,
+      "ticks": 1800,
+      "online": true,
+      "hostAt": 36277.2
+    },
+    {
+      "type": "afterprint",
+      "at": 36010.80000000005,
+      "ticks": 1800,
+      "online": true,
+      "hostAt": 36280
+    }
+  ]
+}

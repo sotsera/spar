@@ -1,0 +1,43 @@
+{
+  "mode": "tray",
+  "identity": "uid",
+  "guid": "-",
+  "end": "clean",
+  "owner": "hidden",
+  "exe": "C:\\spar\\in\\Menus.Windows.exe",
+  "pngBytes": 281,
+  "iconSize": 16,
+  "icon": true,
+  "window": 197294,
+  "add": {
+    "ok": true,
+    "error": 0,
+    "version4": true,
+    "at": 86.7
+  },
+  "rect": "1338,775,1370,823",
+  "registryAfterAdd": [
+    {
+      "key": "15199488463295741829",
+      "path": "C:\\spar\\in\\Menus.Windows.exe",
+      "uid": 1,
+      "guid": null,
+      "tip": "Spike after delete",
+      "promoted": null
+    },
+    {
+      "key": "18040188696621472678",
+      "path": "{F38BF404-1D43-42F2-9305-67DE0B28FC23}\\explorer.exe",
+      "uid": null,
+      "guid": "{7820AE78-23E3-4229-82C1-E41CB67D5B9C}",
+      "tip": null,
+      "promoted": null
+    }
+  ],
+  "delete": {
+    "ok": true,
+    "error": 0
+  },
+  "rectAfterDelete": "hr 0x80004005",
+  "events": []
+}

@@ -46,6 +46,40 @@ public sealed class JourneyTests(SharedBrowser shared) : IClassFixture<SharedBro
     }
 
     [Fact]
+    public async Task An_image_pasted_into_a_page_shows_in_its_preview_and_the_view_is_remembered()
+    {
+        await using var notebook = await NotebookPage.OpenAsync(shared);
+        await notebook.CreateAsync("Groceries");
+
+        // A paste of a 1×1 PNG, as an image editor's copy makes it. A drop from the OS is the window journeys': it gives
+        // the page grants, which a page in a browser has no host to make.
+        await notebook.Editor.EvaluateAsync("""
+            (editor) => {
+              const bytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), c => c.charCodeAt(0));
+              const data = new DataTransfer();
+              data.items.add(new File([bytes], "shelf.png", { type: "image/png" }));
+              editor.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+            }
+            """);
+
+        var image = notebook.Page.GetByRole(AriaRole.Article, new() { Name = "Preview" }).GetByRole(AriaRole.Img, new() { Name = "shelf" });
+        await Expect(image).ToBeVisibleAsync();
+        await Expect(image).ToHaveJSPropertyAsync("naturalWidth", 1);
+        await Expect(notebook.Status).ToHaveTextAsync("Saved", new() { Timeout = 5_000 });
+        Assert.Single(Directory.GetFiles(Path.Combine(notebook.App.Folders.Data, "pages", "groceries.images"), "*.png"));
+
+        await notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Preview", Exact = true }).ClickAsync();
+        await notebook.Page.ReloadAsync();
+
+        // The page reloaded as at the next start: the same page, in the view chosen last.
+        await Expect(notebook.Page.GetByRole(AriaRole.Heading, new() { Name = "Groceries", Level = 2 })).ToBeVisibleAsync();
+        await Expect(notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Preview", Exact = true })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(notebook.Editor).ToHaveCountAsync(0);
+        await Expect(image).ToBeVisibleAsync();
+        notebook.AssertClean();
+    }
+
+    [Fact]
     public async Task A_taken_or_invalid_title_is_explained_in_the_form()
     {
         await using var notebook = await NotebookPage.OpenAsync(shared);
@@ -73,12 +107,12 @@ public sealed class JourneyTests(SharedBrowser shared) : IClassFixture<SharedBro
         await notebook.CreateAsync("Plans");
         await Expect(notebook.Status).ToHaveTextAsync("Saved");
 
-        // Another window saves first, through the app's own commands.
+        // This page has unsaved typing when another window saves, through the app's own commands: the live changes show
+        // the conflict at once, before this page's autosave would have found it.
+        await notebook.TypeAtEndAsync("\nFrom this window\n");
         var pages = new PagesClient(notebook.App);
         var page = Value(await pages.GetAsync(new PageRef("plans"), Token));
         Value(await pages.SaveAsync(new SavePage("plans", "# Plans\n\nFrom the other window\n", page.Revision), Token));
-
-        await notebook.TypeAtEndAsync("\nFrom this window\n");
         var banner = notebook.Page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "changed in another window" });
         await Expect(banner).ToBeVisibleAsync(new() { Timeout = 5_000 });
         await Expect(notebook.Status).ToHaveTextAsync("Not saved: changed elsewhere");
@@ -100,14 +134,23 @@ public sealed class JourneyTests(SharedBrowser shared) : IClassFixture<SharedBro
         var file = Path.Combine(notebook.App.Folders.Data, "pages", "old-notes.md");
         Assert.True(File.Exists(file));
 
+        // The confirmation is the OS's own message, which the test host answers: Cancel first, then Delete.
+        notebook.App.Dialogs.Choose("Cancel").Choose("Delete");
         await notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Page actions" }).ClickAsync();
         await notebook.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
-        var confirm = notebook.Page.GetByRole(AriaRole.Alertdialog);
-        await Expect(confirm).ToContainTextAsync("This cannot be undone.");
-        await confirm.GetByRole(AriaRole.Button, new() { Name = "Delete page" }).ClickAsync();
+        for (var waited = 0; notebook.App.Dialogs.Shown.Count == 0 && waited < 5_000; waited += 20)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(notebook.App.Dialogs.Shown);
+        Assert.True(File.Exists(file));
+        await notebook.Page.GetByRole(AriaRole.Button, new() { Name = "Page actions" }).ClickAsync();
+        await notebook.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete page…" }).ClickAsync();
 
         await Expect(notebook.Page.GetByRole(AriaRole.Heading, new() { Name = "Start your notebook" })).ToBeVisibleAsync();
         Assert.False(File.Exists(file));
+        Assert.All(notebook.App.Dialogs.Shown, asked => Assert.Equal("Delete \"Old notes\"?", asked.Title));
         notebook.AssertClean();
     }
 

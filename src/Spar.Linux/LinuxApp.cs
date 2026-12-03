@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Spar.AppWindows;
+using Spar.Health;
 using Spar.Hosting;
 using Spar.Linux.Interop;
 using Spar.Logging;
@@ -18,7 +21,7 @@ namespace Spar.Linux;
 /// services' disposal, with the main loop still running so the shutdown hang policy's prompt can show
 /// (<see cref="ShutdownWatch"/>), and the exit code.
 /// </summary>
-internal sealed class LinuxApp : IAppWindowOwner
+internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 {
     /// <summary>How long the process waits at exit for a relaunch handler that is still running.</summary>
     private const int RelaunchSettleMilliseconds = 3_000;
@@ -31,6 +34,9 @@ internal sealed class LinuxApp : IAppWindowOwner
 
     private readonly SparApp _app;
     private readonly HostLog _log = new();
+    private readonly AppHealth _health;
+    private readonly LinuxShell _shell = new();
+    private LinuxTray? _tray;
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly string _identity;
@@ -48,14 +54,20 @@ internal sealed class LinuxApp : IAppWindowOwner
     private SparRunningApp? _running;
     private MainLoop? _ui;
     private AppWindow? _window;
+    private AppWindowSet? _windowSet;
+    private Task<SparRunningApp>? _built;
+    private SparPageSecurity? _security;
     private ShutdownWatch? _shutdown;
     private SessionEndSignals? _signals;
+    private bool _endedCleanly;
     private DevServer.DevServerSession? _devServer;
     private Spar.Devtools.DevtoolsHost? _devtools;
 
     /// <summary>The running session end, once a signal started one: its final line and the log's flush.</summary>
     private Task? _sessionEnd;
     private int _sessionEnding;
+    private SystemServices.LogindEvents? _logind;
+    private SystemServices.LinuxNetwork? _network;
     private int _stopped;
 
     /// <summary>Completes once <see cref="Stop"/> has run: the run's last work, which a session end waits for within its budget.</summary>
@@ -73,21 +85,33 @@ internal sealed class LinuxApp : IAppWindowOwner
         _title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
+        _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
         _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
-        _profile = new BrowserProfile(_folders.Profile);
+        _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
         _promptAnswers = SparDevelopment.IsSupported ? DevelopmentTriggers.PromptAnswers() : null;
     }
 
     public int Run()
     {
+        // An installation file that cannot be used stops the start before anything else, with its key named.
+        if (_app.Builder.InstallationProblem is { } installation)
+        {
+            var refused = StartupFailure.ReportConfiguration(installation, AppWindow.StartFailedExitCode, Startup);
+            _log.Close();
+            return refused;
+        }
+
         // The levels first, so the host's first line is filtered as the app asked; logging.json is a small local file.
         var logging = _app.Builder.LoggingOptions;
         _levels = SparLogging.Levels(logging, _folders.DataRoot, SparDevelopment.IsSupported, out var problem);
         if (logging.WritesFile)
         {
-            _log.UseFile(_folders.Logs, _levels);
+            _log.UseFile(_folders.Logs, _levels, logging.FileRotation);
         }
+
+        // From here an unhandled exception leaves a crash record (the process's own handler, never a test process's).
+        CrashHandler.Install(_health, _log);
 
         _log.Info($"Host started {ProcessAgeMilliseconds():0} ms after the process; {BuildIdentity.Describe(_app.Catalog.BuildIdentity.Span)}.");
         if (problem is not null)
@@ -98,12 +122,19 @@ internal sealed class LinuxApp : IAppWindowOwner
         try
         {
             _log.Info($"App id {_identity}, folder {_folders.DataRoot}");
+            if (_app.Builder.Installation is { } installed)
+            {
+                _log.Info($"Installation file {installed.Path} sets {installed.Describe()}.");
+            }
+
             if (_app.Builder.BrowserOptions.Active() is { Length: > 0 } active)
             {
                 _log.Warn($"Browser opt-ins in force: {active}");
             }
 
-            return CheckThenRun();
+            var exitCode = CheckThenRun();
+            _endedCleanly = true;
+            return exitCode;
         }
         finally
         {
@@ -111,11 +142,30 @@ internal sealed class LinuxApp : IAppWindowOwner
             // (measured in the CI container: the services were disposed and the exit logged before the line).
             WaitForSessionEnd();
 
+            // The mark ends before the lock is released, so the next instance never takes a clean exit for a crash.
+            if (_endedCleanly && _instance is not null)
+            {
+                _health.End();
+            }
+
+            // The folders the app removes at exit go while this instance still holds the lock (the window's teardown
+            // waited for the web processes), the logs after the log closes.
+            var removing = _instance is not null && _folders.RemovedOnExit.Count > 0;
+            if (removing)
+            {
+                FolderRemoval.Remove(_folders, includeLogs: false, _log.Warn);
+            }
+
+            _log.Close();
+            if (removing && FolderRemoval.RemovesLogs(_folders))
+            {
+                FolderRemoval.Remove(_folders with { RemovedOnExit = [SparFolder.Logs] }, includeLogs: true, _ => { });
+            }
+
             // The socket closes before the lock is released, so no launch is acknowledged by a closing app.
             _signals?.Dispose();
             _instance?.Dispose();
             _shutdown?.Complete();
-            _log.Close();
         }
     }
 
@@ -132,13 +182,19 @@ internal sealed class LinuxApp : IAppWindowOwner
             request => LinuxPageHost.ShowShutdownPrompt(ui, _log, _promptAnswers, request),
             ExitNow);
         _instance?.StopListening();
+        CloseSecondaries();
     }
 
     /// <summary>
     /// The window is gone and its web processes have exited (loop thread): the rest of the shutdown runs off the loop,
-    /// which keeps running meanwhile so the shutdown prompt can show, and ends once the shutdown is done.
+    /// which keeps running meanwhile so the shutdown prompt can show, and ends once the shutdown is done, after the
+    /// app's other windows are gone too.
     /// </summary>
-    void IAppWindowOwner.WindowClosed() => _ = FinishAsync(_ui!);
+    void IAppWindowOwner.WindowClosed()
+    {
+        _mainClosed = true;
+        FinishWhenDone();
+    }
 
     /// <summary>Every WebKit process below this one: an app has one window.</summary>
     List<(int Id, string Name)> IAppWindowOwner.WebKitProcesses() => WebProcesses.Below(Environment.ProcessId);
@@ -173,6 +229,16 @@ internal sealed class LinuxApp : IAppWindowOwner
         _instance = claim.Instance;
         _log.Phase("single instance");
 
+        // The holder of the lock rotates the log, and turns the previous run's mark into its crash record if it never ended.
+        _log.File?.AllowRotation();
+        _health.Begin(_log.RunId);
+
+        // What a crash or a killed session left of the folders the app removes at exit (this run's log stays).
+        if (_folders.RemovedOnExit.Count > 0)
+        {
+            FolderRemoval.Remove(_folders, includeLogs: false, _log.Warn);
+        }
+
         if (CreateProfileFolder() is { } unusable)
         {
             return StartupFailure.ReportConfiguration(unusable, AppWindow.StartFailedExitCode, Startup);
@@ -192,6 +258,7 @@ internal sealed class LinuxApp : IAppWindowOwner
             return StartupFailure.Report(missing, Startup, gtkUsable);
         }
 
+        _health.EngineVersion = $"WebKitGTK {WebKit.webkit_get_major_version()}.{WebKit.webkit_get_minor_version()}.{WebKit.webkit_get_micro_version()}";
         _log.Phase("prerequisites checked");
 
         // The page security the build read, now: the engine's WebAssembly setting is part of it, and the environment
@@ -221,8 +288,18 @@ internal sealed class LinuxApp : IAppWindowOwner
         }
 
         var built = Task.Run(Build);
+        _built = built;
+        _security = security;
+        _windowSet = new AppWindowSet(builder, this, message => _log.Warn(message))
+        {
+            Placements = PlacementStore.Open(_folders.DataRoot, message => _log.Warn(message)),
+        };
         _window = new AppWindow(
-            _app, security, _log, _automated, _title, _folders, _profile, _hangHook, _promptAnswers, this);
+            _app, security, _log, _automated, _title, _folders, _profile, _hangHook, _promptAnswers, this, windows: _windowSet)
+        {
+            Family = _family,
+        };
+        _family.Add(_window);
         if (DevServer.DevServerSettings.IsSupported && _devServer is not null)
         {
             _window.UseDevServer(_devServer);
@@ -239,6 +316,7 @@ internal sealed class LinuxApp : IAppWindowOwner
         // Done already when the window ran; the handles native callbacks found it by go once nothing can call back.
         Stop();
         _window.Release();
+        ReleaseSecondaries();
         if (_noDisplay is { } closed)
         {
             return StartupFailure.Report(closed, Startup, gtkUsable: false);
@@ -278,6 +356,16 @@ internal sealed class LinuxApp : IAppWindowOwner
         {
             using var scope = ui.Enter("window start");
             _window!.Start(ui, theme, built);
+
+            // The icon once the services exist, set up on the loop, whose context its bus callbacks then run in.
+            _ = built.ContinueWith(
+                task => ui.Post(() => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(), "tray"),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+
+            // The machine's events and network once the services exist: logind is reached off the loop, GIO's monitor on it.
+            _ = built.ContinueWith(
+                task => StartSystemServices(ui, task.Result),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         }
         catch (Exception exception)
         {
@@ -315,6 +403,7 @@ internal sealed class LinuxApp : IAppWindowOwner
         {
             var outcome = await SessionEnd.RunAsync(ui, window, () => _stoppedWork.Task, start);
             _log.Step($"session end: {outcome.Text}; {signal} held {outcome.HeldMilliseconds:0} ms");
+            _health.End();
             _log.Close(SessionEnd.Left(start) > TimeSpan.FromMilliseconds(250) ? SessionEnd.Left(start) : TimeSpan.FromMilliseconds(250));
             if (!outcome.Finished)
             {
@@ -430,6 +519,21 @@ internal sealed class LinuxApp : IAppWindowOwner
 
         // The app's loggers write to the file the host opened at its start; the host closes it at process exit.
         Func<LogFile>? file = _log.File is { } opened ? () => opened : null;
+        // The OS services the app may inject, before Spar's own fallbacks; an app's own registration wins over both.
+        builder.Services.TryAddSingleton<IClipboard>(new LinuxClipboard(() => _ui));
+        builder.Services.TryAddSingleton<ICredentialStore>(new LinuxCredentials(builder.AppId));
+        builder.Services.TryAddSingleton<External.INativeShell>(_shell);
+        builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
+        if (builder.TrayOptions is not null)
+        {
+            _tray = new LinuxTray(builder.AppId, _log);
+            builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
+        }
+
+        builder.Services.TryAddSingleton(_health);
+        builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.LinuxPower(_log, _title));
+        builder.Services.TryAddSingleton<Machine.IEngineProcesses>(new SystemServices.WebKitProcesses());
+        builder.Services.TryAddSingleton(new SystemServices.LauncherEntry(_identity, _log));
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -455,6 +559,13 @@ internal sealed class LinuxApp : IAppWindowOwner
         return running;
     }
 
+    /// <summary>The power and session events and the network status, on the pool once the services exist.</summary>
+    private void StartSystemServices(MainLoop ui, SparRunningApp running)
+    {
+        _network = SystemServices.LinuxNetwork.Start(ui, running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
+        _logind = SystemServices.LogindEvents.Start(running.Services.GetRequiredService<Machine.SystemEventHub>(), _log, _title);
+    }
+
     /// <summary>On the loop, once the window is gone: the shutdown off the loop, then the watch completed and the loop ended.</summary>
     private async Task FinishAsync(MainLoop ui)
     {
@@ -473,6 +584,9 @@ internal sealed class LinuxApp : IAppWindowOwner
         {
             return;
         }
+
+        // The icon first, on every way out: a close, Quit and the session's end all end here.
+        _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
 
         try
         {
@@ -499,6 +613,8 @@ internal sealed class LinuxApp : IAppWindowOwner
                 _devServer?.Dispose();
             }
 
+            _network?.Stop();
+            _logind?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _log.Step("services disposed");
         }
@@ -579,8 +695,14 @@ internal sealed class LinuxApp : IAppWindowOwner
 /// app's backend. Apps never reference it; Spar.Sdk adds it for <c>SparPlatforms</c> that include linux.
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public sealed class SparLinuxHost : ISparHost, ISparTestWindowHost
+public sealed class SparLinuxHost : ISparHost, ISparTestWindowHost, External.IShellHost
 {
+    private readonly LinuxShell _shell = new();
+
+    External.IFileDanger External.IShellHost.FileDanger => _shell;
+
+    External.INativeShell External.IShellHost.NativeShell => _shell;
+
     public int Run(SparApp app)
     {
         ArgumentNullException.ThrowIfNull(app);

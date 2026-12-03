@@ -3,14 +3,32 @@
 import { decode, encode, protocolVersion, type BridgeMessage } from "./protocol.js";
 import type { CallError, CallErrorKind, CallName, CallOptions, Execution, Outcome } from "./results.js";
 import { finishSplash, hasSplash } from "./splash.js";
-import { traceCall } from "./tracing.js";
+import type { StreamHandle, StreamHost, StreamReceiver } from "./streams.js";
+import { traceCall, type CallSpan } from "./tracing.js";
 import { runCloseGuards, type CloseRequest, type GuardsOutcome } from "./windows.js";
 
 /** The host's channel for one document: strings both ways, never structured messages. */
 export interface BridgeChannel {
   send(message: string): void;
+  /**
+   * Sends a message with the files of a drop, which the host reads from the message itself (WebView2's
+   * `postMessageWithAdditionalObjects`). Only a channel whose host takes files that way has it; the others send the
+   * message alone, their host knowing the drop's files by itself.
+   */
+  sendWithFiles?(message: string, files: readonly File[]): void;
   /** Registers the listeners. `closed` runs when the channel can deliver nothing more (the host went away). */
   listen(received: (message: string) => void, closed: () => void): void;
+  /**
+   * Prepares a new channel for the same page after `closed` ran, so its next `send` is a new `hello`; false when there
+   * is none to open. Only a channel that can end while its page stays has it (loopback); the desktop hosts' channels
+   * end with their document. Never called while the channel is open.
+   */
+  reconnect?(): boolean;
+  /**
+   * The key a blob or resource address carries on this channel (`k=`), or none. Only a loopback channel has
+   * one: any local program can reach its port, and an `<img>` cannot send the page's token.
+   */
+  addressKey?(): string;
 }
 
 /** Returned by a decoder for a declared error code this client does not know (a newer backend). */
@@ -33,7 +51,7 @@ const confirmationTimeoutMs = 5_000;
  * pages"), and this connection ignores it. `close-request` and `close-ended` run the page's close guards (decision
  * "Two-stage close"); a host sends them only to a page that lists them.
  */
-const understoodTypes = ["open", "result", "failure", "event", "closing", "close-request", "close-ended"] as const;
+const understoodTypes = ["open", "result", "items", "end", "failure", "event", "closing", "close-request", "close-ended"] as const;
 
 interface Pending {
   readonly name: CallName;
@@ -43,14 +61,26 @@ interface Pending {
   cleanup: () => void;
 }
 
-export class Connection {
+/** An open stream: where its messages go, and whether the host has its stream message. */
+interface OpenStream {
+  readonly name: CallName;
+  readonly receiver: StreamReceiver;
+  sent: boolean;
+}
+
+export class Connection implements StreamHost {
   readonly #channel: BridgeChannel;
   readonly #pending = new Map<number, Pending>();
+  readonly #streams = new Map<number, OpenStream>();
   readonly #waitingForOpen: Array<() => void> = [];
   readonly #eventListeners = new Map<string, Set<(payload: string) => void>>();
   readonly #closingWork: Array<() => Promise<unknown>> = [];
   readonly #closeRequests = new Map<number, AbortController>();
-  #state: "opening" | "open" | "closed" = "opening";
+  readonly #contracts: string;
+  readonly #reopenWaiters = new Set<(open: boolean) => void>();
+
+  /** `lost`: the channel ended but can open again (loopback), when a subscription asks for it to resume. */
+  #state: "opening" | "open" | "lost" | "closed" = "opening";
   #readyCalled = false;
   #nextId = 1;
   #document: string | undefined;
@@ -58,8 +88,14 @@ export class Connection {
 
   constructor(channel: BridgeChannel, contracts: string) {
     this.#channel = channel;
+    this.#contracts = contracts;
     channel.listen(message => this.#receive(message), () => this.#closed());
-    this.#send({ type: "hello", protocol: protocolVersion, types: understoodTypes, contracts, payload: "" });
+    this.#hello();
+  }
+
+  /** The key blob and resource addresses carry on this channel; undefined on the desktop hosts. */
+  get addressKey(): string | undefined {
+    return this.#channel.addressKey?.();
   }
 
   /** The document id the host assigned in open; undefined until then. */
@@ -73,7 +109,9 @@ export class Connection {
   }
 
   /** Sends one call and resolves with its outcome; the promise never rejects. */
-  invoke(contract: string, command: string, request: string, decoder: Decoder<unknown>, options?: CallOptions): Promise<Outcome> {
+  invoke(
+    contract: string, command: string, request: string, decoder: Decoder<unknown>, options?: CallOptions, files?: readonly File[],
+  ): Promise<Outcome> {
     const name: CallName = { contract, command };
     const signal = options?.signal;
     if (signal?.aborted === true) {
@@ -81,7 +119,7 @@ export class Connection {
       return Promise.resolve(failure(name, "cancelled", "cancelled-before-start", "notStarted"));
     }
 
-    if (this.#state === "closed") {
+    if (this.#state === "closed" || this.#state === "lost") {
       return Promise.resolve(failure(name, "unavailable", "unavailable", "notStarted"));
     }
 
@@ -110,7 +148,7 @@ export class Connection {
         const call: BridgeMessage = span === undefined
           ? { type: "call", id, contract, command, payload: request }
           : { type: "call", id, contract, command, traceparent: span.traceparent, payload: request };
-        this.#send(call);
+        this.#send(call, files);
       };
       if (this.#state === "open") {
         send();
@@ -118,6 +156,92 @@ export class Connection {
         this.#waitingForOpen.push(send);
       }
     });
+  }
+
+  /**
+   * @internal Opens a stream or a subscription (streams.ts): its `items`, `end` and `failure` go to `receiver`. Sent
+   * once the channel is open; undefined when the channel is gone.
+   */
+  open(name: CallName, request: string, credits: number, receiver: StreamReceiver, span: CallSpan | undefined): StreamHandle | undefined {
+    if (this.#state === "closed" || this.#state === "lost") {
+      return undefined;
+    }
+
+    const id = this.#nextId++;
+    const stream: OpenStream = { name, receiver, sent: false };
+    this.#streams.set(id, stream);
+    const send = (): void => {
+      if (!this.#streams.has(id)) {
+        return;
+      }
+
+      stream.sent = true;
+      const { contract, command } = name;
+      this.#send(span === undefined
+        ? { type: "stream", id, contract, command, credits, payload: request }
+        : { type: "stream", id, contract, command, credits, traceparent: span.traceparent, payload: request });
+    };
+    if (this.#state === "open") {
+      send();
+    } else {
+      this.#waitingForOpen.push(send);
+    }
+
+    return {
+      credits: count => {
+        if (stream.sent && this.#streams.has(id)) {
+          this.#send({ type: "credits", id, credits: count, payload: "" });
+        }
+      },
+      cancel: () => {
+        if (!stream.sent) {
+          this.#streams.delete(id);
+          return false;
+        }
+
+        this.#send({ type: "cancel", id, payload: "" });
+        return true;
+      },
+    };
+  }
+
+  /**
+   * @internal After a lost channel, opens a new one for this page and resolves true once the host answers its `hello`
+   * with `open`; false when the attempt failed, `deadline` (a `Date.now()` value) passed or `signal` aborted, and always
+   * false for a channel that cannot open again. The new channel is a new document for the host: nothing of the old one
+   * is replayed, and the calls that were running already ended lost.
+   */
+  reconnected(deadline: number, signal: AbortSignal | undefined): Promise<boolean> {
+    if (this.#state === "open" || this.#state === "closed") {
+      return Promise.resolve(this.#state === "open");
+    }
+
+    if (this.#state === "lost") {
+      if (!this.#channel.reconnect!()) {
+        return Promise.resolve(false);
+      }
+
+      this.#state = "opening";
+      this.#hello();
+    }
+
+    return new Promise(resolve => {
+      const done = (open: boolean): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", aborted);
+        this.#reopenWaiters.delete(done);
+        resolve(open);
+      };
+      const aborted = (): void => done(false);
+      const timer = setTimeout(() => done(false), Math.max(0, deadline - Date.now()));
+      signal?.addEventListener("abort", aborted, { once: true });
+      this.#reopenWaiters.add(done);
+    });
+  }
+
+  /** @internal A stream's span, when the page's telemetry is on. */
+  span(name: CallName): CallSpan | undefined {
+    return traceCall(name.contract, name.command);
   }
 
   /**
@@ -153,10 +277,23 @@ export class Connection {
     this.#closingWork.push(work);
   }
 
-  #send(message: BridgeMessage): void {
-    if (this.#state !== "closed") {
-      this.#channel.send(encode(message));
+  #send(message: BridgeMessage, files?: readonly File[]): void {
+    if (this.#state === "closed" || this.#state === "lost") {
+      return;
     }
+
+    const text = encode(message);
+    if (files !== undefined && files.length > 0 && this.#channel.sendWithFiles !== undefined) {
+      this.#channel.sendWithFiles(text, files);
+      return;
+    }
+
+    this.#channel.send(text);
+  }
+
+  /** The hello that opens the document's channel, again after a reconnect: the same fingerprint and types. */
+  #hello(): void {
+    this.#channel.send(encode({ type: "hello", protocol: protocolVersion, types: understoodTypes, contracts: this.#contracts, payload: "" }));
   }
 
   #receive(text: string): void {
@@ -176,6 +313,12 @@ export class Connection {
         break;
       case "result":
         this.#result(message);
+        break;
+      case "items":
+        this.#items(message);
+        break;
+      case "end":
+        this.#end(message);
         break;
       case "failure":
         this.#failure(message);
@@ -207,6 +350,12 @@ export class Connection {
     for (const send of this.#waitingForOpen.splice(0)) {
       send();
     }
+
+    for (const waiter of this.#reopenWaiters) {
+      waiter(true);
+    }
+
+    this.#reopenWaiters.clear();
   }
 
   #result(message: BridgeMessage): void {
@@ -219,8 +368,31 @@ export class Connection {
   }
 
   #failure(message: BridgeMessage): void {
+    const stream = this.#takeStream(message.id!);
+    if (stream !== undefined) {
+      const { contract, command } = stream.name;
+      const kind = message.kind as CallErrorKind;
+      const execution = message.execution as Execution;
+      stream.receiver.failure({ kind, code: message.code!, execution, contract, command, ...failureNotes(message.payload) });
+      return;
+    }
+
     const pending = this.#take(message.id!);
     pending?.resolve(failure(pending.name, message.kind as CallErrorKind, message.code!, message.execution as Execution, failureNotes(message.payload)));
+  }
+
+  #items(message: BridgeMessage): void {
+    this.#streams.get(message.id!)?.receiver.items(message.payload, message.dropped);
+  }
+
+  #end(message: BridgeMessage): void {
+    this.#takeStream(message.id!)?.receiver.end(message.ok === true, message.payload);
+  }
+
+  #takeStream(id: number): OpenStream | undefined {
+    const stream = this.#streams.get(id);
+    this.#streams.delete(id);
+    return stream;
   }
 
   /** The page gave up waiting: ask the backend to stop, and report what it confirms, or an unknown outcome. */
@@ -241,6 +413,14 @@ export class Connection {
   }
 
   #fail(id: number, kind: CallErrorKind, code: string, execution: Execution): void {
+    const stream = this.#takeStream(id);
+    if (stream !== undefined) {
+      // A malformed message for a stream fails it, and the backend is asked to stop it.
+      this.#send({ type: "cancel", id, payload: "" });
+      stream.receiver.failure({ kind, code, execution, contract: stream.name.contract, command: stream.name.command });
+      return;
+    }
+
     const pending = this.#take(id);
     pending?.resolve(failure(pending.name, kind, code, execution));
   }
@@ -258,7 +438,13 @@ export class Connection {
 
   /** The host went away: a call it received may have run (`lost`); one it never received did not (`unavailable`). */
   #closed(): void {
-    this.#state = "closed";
+    // A channel that can open again leaves the page waiting for a reconnect; only a subscription asks for one.
+    this.#state = this.#channel.reconnect === undefined ? "closed" : "lost";
+    for (const waiter of this.#reopenWaiters) {
+      waiter(false);
+    }
+
+    this.#reopenWaiters.clear();
     for (const request of this.#closeRequests.values()) {
       request.abort();
     }
@@ -269,6 +455,11 @@ export class Connection {
       pending.resolve(pending.sent
         ? failure(pending.name, "transport", "lost", "unknown")
         : failure(pending.name, "unavailable", "unavailable", "notStarted"));
+    }
+
+    for (const id of [...this.#streams.keys()]) {
+      const stream = this.#takeStream(id)!;
+      stream.receiver.lost(stream.sent);
     }
   }
 

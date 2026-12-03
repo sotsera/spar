@@ -80,6 +80,13 @@ internal interface IPageWatchHost
     /// <summary>"Reload page": ends the page's process, then reloads the page once, without using up the automatic reload.</summary>
     void ReloadHungPage();
 
+    /// <summary>
+    /// The titles of the app's other windows whose pages run in the same process as this one, which "Reload page" would
+    /// end too; empty when the page has a process of its own (every window on WebKitGTK, and on WebView2 below
+    /// Chromium's process limit).
+    /// </summary>
+    Task<IReadOnlyList<string>> WindowsSharingRendererAsync();
+
     /// <summary>Shows a prompt owned by the window; it does not take the foreground.</summary>
     IHostPrompt ShowPrompt(HostPromptRequest request);
 }

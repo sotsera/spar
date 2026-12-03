@@ -164,11 +164,15 @@ public sealed class GeneratorTests
         string[] expected =
         [
             "new(\"catalog\", \"find\", 0, HandleCatalogFind),",
-            "new(\"catalog\", \"remove\", 30, HandleCatalogRemove),",
+            "new(\"catalog\", \"remove\", 30, HandleCatalogRemove) { SerialGroup = \"catalog-writes\" },",
             "new(\"catalog\", \"list\", 0, HandleCatalogList),",
             "new(\"catalog\", \"count\", 0, HandleCatalogCount),",
             "new(\"catalog\", \"clear\", 0, HandleCatalogClear),",
             "new(\"catalog\", \"rename\", 0, HandleCatalogRename),",
+            "new(\"catalog\", \"rows\", 0, null) { StreamHandler = HandleCatalogRows },",
+            "new(\"catalog\", \"scan\", 0, null) { StreamHandler = HandleCatalogScan },",
+            "new(\"catalog\", \"watch\", 0, null) { StreamHandler = HandleCatalogWatch, Capacity = 32 },",
+            "new(\"catalog\", \"level\", 0, null) { StreamHandler = HandleCatalogLevel, Capacity = 1, LatestOnly = true },",
             "new(\"ioStats\", \"read\", 0, HandleIoStatsRead),",
         ];
         Assert.All(expected, entry => Assert.Contains(entry, contracts, StringComparison.Ordinal));
@@ -176,14 +180,16 @@ public sealed class GeneratorTests
     }
 
     [Fact]
-    public void Only_class_contracts_are_registered_by_the_generated_code_and_interfaces_are_listed_for_the_start()
+    public void Only_class_contracts_are_registered_by_the_generated_code_interfaces_are_listed_for_the_start_and_every_contract_type_is_named()
     {
         var contracts = GeneratorHarness.Generate(Program + Fixtures.Catalog).Files["Spar.Contracts.g.cs"];
 
         Assert.Contains("AddScoped<global::CatalogService>(services);", contracts, StringComparison.Ordinal);
         Assert.DoesNotContain("AddScoped<global::IIOStatsService>", contracts, StringComparison.Ordinal);
         Assert.Contains("Interfaces =\n            [\n                new(\"ioStats\", \"IIOStatsService\", typeof(global::IIOStatsService)),\n            ],\n", contracts, StringComparison.Ordinal);
-        Assert.DoesNotContain("typeof(global::CatalogService)", contracts, StringComparison.Ordinal);
+        Assert.DoesNotContain("new(\"catalog\", \"CatalogService\"", contracts, StringComparison.Ordinal);
+        Assert.Contains("new(typeof(global::CatalogService), \"catalog\"),", contracts, StringComparison.Ordinal);
+        Assert.Contains("new(typeof(global::IIOStatsService), \"ioStats\"),", contracts, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -240,15 +246,143 @@ public sealed class GeneratorTests
         Assert.All(run.Files.Values, text => Assert.DoesNotContain('\r', text));
     }
 
+
+    [Fact]
+    public void A_settings_record_gets_its_serializer_and_a_catalog_line()
+    {
+        const string source = """
+            using Spar;
+
+            var app = SparApplication.Create(args, spar => spar.Settings(new Prefs("System", 50000, null)));
+            return app.Run();
+
+            public sealed record Prefs(string Theme, int BatchSize, Layout? Layout);
+
+            public sealed record Layout(int Width, int Height);
+
+            """;
+
+        var run = GeneratorHarness.Generate(source);
+
+        Assert.Empty(run.Errors);
+        var contracts = run.Files["Spar.Contracts.g.cs"];
+        Assert.Contains("new global::Spar.Runtime.SparSettingsSerializer<global::Prefs>(SparSerializers.ReadRecord_Prefs, SparSerializers.WriteRecord_Prefs),", contracts, StringComparison.Ordinal);
+        Assert.Contains("public static global::Layout ReadRecord_Layout(", contracts, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_blob_result_is_written_in_a_blob_scope_and_a_resource_hands_its_blob_to_the_host()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            using Spar;
+
+            var app = SparApplication.Create(args, _ => { });
+            return app.Run();
+
+            public sealed record Export(string Title, SparBlob File, SparBlob? Preview);
+
+            public sealed record PhotoKey(int Album, int Number);
+
+            [SparContract]
+            public sealed class FilesService
+            {
+                [SparCommand]
+                public Task<Export> ExportAsync(string title) => null!;
+
+                [SparCommand]
+                public Task<string> NameAsync() => null!;
+
+                [SparCommand, SparResource]
+                public Task<SparBlob?> PhotoAsync(PhotoKey request) => null!;
+            }
+
+            """;
+
+        var run = GeneratorHarness.Generate(source);
+
+        Assert.Empty(run.Errors);
+        var contracts = run.Files["Spar.Contracts.g.cs"];
+        Assert.Contains("new(\"files\", \"photo\", 0, HandleFilesPhoto) { IsResource = true },", contracts, StringComparison.Ordinal);
+        Assert.Contains("using var blobs = global::Spar.Runtime.SparBlobWrite.Begin(call);", Handler(contracts, "HandleFilesExport"), StringComparison.Ordinal);
+        Assert.DoesNotContain("SparBlobWrite", Handler(contracts, "HandleFilesName"), StringComparison.Ordinal);
+        Assert.Contains("call.Resource = result;", Handler(contracts, "HandleFilesPhoto"), StringComparison.Ordinal);
+        Assert.Contains("global::Spar.Runtime.SparBlobWrite.Write(writer, value);", contracts, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_request_with_grants_is_read_in_a_grant_scope_and_grants_are_written_both_ways()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Spar;
+
+            var app = SparApplication.Create(args, _ => { });
+            return app.Run();
+
+            public sealed record ImportRequest(FileGrant File, IReadOnlyList<FolderGrant> Folders, string Note);
+
+            public sealed record Picked(FileGrant File, FolderGrant? Folder);
+
+            [SparContract]
+            public sealed class ImportsService
+            {
+                [SparCommand]
+                public Task<int> ImportAsync(ImportRequest request) => null!;
+
+                [SparCommand]
+                public Task<long> SizeAsync(FileGrant file) => null!;
+
+                [SparCommand]
+                public Task<Picked> PickAsync(string title) => null!;
+            }
+
+            """;
+
+        var run = GeneratorHarness.Generate(source);
+
+        Assert.Empty(run.Errors);
+        var contracts = run.Files["Spar.Contracts.g.cs"];
+        Assert.Contains("using var grants = global::Spar.Runtime.SparGrants.Begin(call);", Handler(contracts, "HandleImportsImport"), StringComparison.Ordinal);
+        Assert.Contains("using var grants = global::Spar.Runtime.SparGrants.Begin(call);", Handler(contracts, "HandleImportsSize"), StringComparison.Ordinal);
+        Assert.DoesNotContain("SparGrants.Begin", Handler(contracts, "HandleImportsPick"), StringComparison.Ordinal);
+
+        // The scope is thread-static, so it ends with the read's try block, before the command's await: one disposed
+        // after the await cleared another thread and left a stale scope behind (M3's first CI run).
+        var import = Handler(contracts, "HandleImportsImport");
+        var scope = import.IndexOf("using var grants", StringComparison.Ordinal);
+        Assert.InRange(scope, import.IndexOf("try", StringComparison.Ordinal), import.IndexOf("catch", StringComparison.Ordinal));
+        Assert.True(scope < import.IndexOf("await", StringComparison.Ordinal));
+        Assert.Contains("global::Spar.Runtime.SparGrants.ReadFile(ref reader)", contracts, StringComparison.Ordinal);
+        Assert.Contains("global::Spar.Runtime.SparGrants.ReadFolder(ref reader)", contracts, StringComparison.Ordinal);
+        Assert.Contains("global::Spar.Runtime.SparGrants.Write(writer, value);", contracts, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_fingerprint_changes_with_the_wire_shape_and_only_with_it()
     {
         var original = Fingerprint(Program + Fixtures.Catalog);
         var reformatted = Fingerprint(Program + Fixtures.Catalog.Replace("public Task ClearAsync() => Task.CompletedTask;", "public Task ClearAsync()\n{\n    return Task.CompletedTask;\n}", StringComparison.Ordinal));
         var changed = Fingerprint(Program + Fixtures.Catalog.Replace("int Count,", "long Count,", StringComparison.Ordinal));
+        var resumes = Fingerprint(Program + Fixtures.Catalog.Replace("LatestOnly = true, Resume = SubscriptionResume.Manual", "LatestOnly = true", StringComparison.Ordinal));
+        var bigger = Fingerprint(Program + Fixtures.Catalog.Replace("Capacity = 32", "Capacity = 64", StringComparison.Ordinal));
 
         Assert.Equal(original, reformatted);
         Assert.NotEqual(original, changed);
+
+        // The page depends on a subscription's resume and events, not on the size of the backend's buffer.
+        Assert.NotEqual(original, resumes);
+        Assert.Equal(original, bigger);
+    }
+
+    /// <summary>One generated handler's text, from its signature to the next handler or the end.</summary>
+    private static string Handler(string contracts, string name)
+    {
+        var start = contracts.IndexOf($" {name}(global::Spar.Runtime.SparCallContext", StringComparison.Ordinal);
+        Assert.True(start >= 0, name);
+        var end = contracts.IndexOf("private static async", start + 1, StringComparison.Ordinal);
+        return end < 0 ? contracts[start..] : contracts[start..end];
     }
 
     private static string Fingerprint(string source)

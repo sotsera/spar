@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Channels;
 using Spar.Bridge;
+using Spar.Files;
 using Spar.Hosting;
 using Spar.HotReload;
 using Spar.Linux.Interop;
@@ -57,8 +58,11 @@ internal sealed class ScriptBridge
     private readonly List<byte[]> _outgoing = [];
     private readonly Task _reader;
     private readonly IDisposable? _backendUpdates;
+    private readonly Machine.PageSystemEvents _systemEvents;
     private readonly Func<bool?, Task> _chooseScheme;
     private HostCommands? _hostCommands;
+    private readonly Func<SparRunningApp, HostWindow> _makeWindow;
+    private HostWindow? _window;
     private nint _view;
     private Document? _current;
     private bool _flushPosted;
@@ -67,8 +71,10 @@ internal sealed class ScriptBridge
     /// <param name="violations">Where the relay's violation batches go; null when the listener does not report in this build.</param>
     /// <param name="chooseScheme">The window taking the page's <c>setColorScheme</c>, completing once it has (any thread).</param>
     public ScriptBridge(
-        MainLoop ui, HostLog log, Task<SparRunningApp> app, bool includeDetails, CspViolationLog? violations, Func<bool?, Task> chooseScheme)
+        MainLoop ui, HostLog log, Task<SparRunningApp> app, bool includeDetails, CspViolationLog? violations, Func<bool?, Task> chooseScheme,
+        Func<SparRunningApp, HostWindow> window)
     {
+        _makeWindow = window;
         _chooseScheme = chooseScheme;
         _ui = ui;
         _log = log;
@@ -76,6 +82,7 @@ internal sealed class ScriptBridge
         _includeDetails = includeDetails;
         _violations = violations;
         _reader = Task.Run(ReadAsync);
+        _systemEvents = Machine.PageSystemEvents.Listen(app, systemEvent => _ui.Post(() => SendEvent(Machine.SystemEventHub.PageEventName, Machine.SystemEventHub.PagePayload(systemEvent)), "system event"));
         if (BackendUpdates.IsSupported)
         {
             _backendUpdates = BackendUpdates.Listen(update => _ui.Post(() => SendBackendUpdate(update), "backend update"));
@@ -83,6 +90,9 @@ internal sealed class ScriptBridge
     }
 
     /// <summary>Raised on the loop when the current document reports <c>ui-ready</c>.</summary>
+    /// <summary>The window's grants, dialogs and drops, made with its first document's session; null before it.</summary>
+    public HostWindow? Window => Volatile.Read(ref _window);
+
     public event Action? DocumentReady;
 
     /// <summary>
@@ -239,6 +249,7 @@ internal sealed class ScriptBridge
     public async Task StopAsync()
     {
         _backendUpdates?.Dispose();
+        _systemEvents.Dispose();
         _incoming.Writer.TryComplete();
         await _reader;
     }
@@ -361,6 +372,12 @@ internal sealed class ScriptBridge
         _log.Info($"Hot Reload applied revision {update.Revision} ({update.TypeList}); {sent}.");
     }
 
+    /// <summary>The page's zoom changed: the current document hears it (loop thread); one not connected yet gets it as it opens.</summary>
+    public void SendZoom(double factor) => SessionOfCurrent()?.SendEvent(AppWindows.WindowCommands.ZoomEvent, AppWindows.WindowCommands.ZoomPayload(factor));
+
+    /// <summary>A host event for the current document (loop thread); one not connected yet starts from the window's state.</summary>
+    public void SendEvent(string name, ReadOnlyMemory<byte> payload) => SessionOfCurrent()?.SendEvent(name, payload);
+
     /// <summary>The current document's session, if it has connected (loop thread).</summary>
     private BridgeSession? SessionOfCurrent()
     {
@@ -400,10 +417,12 @@ internal sealed class ScriptBridge
 
             // One for the window, so the page's colour scheme choices are taken in the order sent, across documents.
             _hostCommands ??= new HostCommands(app.Folders.DataRoot, _chooseScheme, _log.Logger);
+            _window ??= _makeWindow(app);
             var session = new BridgeSession(
                 app.Dispatcher, app.Catalog.Fingerprint, document.Id, message => Send(document, message), _includeDetails)
             {
                 HostCommands = _hostCommands,
+                Window = _window,
             };
             session.Dropped += reason => _log.Warn($"Bridge, document {document.Id}: dropped {reason}");
             session.Ready += () => _ui.Post(() => Ready(document), "bridge ui-ready");

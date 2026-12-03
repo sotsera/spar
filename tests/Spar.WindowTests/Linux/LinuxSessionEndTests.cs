@@ -18,7 +18,7 @@ namespace Spar.WindowTests;
 [Trait("App", "BridgeProbe")]
 public sealed class LinuxSessionEndTests
 {
-    private const string Held = @"session end: (?<outcome>[^;]+); (?<signal>SIGTERM|SIGINT) held (?<ms>\d+) ms";
+    private const string Held = @"session end: (?<outcome>[^;\n]+); (?<signal>SIGTERM|SIGINT) held (?<ms>\d+) ms";
 
     [Theory]
     [InlineData("TERM")]

@@ -9,6 +9,8 @@ namespace Spar.WindowTests;
 /// SYSTEM). Switching the network on and off inside a guest that has none was not possible (decision record of 8c).
 /// </summary>
 [Trait(SandboxLane.Trait, "UserSession")]
+[Collection(nameof(UserSessionCollection))]
+[Trait("Surface", "Window")]
 public sealed class OfflineTests
 {
     [Fact(Explicit = true)]

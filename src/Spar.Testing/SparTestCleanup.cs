@@ -45,6 +45,12 @@ public static class SparTestCleanup
     public static IReadOnlyList<Exception> End(string testId) =>
         Watched.TryRemove(testId, out var watched) ? [.. watched.Failures] : [];
 
+    /// <summary>
+    /// The hook, before a test: why a test with the <c>Sandbox</c> trait (<paramref name="lanes"/>, its values) does not run
+    /// in this process, which the hook skips it with; null for every other test, and for a Sandbox test in its guest.
+    /// </summary>
+    public static string? SandboxSkip(IReadOnlyCollection<string> lanes) => SparSandbox.SkipReason(lanes);
+
     /// <summary>The id of the test running on the current flow, when the hook names it; null without the hook.</summary>
     internal static string? CurrentTest() => Volatile.Read(ref s_currentTest)?.Invoke();
 

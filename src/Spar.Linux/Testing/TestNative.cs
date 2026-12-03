@@ -218,6 +218,13 @@ internal static unsafe partial class TestNative
     public static partial int XRaiseWindow(nint display, nuint window);
 
     [LibraryImport(Xlib)]
+    public static partial int XGrabPointer(
+        nint display, nuint window, int ownerEvents, uint eventMask, int pointerMode, int keyboardMode, nuint confineTo, nuint cursor, nuint time);
+
+    [LibraryImport(Xlib)]
+    public static partial int XUngrabPointer(nint display, nuint time);
+
+    [LibraryImport(Xlib)]
     public static partial int XMoveWindow(nint display, nuint window, int x, int y);
 
     [LibraryImport(Xlib)]

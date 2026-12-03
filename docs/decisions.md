@@ -5385,3 +5385,843 @@ M2e's evaluation found that `spar tree` lists names and values but no text conte
 - **Runs:** Windows: `SceneTreeTests`, `SceneTests` and `PageApiTests` 15 of 15, `SceneTreeTests` alone three more times; `Spar.Tests` 840 passed, 7 skipped; `Spar.Tool.Tests` 148 of 148. Linux in WSL (a copy of `docs/evidence/m1c-blackbox/wsl.sh` with its own `base`, per the pitfall): the same three classes, 14 passed and 1 skipped (`Page_errors_reach_the_apps_log_through_the_host`, as before). M2a's devtools smoke against the Notebook on both systems (Windows on a desktop of its own, Linux on a private Xvfb): every command answered as before, and the tree after creating a page shows `e14 status: "Saved"` and `e13 paragraph "Nov 26, 2026, 11:05 PM": "Edited now"` (a paragraph named by its `title`), the same on both.
 - **Not run:** the template app itself through `spar tree` (its page is reproduced in the scene); the rest of `Spar.WindowTests`, the black-box and Sandbox lanes; `spar mcp`'s `tree`, which prints the CLI's text.
 - **The page engine is now about 1,650 lines,** above the 1,500 a C# or TypeScript file may have; `eng/check-size.cs` does not count JavaScript. Not changed here.
+
+## M3's decide-first questions (user decisions, 2026-11-27)
+
+Asked when M3 started (plan, "M3: communication breadth and the SQL Server tool"), on the decisions deferred to it (decision "Remaining decisions wait for their milestones") and its shape; the user accepted every recommendation:
+1. **M2 is merged before M3 builds on it:** PR #6 leaves draft and the user merges it; M3 branches from `main` as `m3`, and work drafted on `m3` cut from `m2` is rebased. Not taken: M3 on an unmerged M2.
+2. **Six slices in the order the SQL Server tool needs them,** each with its own exit: M3a streams and subscriptions; M3b serial groups, binary data and settings files; M3c files (dialogs with grants, drag and drop, clipboard, credentials); M3d windows (page-drawn title bar, placement, secondary and modal windows, zoom and find, screen-capture protection, the session end and renderer isolation across windows); M3e menus and dialogs (actions, context menus, shortcuts, native and JavaScript dialogs, opening links and files, tray and close to tray, the Sandbox tests for app authors); M3f system and diagnostics (printing and PDF, taskbar, power and session events, network status, resource usage, log rotation, crash records, `diagnostics.collect()`). Not taken: three large slices; one per service.
+3. **The SQL Server tool has a repository of its own,** created by the user, using Spar only as packages from a local feed this repository packs (a script in `eng/`) until Spar is published; it starts after M3a and gains each slice's features as they land. Not taken: a folder here; building it at the end.
+4. **Serial groups:** `[SparSerial("name")]` on a command or a contract; one call of a group at a time per app, in arrival order; a waiting call that is cancelled ends `cancelled` / `notStarted`; streams and subscriptions cannot join a group (a diagnostic). Not taken: refusing a call while its group is busy; groups per window.
+5. **Binary data, a spike first** on both hosts, `byte[]` in the message against an opaque `SparBlob` handle read on the app's own origin behind the bridge's checks; decided from its numbers, `byte[]` kept for small values. Not taken: binary bridge frames; base64 for everything.
+6. **Settings files:** `ISparSettings<T>` for a C# record, Spar's generated serializer, `settings.json` in the app's data folder, a schema version and migration step, a staged write and atomic replace, an unreadable file kept aside with a log line and the app on defaults; the page reaches settings through the app's own contracts. Not taken: a page settings API; a key-value store.
+7. **No native menu bar** in M3; notifications, deep links and file associations wait for M4's installer decision. Not taken: a menu bar now; unpackaged notifications now.
+8. **Windows Sandbox tests for app authors** in M3e: a public trait (`System`, `UserSession`) and fixture over Spar's internal runner, the user-session lane opt-in, documented as a recipe. Not taken: keeping it internal; a template project.
+
+## M3a's decide-first questions (user decisions, 2026-11-27)
+
+Asked at the start of M3a (plan, "M3a: streams and subscriptions"); the user accepted every recommendation:
+1. **The coalesced subscription is `[SparSubscription(LatestOnly = true)]`,** the name left "to settle in M3"; it keeps a capacity of 1, has no `gap`, and rejects `Capacity`. Not taken: `Coalesce = true`; `Mode = SubscriptionMode.Latest`.
+2. **Flow control:** a stream starts with 256 items of credit, which the page tops up once half is used; items travel in batches of at most 64 items or 64 KB, or what a 16 ms window collected; a subscription's buffer holds 256 items by default (`Capacity`), dropping the oldest with a `gap` that counts them. Each number is measured at the slice's exit against the round-trip budgets. Not taken: one item per message; unbounded subscription buffers.
+3. **A subscription resumes only on the same document's channel:** loopback's reconnect, and the backend's restart under `dotnet watch` or `spar reload` while the page stays, with backoff from 250 ms doubling to 5 s and a 30 s limit, ending `transport` / `lost`; a new document (a reload, a renderer's recovery) starts with no subscriptions. Not taken: resuming across documents.
+4. **Typed C# test clients:** a stream is `IAsyncEnumerable<Result<T, TError>>` (or of `T`); a subscription is an `IAsyncEnumerable` of an item that is a value, a declared error or an event (`Reset`, `Gap(count)`, `Reconnecting`, `Resumed`); the test host can drop and restore the channel to test resumption. Not taken: subscriptions without events in tests.
+5. **Tracing:** one span per stream or subscription, from its start to its end, with its item count, drops and resumes as attributes and the page's span as its parent; no span per item. Not taken: a span per batch.
+6. **The exit's proof:** the `copyJobs` and `status` contracts of `docs/app-model.md` leave `tests/AppModel/Real`'s exclusions and build through real Spar; the Notebook gains one live feature (pages changed by another window, as a subscription) with its window test; budgets of 20,000 subscription events a second delivered whole and 100,000 stream rows within the browser test's budget. Not taken: proof through Spar's own tests only.
+
+## M3a: streams and subscriptions (implementation record; choices for review; 2026-11-27)
+
+Built after decision "M3a's decide-first questions" (`docs/evidence/m3a-streams.md`; `docs/app-model.md` 3.2, 5 and 6.2; the `spar-app` skill's "Streams and subscriptions"). Choices made while building, for review:
+1. **Credits count items, not batches.** The `credits` field keeps its place in `stream` and `credits` (plan section 2c's table said "batches the page will accept"); decision item 2's 256 items needs it in items, which also bounds what a page can be sent to its window whatever the batch size. The SDK grants 256 and returns what it handed out once 128 were; the host keeps at most 2^20.
+2. **Batches** hold at most 64 items or 64 KB, or what a 16 ms window collected after its first item; an item after a quiet window (nothing sent for 16 ms) goes at once, so a slow producer's values are not held back 16 ms each. Every message of a stream, its terminal one included, is sent under the stream's lock, so nothing overtakes anything.
+3. **Streams have a limit of their own,** `BridgeOptions.StreamsOpen` (64 per document), and take no slot of `CallsInFlight`: a subscription stays open as long as its view, and 16 of them would otherwise stop every call. One more is refused `rejected` / `busy`; there is no queue for streams.
+4. **A subscription's end sends what its buffer holds whatever the credits** (at most its capacity), then the terminal message, so its last values and its failure arrive in order. A one-shot stream's batch only ever holds credited items.
+5. **A latest-only subscription keeps one slot on both sides.** On the host a newer value replaces the one not sent yet, and at most one value goes per window; on the page a newer batch replaces the value not read yet, and the replaced values' credits go back. Found while building: batching the newest value like the others sent up to 64 stale values in a burst.
+6. **Leaving a loop:** `break` sends `cancel` and resolves once the backend confirms, or throws `SparError` `transport` / `unconfirmed` after 5 s; an aborted signal drops the values not read yet, and only the confirmed end (`cancelled` / `stopped`) follows, so a view that unmounted never sees another value. A stream starts when the loop asks for its iterator, and is read once (a second iterator is a `TypeError`).
+7. **Spar stops a stream itself** with `response` / `serialization` / `stopped` and `itemsSent` when an item cannot be written (a `default` `Result` item included), and with `response` / `too-large` / `stopped` for an item over `MaxResultBytes`. A pull stream stops at its next item even when its code ignores the token, since the generated loop hands the call's token to every write.
+8. **The fingerprint covers what the page depends on:** a subscription's latest-only flag and resume, not its capacity, which is the backend's own.
+9. **Diagnostics:** SPAR017 (`[SparSubscription]` on a command that is not a stream) and SPAR018 (`Capacity` with `LatestOnly`, or a `Capacity` below 1, an explicit 0 included); a stream of `Result<TError>` is SPAR010. Not built: the decided "yield after an error" diagnostic, which needs flow analysis of the iterator.
+10. **Typed test clients** run a stream through the bridge's own `BridgeStream` (credits, batches, buffer) in `SparStreamClient`, public in `Spar.Runtime` for the generated clients; subscriptions yield `SparSubscriptionItem<T>` or `SparSubscriptionItem<T, TError>` (a value, the ending error, or a `SparSubscriptionEvent`: `Reset`, `Gap(Dropped)`, `Reconnecting(Attempt)`, `Resumed`), public in `Spar`. `SparTestApp.DropChannel()` and `RestoreChannel()` end the test clients' streams and, on the Browser surface, the loopback channels (`LoopbackHost.Drop`, which also refuses new ones with 503).
+11. **Resumption runs on a channel that can open again for the same page:** `BridgeChannel.reconnect` (optional; loopback has it). A lost channel leaves the connection `lost`: running calls end as before (`lost` or `unavailable`), a new call is `unavailable` at once, and only an automatic subscription asks for a new channel, with the same `hello`; the host sees a new document. **For review:** a new run of a dev session still reloads the page, as decided in M1d ("M1d step 2's shape"), so a subscription resumes after a lost channel to the same backend run, and after a backend restart only when the page stays, which today it does not; decision item 3 named the restart under `dotnet watch` or `spar reload` as a case. Keeping the page across a restart with the same contracts would change M1d's reload and is left for the user.
+12. **Tracing:** the page's span covers the whole stream or subscription, resumed runs included, and carries `spar.stream.kind`, `spar.stream.items` (received), and for a subscription `spar.stream.dropped` and `spar.stream.resumes`; each run's `stream` message carries its `traceparent`. The backend's span of each stream carries `spar.stream.kind`, `spar.stream.items` (sent) and `spar.stream.dropped`. `CallSpan` gained `set`.
+13. **Generated TypeScript:** each module imports only the SDK types and functions its commands use; `LatestOnlyEvents` names the events of a latest-only subscription (`Subscription<T, E, LatestOnlyEvents>`); `Result`, `Subscription`, `SubscribeOptions` and `LatestOnlyEvents` join `Call` and `CallOptions` as names a contract type may not take (SPAR004).
+14. **Page tests** script streams with `spar.stream(command)`: `push` (values pushed before the page subscribes wait for it), `gap`, `end`, `fail`, `failWith`, `opened`; a stream nobody scripted stays open with nothing, as a quiet subscription does.
+15. **The Notebook's live feature** is `pages.changes`, a subscription of every page created, saved or deleted, published by `PagesService` through a `PageChanges` hub with one queue per watcher. The list follows each change; an open page with nothing unsaved shows the new text; one with unsaved typing shows the conflict at once. The two conflict journeys now type before the other window saves: saving first lets the page follow the change, so the old order no longer reaches a conflict.
+16. **The app model:** `copyJobs` and `status` leave `tests/AppModel/Real`'s exclusions; `status` uses `IResourceUsage` from the stand-ins (`Planned`), which M3f replaces. The generated `copyJobs.d.ts` matches section 5's commands and imports line for line.
+17. **Budgets, proposed:** "100,000 stream rows over loopback, median: ≤ 1 s" and "20,000 subscription events a second over loopback: all delivered", for the plan's table; measured 294.50 ms and 506.20 ms for the rows (Windows, Linux), and all 20,000 events with the last at 1,027.20 ms and 1,008.80 ms after an offer spread over one second. Not added to the table without the user.
+
+- **Tests:** Windows, the whole solution 1,618 (1,505 passed, 0 failed, 113 skipped); the Notebook's end-to-end tests 32 (28 passed, 4 Sandbox skipped) in two runs in a row; `Spar.Tool.Tests` 148; the SDK 370 with TypeScript 6 and 7 checks. Linux, the CI lane in WSL on a fresh clone (everything but the 21 window and black-box tests that need Xvfb, which the lane has none of) and the window lane in Spar's CI image (window tests on CoreCLR and NativeAOT, black box, all passing) (`docs/evidence/m3a-streams.md`).
+- **Found and fixed while building:** the latest-only burst (item 5), the lock order between a closing session and a flushing stream, the values an abort left to a view that had unmounted, the span's item count. A browser journey timed out once at 30 s in one full run and never again; not explained.
+- **Not verified:** stream throughput on the desktop bridges (WebView2, WebKitGTK), which only the window journeys use, untimed; a resume across a backend restart (item 11); CI on `m3` (no pull request).
+
+## M3a's choices accepted (user decision, 2026-11-27)
+
+The user accepted the seventeen choices of decision "M3a: streams and subscriptions (implementation record; choices for review; 2026-11-27)" as built, item 11 included (a subscription resumes on a new channel for the same page; a dev session's new backend run still reloads the page, as M1d decided), and the two proposed budget lines, now in the plan's table: 100,000 stream rows over loopback, median ≤ 1 s, and 20,000 subscription events a second over loopback, all delivered. The user asked that streaming be tested on the desktop bridges (WebView2, WebKitGTK) too; until then the window journeys use subscriptions there without timing them.
+
+## Stream budgets on the desktop bridges (implementation record; choices for review; 2026-11-27)
+
+Asked by the user with decision "M3a's choices accepted". WindowHost gains `host.rows` (a stream) and `host.burst` (a subscription of 32,768), and `Spar.WindowTests`' `BudgetTests` measures the two loopback measures in its window, Release, on both lanes (`docs/evidence/m3a-streams.md`, "The desktop bridges"): 100,000 rows in 66.80 / 64.70 ms on WebView2 (CoreCLR / NativeAOT) and 184.00 / 136.00 ms on WebKitGTK; 20,000 events a second all delivered on both. Proposed for the plan's table, not added without the user: "100,000 stream rows on the desktop bridge, Release, median, Windows / Linux: ≤ 200 ms / ≤ 400 ms" and "20,000 subscription events a second on the desktop bridge: all delivered", measured from M3a on with the other window budgets.
+
+## Desktop stream budgets added (user decision, 2026-11-27)
+
+The user added the two lines proposed by decision "Stream budgets on the desktop bridges" to the plan's table as proposed: 100,000 stream rows on the desktop bridge, Release, median, at most 200 ms on Windows and 400 ms on Linux; 20,000 subscription events a second on the desktop bridge, all delivered.
+
+## M3b's decide-first questions (user decisions, 2026-11-27)
+
+Asked at the start of M3b (plan, "M3b: serial groups, binary data and settings files"); questions 2 and 4 were reshaped with the user and question 6 added, then the user accepted all six as the plan states them:
+1. **A call waiting for its serial group holds no call slot:** it waits in its group's own queue, counted in `QueuedCalls` and `QueuedBytes`; its time limit starts when it runs; every caller of the app shares the group; its span records the wait.
+2. **Binary data from the backend comes in two kinds.** Resources (`[SparResource]`), for data the backend can fetch again by a small key: the page gets an address per key (`photos.photo.url(42)`) and every load runs the command, nothing kept between loads, so a page may show any number. Handles (`SparBlob` in a result), for data that exists once: valid until released or the document goes; file and stream handles hold no memory; `byte[]` handles count against 512 MB per document, past which the new call fails and none is released silently; at most 10,000 per document. Both on the app's own origin, so `<img>` needs no widened policy. Not taken: a fixed count releasing the oldest (a gallery would break); one read only; `blob:` URLs.
+3. **Binary data to the backend stays a `byte[]` request** up to `MaxMessageBytes`; files the user picks or drops arrive as grants (M3c); an upload route waits for a consumer and a measurement.
+4. **Settings:** `spar.Settings(defaults)` declares the record; `ISparSettings<T>` with `Current`, `UpdateAsync(Func<T, T>)` and `WatchAsync`; a versioned file with migrations over `JsonObject`; missing properties take the defaults; staged writes and an atomic replace; an unreadable file kept aside. `settings.json` in the data folder by default, `s.File(path)` for this file alone, a named second record in its own file; a network file only with `s.AllowNetworkFile()`, with a local fallback copy when the share is unreachable and the change re-run when another machine wrote meanwhile. No secrets.
+5. **The exit's proof:** the features in `docs/app-model.md` through real Spar; the Notebook's view mode and last page in settings, and images in pages through resources or handles; a serial group in the app model and the test apps; a 12 MB binary read by the page on the desktop bridge, Release, median, at most 150 ms on both hosts.
+6. **Leaving nothing behind, and an installation file:** `f.EphemeralBrowserData()` (InPrivate, an ephemeral WebKit session); `f.RemoveOnExit(…)` for the profile, cache, data and logs, after the browser's processes exit, skipped while another instance runs, leftovers of a crash removed at the next start; `<app>.spar.json` beside the executable, read only after `spar.InstallationFile()`, deployment choices only (never security), environment variables expanded, unknown keys refused, keys the code may lock, what applied logged and shown by `spar doctor`.
+
+## M3b: serial groups, binary data and settings files (implementation record; choices for review; 2026-11-27)
+
+Built after decision "M3b's decide-first questions" (`docs/evidence/m3b-binary-data-settings.md`; `docs/app-model.md` 2, 3.2, 3.19–3.21 and 6.17). Choices made while building, for review:
+1. **Serial groups** are one first-in, first-out gate per group name in the app's dispatcher, so the page's calls, the typed test clients and the devtools share it. A call cancelled while it waits ends `cancelled` / `cancelled-before-start` / `notStarted`; the call's span gets `spar.serial.group` and `spar.serial.wait` (seconds). SPAR019 refuses an empty name and a stream or subscription in a group.
+2. **Settings files:** `{"version":N,"settings":{…}}`, written indented, staged in the same folder with write-through and moved over the file. A Development build's file is `<name>.Development.json`; under the test host every settings file, a chosen path included, lives under the test's own root (`data/settings-files/`). A record's serializer comes from the generator reading `spar.Settings(…)` in `Program.cs`; a settings type that is not a positional record is SPAR020, one holding a blob SPAR026. `WatchAsync` gives the current value, then each update, and keeps only the newest for a slow watcher. `Source` tells `File`, `Defaults`, `LocalCopy` or `NewerVersion`; an update that cannot be written throws `SparSettingsUnavailableException`.
+3. **A network settings file** keeps its local copy at `data/settings-copies/<name>.json`; before each update the share's file is read again and compared by its SHA-256, and the change runs again on the newer value when another machine wrote it.
+4. **Browser data in memory and removal at exit:** WebView2's InPrivate profile and WebKitGTK's ephemeral network session. Removal runs after the window's last frame: on Windows after the browser lets go of `EBWebView\lockfile` (at most 3 s), on Linux after the web processes exit; the logs go last, after the log file is closed. What a crash or a kill left is removed at the next start, after the single-instance claim, the logs excepted (the new run writes there at once). Not built: a removal at a Windows session end; the next start does it.
+5. **The installation file** takes `folders.{data,logs,profile,ephemeralBrowserData,removeOnExit}`, `settings.{file,allowNetworkFile}` and `settings.<name>.*`, and `logging` in `logging.json`'s shape (`level`, `categories`), applied over the code's levels with a user's `logging.json` still winning. It is read in Development builds too and never under the test host. Its values go in the first log line as `key = value`; `spar doctor` reads the file beside the app whose identity it read, with the app's own parser (linked into the tool), and lists it as information, or as an error when the app would refuse it (finding `installation-file`). Doctor cannot tell whether the app calls `spar.InstallationFile()`; its message says so.
+6. **A handle's wire form** is `{"id","contentType","size","name"}`, the id 128 random bits in hex, `size` a JSON number (sizes stay below 2^53, so it is not a `long`'s decimal string), `name` left out when there is none. The generated handler writes a result that can hold a blob in a scope on the writing thread; a write that fails or passes a limit releases the handles it made, and a result that fails later (over `MaxResultBytes`) keeps its handles until the document goes.
+7. **One store per app, one owner per document:** the hosts find a handle by its id without knowing the document; the limits (`BridgeOptions.MaxBlobs` 10,000, `MaxBlobBytes` 512 MB) count per document, and a stream's temporary file goes with its last handle. The page releases with the host's own `spar.releaseBlob`, which the bridge session answers; releasing twice is no error.
+8. **`SparBlobs.FromStreamAsync`** is a service, not a static `SparBlob.From…` as the decision wrote, because the temporary file goes in the app's cache folder (`blobs/`), which only the app's services know; files an earlier run left there are removed when the service is first made. `FromBytes` and `FromFile` are static.
+9. **Where a blob may be:** unary results and their records only; SPAR026 for a request, a stream's items, a declared error or a settings record. Streams of blobs are left for a consumer.
+10. **Resources** return `SparBlob` or `SparBlob?` (null is a 404) and take no declared errors; the request is a scalar or a record of scalars, not a `byte[]`, list or record, at most 4 KB as JSON in `r=`; SPAR027 otherwise. A load has call id 0 and no span; it runs in its own scope, its serial group and time limit included, and a page cannot call a resource through the bridge (`rejected` / `invalid-request`). An unknown command is a 404, a bad request a 400, any other failure a 500 with its code.
+11. **Serving:** GET and HEAD only, answered from a whole buffer (WebView2 reads the response on its UI thread, so the bytes are read on the thread pool first), without range requests. Images, audio, video, `text/plain`, `text/csv`, `application/json` and `application/pdf` are shown in place; every other type, HTML and SVG included, is a download with its name. Every blob response carries `Content-Security-Policy: sandbox; default-src 'none'`, except a PDF, which keeps the page's policy for the browser's viewer (not checked in the viewer yet).
+12. **The loopback key is the page's, not the document's:** the loopback channel makes 128 random bits when the page starts and sends them with each channel it opens (`X-Spar-Key`), so an address built before the channel opened, or kept across a resumed channel, still works; a load with an unknown key waits up to 5 s for a channel to register it. The decision said "a per-document key". The desktop hosts need none: they answer only their own WebView.
+13. **The SDK's `SparBlob`:** `url`, `contentType`, `size`, `name` (null for none), `bytes(signal?)` and `blob(signal?)` as promises that reject with an `Error` naming the status (a released handle is a 404), not `Call`s; `release()`. A resource is an object with `url(request)` in the contract module, typed `{ readonly url: (request) => string }`; the snapshot writes `resource of Spar.SparBlob`. Page tests make a blob with `spar.blob(bytes, contentType, name?)`, read from the fake, not the origin.
+14. **Typed test clients** read a handle as the `SparBlob` it refers to (`OpenRead()`), through the stores of the test host's apps in this process; a resource's method loads it as its address would (`SparTestApp.LoadResourceAsync`).
+15. **The Notebook** remembers its view mode (`Write`, `Split`, `Read`) and last page in `settings.json` through a `preferences` contract; a remembered page that is gone opens nothing. Images pasted or dropped into the editor go through `images.add` as a `byte[]` (PNG, JPEG, GIF, WebP, at most 3 MB, within the bridge's 4 MiB message), stored in `pages/<page>.images/` and deleted with the page; the Markdown names them `![name](image:<id>)` and the preview loads them from `images.image`'s address. An image from any other address is left out of the preview, since the page's policy would block it.
+16. **The app model** gains `spar.InstallationFile()` and `spar.Settings(…)` in `Program.cs`, `[SparSerial("copies")]` on `copyJobs.run`, and the `preferences` and `reports` contracts, which real Spar builds; section 6.17 shows the page's side, a resource in an `<img>` and a handle read then released, checked against the declarations real Spar writes.
+17. **Budget:** a 12 MB handle read by the page in 70.90 ms (CoreCLR) and 67.60 ms (NativeAOT) on WebView2 and 34.00 ms (NativeAOT) on WebKitGTK, medians of five, against the decided 150 ms.
+
+- **Tests:** see the evidence file; every new layer has tests on Windows, and the window, NativeAOT and black-box lanes ran in Spar's Linux CI image.
+- **Found and fixed while building:** a bridge session's `Dispose` could dispose its token source while another thread's `Close` was still cancelling it (a test app's teardown racing a loopback channel's end; older than M3b, made likelier by the handles' close); the folder move left `Spar.Tool`'s linked file at its old path for one commit (`6368cd2`, fixed in `b0ea761`).
+- **Not verified:** a network settings file on a real share; a Citrix server; a PDF handle in each host's viewer; CI on `m3` (no pull request).
+
+## M3b's choices accepted (user decision, 2026-11-27)
+
+The user accepted the seventeen choices of decision "M3b: serial groups, binary data and settings files (implementation record; choices for review; 2026-11-27)" as built, the four that depart from or add to the decided wording included: a handle's `size` as a JSON number (item 6), `FromStreamAsync` on the `SparBlobs` service (item 8), the loopback key made by the page rather than per document (item 12), and `bytes()` and `blob()` as plain promises (item 13).
+
+## M3c's decide-first questions (user decision, 2026-11-27)
+
+Asked at the start of M3c (plan, "M3c: files, drag and drop, the clipboard, credentials"); the user accepted all eight recommendations as the plan states them:
+1. **A spike first,** `spikes/file-drop`, on both hosts: how dropped files reach the host with their paths, and the Linux file dialog through the portal; the drop design is settled from its numbers.
+2. **Grants:** `{"id":"fg_…","name","size","access"}` (`fd_…` for folders), in results, requests and their records; resolved to the window's own grant before a command runs; tied to the window (they outlive a reload, revoked at its close), at most 1,000 per window, an optional expiry; C# reads the path, the page never.
+3. **The page reads and writes a grant** within the bridge's 4 MiB message; `file.blob()` for any size on the origin; writes are safe writes; larger writes go through a command.
+4. **The Linux file dialog** is `GtkFileDialog` through the portal; `unavailable` when no portal answers, no fallback dialog.
+5. **The backend's clipboard,** text only: a clipboard thread with a message-only window on Windows, `Busy` after about 100 ms; `GdkClipboard`'s asynchronous calls on Linux.
+6. **Credentials** in C# only (`ICredentialStore`: `Set`, `Get`, `Exists`, `Delete`; `NotFound`, `TooLarge`, `Unavailable`): Credential Manager on Windows (`<app id>/<name>`, 2,560 bytes, this machine, `Roaming()` opt-in), libsecret on Linux, never plain text; the page reaches them only through the app's own commands.
+7. **Tests:** fakes under the test host (dialogs, clipboard, credentials, dropped files); real dialogs in black-box tests driven through their events; the Credential Manager only in Windows Sandbox; libsecret in Spar's Linux CI image.
+8. **The exit's proof:** `docs/app-model.md` 3.6 and 3.7 and a credentials example through real Spar; the Notebook's import (dialog and drop), export (save dialog) and copy as Markdown (clipboard); the spike's drop numbers; no budget.
+
+## The drop design, from the file-drop spike (user decision, 2026-11-27)
+
+The spike `spikes/file-drop` (its `RESULTS.md`) ran on WebView2 158 and in Spar's Linux CI image (GTK 4.14.5, WebKitGTK 2.52). What it measured:
+- **WebView2:** the page's `drop` handler hands the host the dropped files with `chrome.webview.postMessageWithAdditionalObjects`, inside the event; the host reads each `CoreWebView2File.Path`, a folder's included. One file reached the host in 0.48–0.60 ms (median 0.56, 10 drops); 1,000 files in 205.6 ms. A `File` the page makes itself is refused in the page ("not a file on the disk"). A drop where the page has no handler raises `NewWindowRequested` for the file's `file:///` address. The drops were made through the DevTools protocol, which skips the window's OLE target (`AllowExternalDrop = false` did not stop them).
+- **WebKitGTK:** a `GtkDropControllerMotion` on the view reads the drag's `GdkFileList` about 1 ms after the drag enters (1 to 1,000 files, folders included), while WebKit keeps its own handling: `dragenter`, `dragover` and `drop` on the page's area. A capture listener in an isolated script world sees each real drop with `isTrusted: true`, its position and area, and a drop the page dispatches with `isTrusted: false` (median 0.87 ms from the drop). A `GtkDropTarget` of the host's own takes the drop from WebKit, whose drag state then stays stuck; declining it does not hand it back. The page gets no `File` objects from a drop, with WebKit's sandbox on or off: WebKit bugs 320301 and 323277. A drop with no handler asks to navigate to the file's `file://` address.
+- **The Linux file dialog:** with no `xdg-desktop-portal`, with or without a session bus, `gtk_file_dialog_open` opened GTK's in-process chooser ("Pick a File"); it never reports that no portal answered.
+
+Decided (the user accepted all five recommendations):
+1. **Drop areas** are declared by the page through the SDK, each by name; an area's handler receives grants, never `File` objects or paths. A drop outside every area stays refused by the navigation lock on both hosts.
+2. **Windows:** the SDK's listener on an area posts the event's files with `postMessageWithAdditionalObjects` inside the `drop` event, with the area's name; the host makes grants from the paths it reads and answers with them. The browser vouches that each is a file the user gave the page.
+3. **Linux:** the host's motion controller on the view reads the drag's file list when the drag enters; the bridge relay's world reports a trusted `drop` with its area; the host makes grants from that drag's list once, only after a trusted drop, and never from a page's message alone.
+4. **The Linux file dialog** first asks the session bus for `org.freedesktop.portal.FileChooser` (off the loop thread); without it the call is `unavailable` with the reason, and GTK's own chooser is never shown.
+5. **The Notebook's image dropped into the editor** moves to grants, since on WebKitGTK the page cannot read a dropped file itself.
+
+## M3c: files, drag and drop, the clipboard, credentials (implementation record; choices for review; 2026-11-27)
+
+Built after decisions "M3c's decide-first questions" and "The drop design, from the file-drop spike" (`docs/evidence/m3c-files-clipboard-credentials.md`; `docs/app-model.md` 3.6, 3.7 and 3.22). Choices made while building, for review:
+1. **The C# API adds to the decided shape:** `IFileDialogs` has `OpenAsync`, `OpenManyAsync`, `SaveAsync` and `OpenFolderAsync`, each with an options record (`Title`, `Filters`, `SuggestedName` for a save, `Access` for a folder, and `Expiry`, the grant's optional lifetime). `FileGrant` and `FolderGrant` read and write through `ReadTextAsync`, `ReadBytesAsync`, `OpenRead`, `WriteTextAsync`, `WriteBytesAsync` and `WriteAsync` (a safe write: a temporary file beside it, then a replace); a folder grant also lists, creates folders and deletes, every path relative and kept inside it (`OutsideFolder` for an absolute path, `..` or a link that leaves it).
+2. **Errors:** `FileDialogError` is `Dismissed`, `AccessDenied(Path)`, `Unavailable(Reason)` and `Busy` (a dialog already open for the window, or the window at its 1,000 grants); `FileAccessError` is `NotFound`, `AccessDenied`, `InUse`, `TooLarge(Limit)`, `GrantExpired`, `OutsideFolder(Path)`, `ReadOnlyGrant` and `Failed(Reason)`, the last for any other I/O failure (a full disk), which the decision did not name. Every limit is an `int`: a `long` would reach the page as a `bigint`.
+3. **No grant reaches the browser profile,** the folder Spar asked for or the one the browser reports using: a dialog's path inside either is `AccessDenied` with its path, and a drop holding one is `notAccepted` with its name.
+4. **The page's own file commands** run under the host contract `spar` (`openFile`, `openFiles`, `saveFile`, `openFolder`, `readFile`, `writeFile`, `fileBlob`, `listFolder`, `createFolder`, `deleteEntry`, `dropped`), through the same dispatch, scope and limits as the app's commands, so the test host, the loopback host and both desktop hosts answer them alike. A grant id the window does not hold (made up, another window's) is `rejected` / `invalid-request`; one past its expiry answers `grantExpired`.
+5. **A grant in a contract** is the wire kind `FileGrant` or `FolderGrant`, resolved to the window's own grant before the command runs (`SparGrants`); a grant in a settings record is SPAR028. The generated TypeScript types it as the SDK's `PickedFile` or `PickedFolder`.
+6. **Drop areas are elements, not names:** `files.dropTarget(area, { accept, folders, limit }, handler)` takes the area's element and returns a function that removes it, as plan section 3 decided on 2026-11-14; the drop design's item 1 said "each by name". The handler gets a `Result<DroppedItems, DropError>`, `DropError` being `notAccepted` (its name) or `tooMany` (its limit, 100 by default), checked by the host against the area's options sent with the drop. While a drag of files is over it, the area carries `data-spar-drop="over"` for its style.
+7. **The Linux host reads the drag's files 150 ms after the page's first trusted `dragenter`,** not when the drag enters the view as decision item 3 wrote: a read at the enter hung WebKit's drag about one drag in three in Spar's CI image, and every later drag in the process (pitfall "A host read of a drag's data at the moment WebKit reads it"). The relay's world posts `enter` and `drop` on a handler of its own; the window's `DropInbox` pairs the files of the drag that entered last with the trusted drop, and the page's `dropped` claims them once, waiting up to 5 s for the read.
+8. **On WebKitGTK an area takes a drag of `text/uri-list` as files,** since the page sees no `Files` type there; the host's check of the drop still decides what is a file.
+9. **The Linux file dialog's portal check** asks the bus for the `FileChooser` interface's `version` property on `org.freedesktop.portal.Desktop` (at most 10 s, off the loop); `Unavailable` names the missing file-chooser portal and the `xdg-desktop-portal` package.
+10. **The Windows dialogs** are the common item dialogs on the window's STA with the window as owner; a cancelled call or the window's close ends a dialog with `Close(ERROR_CANCELLED)`, which is `Dismissed`.
+11. **The clipboard:** `IClipboard` with `SetTextAsync` and `GetTextAsync`, text only, at most 4 MiB (`TooLarge`). On Windows one clipboard thread per process with a message-only window of class `Spar.Clipboard`, and three tries 33 ms apart before `Busy`; on Linux `GdkClipboard` on the loop. Without a host (the loopback host, a console app) `Unavailable`.
+12. **Credentials:** Credential Manager's generic credentials with target `<app id>/<name>`, `CRED_PERSIST_LOCAL_MACHINE`, or `CRED_PERSIST_ENTERPRISE` with `spar.Credentials(c => c.Roaming())`; libsecret's synchronous calls off the loop, with a schema named by the app id, one attribute (the name) and the label `<app id>: <name>`, in the default collection. A name is 1 to 256 characters without control characters (an `ArgumentException` otherwise); a secret at most 2,560 UTF-8 bytes on both OSes. `Unavailable` carries the store's reason.
+13. **The test host's fakes:** `SparTestFileDialogs` (`Choose(paths)`, `Dismiss()`, `Fail(error)`, `Shown`), `SparTestClipboard` (`Text`, `FailNext`), `SparTestCredentials` (`Stored`, `Store`, `Unavailable`); a window test drops real files with `SparLocator.DropFilesAsync(paths)`, through the DevTools protocol's drag events on Windows and an XDND source of the test's own on Linux. Page tests make a file with `spar.file(name, contents?, access?)`, read what was written with `spar.contents(file)` and drop with `spar.drop(area, files)`; `files.open`, `openMany` and `save` are scripted like any command.
+14. **The Notebook** imports Markdown files (a button with `openMany`, or a drop on the page list), exports a page through the save dialog, copies a page as Markdown to the clipboard through a `transfer` contract, and takes an image dropped into the editor as a grant (`images.addFile`).
+15. **The app model:** 3.6 and 3.7 show the dialogs, grants and drops as built; 3.22 is a saved-connections service with `ICredentialStore`, built through real Spar, as are `csvExport` and `recipes`, which no longer need stand-ins.
+16. **The Linux CI image** gains GNOME Keyring (16 packages, 6.1 MB), which the credential test starts on its private bus.
+
+- **Tests:** see the evidence file; every new layer has tests on Windows; the window, NativeAOT and black-box lanes and `Spar.Tests` ran in Spar's Linux CI image, and Credential Manager in Windows Sandbox's SYSTEM lane. One Notebook journey of M1's failed once in the image's NativeAOT lane and did not come back in eight reruns.
+- **Found and fixed while building:** a serial group's calls could reach their queue in the thread pool's order (older than M3c, from M3b; the place is now taken at admission); `Close` could cancel a disposed token source; the test's XDND source read an X event's type with its padding (it failed the drop tests in a full lane in the CI image, never in the drop tests alone); a telemetry test cancelled its subscription before the producer wrote its values; a subscription's buffer drained by a credit after a quiet moment went out one value first and the rest a window later (M3a's code; M3b's stream flake), and now goes as one batch.
+- **Not verified:** a drag from Explorer or a file manager (the OS's own drag; Windows' through the Sandbox lane, not run); a file dialog with a portal present, on Wayland, or in WSLg; the clipboard and the real dialog in Windows Sandbox (the user-session lane, which needs the user's permission); the Linux credential store without a Secret Service in an image that has GNOME Keyring (the bus starts it on demand); CI on `m3`.
+
+## M3c's choices accepted (user decision, 2026-11-27)
+
+The user accepted the sixteen choices of decision "M3c: files, drag and drop, the clipboard, credentials (implementation record; choices for review; 2026-11-27)" as built, the ones that depart from or add to the decided wording included: the added `OpenManyAsync`, `SaveAsync` and `Expiry` (item 1), `FileAccessError.Failed` and `int` limits (item 2), drop areas as elements rather than names (item 6), and the Linux host reading a drag's files 150 ms after the page's first trusted `dragenter` rather than when the drag enters the view (item 7). With that, `spikes/file-drop` closed: its `RESULTS.md` and `results/` moved to `docs/evidence/file-drop/`, and its code is in git history at commit `1aa99dc`, which the paths under `spikes/file-drop/` in the design records name.
+
+## M3d's decide-first questions (user decision, 2026-11-27)
+
+Asked at the start of M3d (plan, "M3d: windows"); the user accepted all nine recommendations as the plan states them:
+1. **A spike first,** `spikes/windows`, on both hosts with the app's own profile: the time and memory of a second window, how many renderers 1, 2, 4 and 8 windows on one origin get and what ending one does to the others, a modal on GTK 4 with and without a window manager, zoom and find on WebKitGTK; the renderer rule and a budget for opening a window are decided from its numbers.
+2. **One slice, built in steps, one exit:** window kinds and several windows; modals and closing; `IWindows`; placement and zoom remembered; the page-drawn title bar on both hosts; find in page; capture protection; the session end and the renderer rule.
+3. **Opening a window:** a kind's `Route` is a path of the same frontend; `params` are JSON (at most 64 KB) the host keeps for the window, read with `windows.params<T>()`, never in the address; several instances by default, `SingleInstance()` focuses the open one; a modal's result is `closeWith(value)`'s JSON, `dismissed` otherwise, dropped and logged when the opener's document went away.
+4. **Modals and closing:** modal to the opener only (disabled, the modal above it and centred on it), nested modals allowed; each window's own two-stage close, the main window closing the others first through their guards, a modal closed before its owner; the session end handled once per UI thread.
+5. **Placement and zoom** in `windows.json` in the data folder, keyed by kind, written off the UI thread after 500 ms of quiet: the main window and single-instance kinds remember size, position, maximized state and zoom; multi-instance kinds their last size and zoom, offset; modals their size and zoom, centred on the opener; off-screen places recentred; Wayland size and maximized only; `RememberPlacement(false)` per kind.
+6. **What the SDK draws** (caption buttons, find bar): DOM elements styled by one stylesheet the Spar Vite plugin adds to the bundle, themed by CSS variables and the page's colour scheme, replaceable by the app's own markup or `find.onRequest`.
+7. **A hung page among several windows:** "Reload page" ends only that window's renderer; where windows share one, Spar asks the engine for one per window where it can and the dialog names every window it reloads (confirmed by the spike).
+8. **`IWindows`** in C#: `Main`, `All`, `OpenAsync`, `Opened`/`Closed`; per window `Kind`, `Focus`, `Minimize`, `Maximize`, `Restore`, `SetSize`, `SetTitle`, `CloseAsync`, `SetCaptureProtection`; `ISparCall.Window` for a command's caller; the page's `windows` module the same for its own window.
+9. **Tests and the exit's proof:** window tests with several windows on both hosts; the title bar with real input (XTEST on Linux, the Sandbox's user-session lane with the user's permission); DPI and Narrator for the user; the Notebook's title bar, a page in its own window, a settings modal, find and remembered zoom; `docs/app-model.md` 6.7–6.9 through real Spar; a budget for opening a window from the spike.
+
+## The window design, from the windows spike (user decision, 2026-11-27)
+
+The spike `spikes/windows` (its `RESULTS.md`) ran on WebView2 158 and in Spar's Linux CI image (GTK 4.14.5, WebKitGTK 2.52, Xvfb with software rendering, with and without openbox), with an app's own profile and network session. What it measured:
+- **Opening a window:** a later window's first frame 54–68 ms after the request on WebView2 (median 59.2, 21 windows; the controller 17.3 ms of it), 128–195 ms on WebKitGTK (median 158.5, 42 windows); the first window, which starts the browser, 392–416 ms and 661–684 ms. Each later window adds about 26 MB of private memory on Windows, and about 141 MB on Linux under software rendering.
+- **Renderers:** one per window on both engines with 1, 2, 4 and 8 windows of one origin (up to the 9 opened); ending one window's renderer (`Process.Kill`, `webkit_web_view_terminate_web_process`) failed only that window, and every other page answered.
+- **Zoom:** per window on both; kept across a reload (a new document in the same view on Linux); a new window opens at 1.0. A Ctrl+wheel through the DevTools protocol did not zoom WebView2; WebKitGTK does not zoom on a real (XTEST) Ctrl+wheel or Ctrl+plus, and the page receives them.
+- **Find on WebKitGTK:** `WebKitFindController` counted and found the right matches, each signal 1–21 ms after the call (median 6.7).
+- **A modal on GTK 4:** `gtk_window_set_modal` kept every click from the owner and let the modal's own through, with and without a window manager; openbox placed the modal at the screen's top left, not over its owner.
+
+Decided (the user accepted all four recommendations):
+1. **"Reload page" ends only the hung window's renderer:** on Windows the renderer that holds the window's main frame (`GetProcessExtendedInfos`), on Linux the view's own web process, never every renderer of the environment. If that renderer also holds another window's main frame (past Chromium's process limit, never seen here), the dialog names those windows.
+2. **A budget for opening a window:** a later window's first frame within 150 ms of `windows.open` on WebView2 and 300 ms on WebKitGTK, Release, median, measured on Spar's own hosts, NativeAOT included (plan, "Provisional budgets").
+3. **Zoom:** the Linux host handles Ctrl+wheel and Ctrl+plus, minus and 0 itself; on Windows the browser zooms, and the host applies the window's limits and saves the zoom from `ZoomFactorChanged`. Window tests set the zoom through the host, since a synthetic Ctrl+wheel does not zoom.
+4. **Modal placement:** on X11 the host centres a modal on its owner itself; on Wayland the compositor places it.
+
+## M3d: windows (implementation record; choices for review; 2026-11-29)
+
+Built after decisions "M3d's decide-first questions" and "The window design, from the windows spike", in eight steps
+and the Notebook's windows (commits 8505052 … d2ebc57 on `m3`; `docs/evidence/m3d-windows.md`; `docs/design/hosts.md`,
+"Built in M3d step 1" to "step 8" and "Built with the Notebook's windows"; `docs/app-model.md` 6.3, 6.7, 6.8 and 6.9).
+Choices made while building, for review:
+1. **One browser per app, a view of its own per window.** On Windows each window is an `AppWindow` with an environment
+   object of its own on the app's profile, so they join one browser. On Linux each window is a view with a web
+   context of its own (the `spar` scheme is a context's) on the main window's network session.
+2. **A kind's route** is served with the frontend's page, an extension-less path falling back to it. **Params** are a
+   JSON object, not any JSON value. A kind name the build cannot read is SPAR107. The generated `ModalKind` union is
+   read from `Modal()`; a kind whose options the build cannot read goes in both unions.
+3. **A browser on loopback opens no window:** `windows.open` and `showModal` end `notOpened` with the reason, as they
+   do while the app closes.
+4. **The allow-list** is `Allow<T>()` or `Allow<T>(commands)`, resolved against the catalog's contract types at start;
+   Spar's own page commands stay allowed.
+5. **Modals:** `showModal` has `notOpened` beside `dismissed`; a single-instance modal already open comes to the front
+   and gives `notOpened`. `closeWith` closes without the guards and also closes a window that is not a modal, whose
+   value then goes nowhere. A result nobody waits for any more is dropped and logged.
+6. **On Linux every window has a GTK window group of its own,** so a modal (in its owner's group, transient for it)
+   blocks only its owner. On X11 the host centres it by `XMoveWindow` once it is realized.
+7. **The close order is the core's `WindowFamily`:** the main window asks every other first, the latest opened first;
+   any window asks its own modals first; one that stays open keeps the request open; a teardown waits at most 4 s
+   for the windows that close before it.
+8. **`IWindows`:** `Opened` and `Closed` are raised on the thread pool; `OpenAsync` throws for a modal kind or an
+   unknown one, and returns a `Result` only for `NotOpened`; `IAppWindow.CloseAsync` closes with `CloseReason.App`;
+   `SetSize` is in CSS pixels. A Windows test window minimizes and restores without activation and never maximizes,
+   which would bring it onto the person's screen; on Linux neither is checked, since the test display has no window
+   manager.
+9. **Placement:** `windows.json` keyed by kind, written 500 ms after the last change through a temporary file, only when
+   it changed. Sizes are the page's, in CSS pixels; positions the frame's corner in physical pixels on Windows and on
+   the X11 root on Linux, none on Wayland. A kind with several windows opens each 32 px from the last one open; a
+   remembered corner on no monitor opens centred.
+10. **Zoom:** on Windows the browser zooms and the host keeps the factor within the limits from `ZoomFactorChanged`,
+    reporting its own sets, which raise none; `Zoom(false)` turns the browser's zoom control off. On Linux the host's
+    capture-phase controllers step through a browser's levels, and the keys go on to the page.
+11. **The title bar on Windows** gives the caption to the client area (`WM_NCCALCSIZE`) and lets WebView2 move the
+    window from CSS `app-region`. `WM_NCHITTEST` answers the top resize band and the page's buttons from the cached
+    layout. One `WS_EX_TRANSPARENT` caption window above the view tracks the buttons itself with the mouse capture,
+    beyond the spike, which only kept the press across `WM_NCMOUSELEAVE`. UI Automation gets a provider with
+    `ProviderOptions_RefuseNonClientSupport`, and WebView2's drag-region windows are subclassed with hidden ones. The
+    subclass functions are imported by ordinal, since comctl32 5.82 exports them only so.
+12. **The title bar on Linux** uses a capture-phase legacy controller on the view: GTK's gestures never saw the motion,
+    since WebKit claims the press. Without a compositor GTK's solid frame took the presses on Close, so the window is
+    undecorated and the view resizes it from 6 px edges, without a resize cursor.
+13. **The SDK's title bar:** its buttons are out of the Tab order, as the system's are; labels come from
+    `data-spar-label-*`; the stylesheet is a linked `/spar.css` asset, every rule inside `:where()`; the bar's buttons
+    appear only after the host's `titleBar` event; `spar.titleBar` is refused for a system title bar. An empty
+    `data-spar-caption` and one of `"true"` (React's rendering) both get the standard buttons. Tests gained a
+    test-only `TitleBarHitAsync` probe and the public `SparMouse.DownAsync` and `UpAsync`.
+14. **Find in page:** the host commands `find`, `findNext`, `findPrevious` and `findStop` answer `{ count, index }`; the
+    event `findBar` turns on the SDK's bar. The bar is the body's first child; its own field's matches are left out of
+    the count and skipped. It clears the page's selection before a move (WebView2 starts from a selection it did not
+    make) and keeps the user's caret (WebKit moves the selection to its match). On Linux one request is with WebKit at
+    a time, the host keeping the active index; on Windows a move waits at most 1 s for `ActiveMatchIndexChanged`.
+15. **Capture protection** is set before a protected kind's window is shown. On Windows it needs build 19041
+    (`WDA_EXCLUDEFROMCAPTURE`); below it nothing is set, since `WDA_MONITOR` only blacks the window out. On Linux it is
+    never available, and a protected kind logs that once.
+16. **The session end runs once per app,** through the main window, which asks every other window's guards at the same
+    time as its own, from the same start, then tears them down within the same 4 s. On Windows the first
+    `WM_ENDSESSION` on a UI thread holds it; a later one, or one sent once the app's session end runs, returns at
+    once and joins the hold. A test process's windows share one thread, so a second test's session end joins the
+    first one's hold.
+17. **"Reload page" ends only the hung window's renderer** (step 1), and the dialog names the app's other windows whose
+    main frame that renderer also renders: on Windows looked up in at most 1 s before the dialog shows, on Linux
+    none, each view having its own web process. No shared renderer was produced to see it.
+18. **`setColorScheme` reaches every open window of the app,** since the choice is the app's and saved for its next
+    start; it had changed only the calling window. On Linux only the calling window's theme takes the portal's bus,
+    which it owns.
+19. **The Windows Sandbox user-session lane** closes a file dialog by `WM_CLOSE` to its window, since
+    `IFileDialog::Close` returned S_OK and left it open; its classes run as one serial collection; its UI Automation
+    dump writes "(gone while read)" for an element that goes while it is read. The user gave standing permission to
+    run the lane (2026-11-29).
+20. **The Notebook** has the page-drawn title bar (find, zoom, settings), a `page` kind any number of times running the
+    notebook's own state hook for one page, a `settings` modal limited to the preferences contract (theme and view
+    mode; its result gives the opener the view mode), `FindInPage()`, and zoom remembered by Spar. `NotebookSettings`
+    gains `Theme` with no migration: a file without it takes the default.
+21. **The app model's page blocks** also type-check against the real SDK and the client real Spar generates
+    (`tsconfig.real.json`, TypeScript 7 and 6), all but those of APIs from M3e and M3f.
+22. **The window budget** is measured in WindowHost's test window, where a window on Windows has an InPrivate
+    controller of its own: Windows 112.20–115.90 ms CoreCLR and 112.40–114.70 ms NativeAOT, Linux 95–99 ms (medians,
+    three runs a lane, n = 21), against 150 and 300 ms. The Production executable on the app's profile is not
+    measured.
+23. **`spikes/windows` is still open:** its `RESULTS.md` and `results/` move to `docs/evidence/windows/` when M3d is
+    accepted.
+
+- **Tests:** see the evidence file and the hosts design's step bullets. Every step has window tests on both hosts, in
+  the window and NativeAOT lanes, and core and SDK tests; the title bar and capture protection also passed with real
+  input and real screenshots in Windows Sandbox's user-session lane (38 of 38). The Notebook has 7 new page tests, a
+  command test and five window journeys on both hosts.
+- **Found and fixed while building:**
+  - A click that closes its window hung the test: WebView2 never completes a DevTools call pending when its controller
+    closes.
+  - Linux window teardowns needed more than 10 s in full parallel runs.
+  - comctl32 5.82's subclass exports exist only by ordinal.
+  - The engines' find quirks above.
+  - React's `"true"` caption.
+  - A `--spar-find-top` inside Tailwind's `@layer base`.
+  - Several test races: a note's page driven before its bridge connected, a capture status line below the fold, a
+    fragile log pattern.
+- **Not verified:**
+  - The title bar: Snap Layouts beyond a screenshot, other scales than 100 %, Narrator, a real window manager's move on
+    Linux, Wayland.
+  - Find: matches in iframes or a PDF, IME input, screen readers hearing the count.
+  - Capture protection against screen sharing by another app.
+  - A real sign-out with several windows open.
+  - A renderer shared by two windows.
+  - The window budget on the Production executable.
+- **Open:** in full parallel Linux window runs a page click sometimes has no effect (on the previous commits too), and
+  once eleven windows timed out starting; neither is explained (`docs/evidence/m3d-windows.md`, step 8).
+
+## M3d's choices accepted (user decision, 2026-11-29)
+
+The user accepted all 23 choices of decision "M3d: windows (implementation record; choices for review; 2026-11-29)"
+as they stand. The windows spike's `RESULTS.md` and `results/` moved to `docs/evidence/windows/`, as choice 23 said;
+its probes' code is in git history at commit 556b6ce under `spikes/windows/`. Still open from the record: the lost
+clicks and the one start-up stall in full parallel Linux window runs.
+
+## M3e's decide-first questions (user decision, 2026-11-29)
+
+The user accepted all ten recommendations of the plan's M3e section ("Decide first"), with one requirement the user
+added to the tray before accepting:
+1. **A spike first,** `spikes/menus-tray`: the popup menu at a page point on both hosts; the Windows tray icon in
+   Windows Sandbox; what a Windows icon leaves behind; the browser's dialogs as the OS's on both engines and an input
+   box for `prompt()`.
+2. **One slice in six steps:** page actions and shortcuts; native context menus; native dialogs, the browser's
+   included; opening things outside the app; C# actions, the tray and close to tray; Sandbox tests for app authors.
+3. **Shortcuts are handled in the page by the SDK,** a C# action's through the host; the plain editing keys stay with
+   a focused input.
+4. **C# actions:** `spar.Action<TService>(id, label, run, shortcut)`, their ids read by the build into a generated
+   `@spar/app/actions`; the tray's `.Item(id)` names one; a duplicate id fails at start.
+5. **Menus** hold actions, inline items, separators and one level of submenus, items disabled or checked;
+   `menus.show` answers once the menu closes, `dismissed` when nothing was chosen.
+6. **Dialogs:** `dialogs.message` with typed buttons and `IDialogs.MessageAsync`; `alert` and `confirm` as the same
+   message box and `prompt` as a small native input box, all answered through the engine's deferral.
+7. **Opening files and folders:** `spar.Shell(s => s.AllowOpening(…).AllowDangerous(…))`; "dangerous" is the OS's own
+   judgement; opening runs off the UI thread; `reveal` through the shell or `org.freedesktop.FileManager1`;
+   `shell.openExternal` only during a user activation.
+8. **The tray:** a PNG icon the build embeds; close to tray hides, minimizes where there is no tray; a fake tray in
+   the test host, the real Windows tray only in Windows Sandbox. **No phantom icons and no stray entries** (user): the
+   icon goes on every way out, a start removes a killed run's icon, a Production app keeps one entry under "Other
+   system tray icons" that does not multiply across updates, and Development and Test builds remove their own entry.
+   The icon's identity (a `uID` or a GUID from the app's id and executable path) is chosen from the spike.
+9. **Sandbox tests for app authors:** a public `[Sandbox(SandboxLane.…)]` trait in `Spar.Testing`, run by `dotnet test`
+   of the end-to-end project with `SPAR_SANDBOX=run` (the user-session lane only with `SPAR_SANDBOX_DESKTOP=allow`),
+   and a guide page.
+10. **The exit's proof:** window tests on both hosts, real input in the Sandbox's user-session lane, the Notebook's
+    actions, context menu, delete through `dialogs.message` and "Show in folder", the app model's 2, 3.5, 6.4, 6.5 and
+    6.6 through real Spar with their stand-ins removed, and a budget for showing a context menu from the spike.
+
+## The menus and tray design, from the menus-tray spike (user decision, 2026-11-29)
+
+The spike `spikes/menus-tray` (its `RESULTS.md`) ran on WebKitGTK 2.52 in Spar's Linux CI image (with and without
+openbox) and on WebView2 158 in Windows Sandbox (Windows 11 build 26100, 96 DPI), nothing on the host's desktop. What
+it measured:
+- **The popup menu:** on Linux a `GtkPopoverMenu` mapped 7.4–12.1 ms after the page's point reached the host (median
+  about 8 ms). On Windows `TrackPopupMenuEx` showed in 6–16 ms or 160–481 ms: slow in 7 of 10 runs as is (median
+  427.4 ms), in 2 of 10 with `SetFocus` on the host window first (median 14.7 ms). Windows highlights a disabled item
+  and passes the closing click to the page; GTK skips the item and swallows the click.
+- **The browser's dialogs:** answered later on both engines (WebView2's deferral; `webkit_script_dialog_ref` and a
+  later close), the page's script waiting and the window's thread free; a native input box for `prompt` on both.
+- **The notification-area icon:** no phantom after a kill on this build, either identity; a GUID's entry follows a
+  moved executable (Windows rewrites its path), a `uID` adds one per path; a deleted entry stays deleted after
+  Explorer restarts; a message-only window gets no `TaskbarCreated`; a PNG makes the icon at `SM_CXSMICON`.
+
+Decided (the user accepted all eight proposals):
+1. **The tray's identity is a GUID:** from the app's id alone in a Production build; from the app's id and the
+   executable's path in a Development or Test build, which removes its own entry once its icon is gone. A start
+   deletes its GUID's icon before adding it.
+2. **The icon's owner is a hidden top-level window,** never a message-only one.
+3. **The icon** is the app's PNG made into an icon at `SM_CXSMICON` for the DPI, made again when the DPI changes.
+4. **The Windows popup menu** is `TrackPopupMenuEx` from a posted call, with `SetFocus` on the host window first; the
+   slow cases left are chased while building.
+5. **The Linux popup menu** is a `GtkPopoverMenu` from a `GMenu`, its start at the point, without an arrow.
+6. **Each OS keeps its own menu behaviour** for disabled items and the closing click.
+7. **The browser's dialogs:** on Windows a task dialog on a thread of its own for `alert` and `confirm` and a dialog
+   from an in-memory template for `prompt`; on Linux `GtkAlertDialog` and a small modal window; both answered through
+   the engine's own deferral.
+8. **A budget:** a context menu shown within 50 ms of the page's request, median, on both hosts (plan, "Provisional
+   budgets").
+
+## The console harness's budget raised to 4 MB (user decision, 2026-11-29)
+
+The NativeAOT console harness (`tests/apps/Spar.Harness`, the core as a Production executable; plan, "Provisional
+budgets") measured 3,510,784 bytes on Windows with M3e step 3 (native dialogs), over its 3,500,000-byte budget; with
+step 2 (context menus) it was 3,495,936 bytes, so step 3's core code (the `showMessage` command and its checks, C#'s
+`IDialogs` with its records, the window's message seam) added 14,848 bytes. Removing a culture-formatted number from
+step 3's messages changed nothing measurable (the image grows in aligned blocks). The rest of M3e (opening things
+outside the app, C# actions, the tray) and M3f add more core code.
+
+Asked, the user chose "Raise to 4 MB" (the recommended option) over raising to 3.6 MB and over finding the bytes
+first. `Spar.BuildTests` asserts 4,000,000 bytes; the size is measured again at each slice exit, as before.
+
+## Black-box focus through the element's provider (implementation record; choices for review; 2026-11-30)
+
+`ProductionInputTests.Devtools_and_browser_keys_and_the_mouse_history_buttons_do_nothing` lost real keystrokes in the
+Sandbox's user-session lane in 3 of about 12 suite runs (2026-11-29: "Draft" lost at the first typing once, the last
+"x" lost twice; the window was the foreground each time). Measured in Windows Sandbox with the fixture reading the
+keyboard focus of the app's input state (`GetGUIThreadInfo`) after each step:
+- **The cause is the fixture's focus, not the host or the page.** The fixture gave a page element the focus with
+  `IUIAutomationElement::SetFocus`, then sent keys with `SendInput`. Normally the keyboard focus is then on the
+  browser's `Chrome_WidgetWin_1`; in 35 of about 900 calls it was on `Chrome_RenderWidgetHostHWND`, the browser's
+  accessibility window, on a fresh guest and after the window tests alike. Every key sent in that state was lost (7 of
+  7, the whole "Draft" of the original failure among them, reproduced with the same message) and the page showed no
+  focus, while UI Automation reported the field focused; with the focus on `Chrome_WidgetWin_1`, 374 of 374 typed
+  characters arrived. The host's `WM_SETFOCUS` forwarding never ran: the focus stayed inside the browser's windows. Why
+  UI Automation's `SetFocus` sometimes ends there was not found; the browser's process is not ours to trace.
+- **The test failed only when the focus before a typing landed there:** the 25 keys between are checked by what they
+  must not change, so a lost one passed unseen (once Ctrl+F was lost that way). Looped 25 times (15 on a fresh
+  guest, 10 after the window tests), the test passed although 28 of its 675 focus calls had landed on the
+  accessibility window.
+- **The element's provider gives the focus correctly:** `IUIAutomationLegacyIAccessiblePattern::Select` with
+  `SELFLAG_TAKEFOCUS` (the provider's `accSelect`) left the focus on `Chrome_WidgetWin_1` in 160 of 160 calls, every
+  character typed after them arriving.
+
+The fixture now (choices 1–2 are for review):
+1. **Focus goes through the element's provider:** `FocusAsync` (and with it the locator's `PressAsync` and `TypeAsync`)
+   calls `LegacyIAccessible.Select(SELFLAG_TAKEFOCUS)`, and UI Automation's `SetFocus` only for an element without that
+   pattern. New interop: `IUIAutomationLegacyIAccessiblePattern`'s slot 3; the slot test counts 9 interfaces.
+2. **Keys are not sent into the accessibility window:** before `PressAsync` and `TypeAsync` send keys, the
+   fixture reads the keyboard focus of the app's window and throws, sending nothing, when it is on
+   `Chrome_RenderWidgetHostHWND`, so a lost focus fails at once with the window named instead of later as a field that
+   did not change. The test's own failure message also names the window that had the keyboard focus. Not taken:
+   focusing again until the focus is right, which would hide a regression.
+
+- **Verified:** the suite `tests/Spar.SandboxTests` with `SPAR_SANDBOX_DESKTOP=allow`, 5 runs in a row, 39 of
+  39 tests each, `ProductionInputTests` both passing in all 5 (before the fix, 3 failures in about 12 runs); the UI
+  Automation slot test (9 interfaces); `eng/check-size.cs`.
+- **Not verified:** CI (the lane runs only on a developer's machine); whether a screen reader that calls UI
+  Automation's `SetFocus` leaves a real user's keyboard on that window too (not a test fixture matter, and not tried);
+  the find bar: in one failure the Notebook's Ctrl+F had opened the SDK's find bar behind the modal "New page" dialog,
+  which the test's "nothing happened" check does not see (it is not in the dump the dialog leaves), a separate question.
+
+## Sandbox tests for app authors take xUnit's own Trait (user decision, 2026-11-30)
+
+M3e step 6 was to give app authors `[Sandbox(SandboxLane.System)]` and `[Sandbox(SandboxLane.UserSession)]` (decision
+"M3e's decide-first questions", item 9). A probe in a throwaway project (xunit.v3 and xunit.v3.aot 4.0.3) found that this
+cannot work where the tests run: the guest runs the end-to-end tests published with NativeAOT, against xunit.v3.aot,
+which refuses an attribute implementing `ITraitAttribute` at compile time ("Interface-based attributes are not supported
+in Native AOT; please use TraitAttribute instead"), and xUnit's `TraitAttribute` is sealed (CS0509). On the reflection
+runner the custom attribute worked. In both flavours (the CoreCLR run and the published NativeAOT executable), a skip
+thrown from Spar.Sdk's per-test hook (`BeforeAfterTestAttribute.Before`) was reported as a skip.
+
+Asked, the user chose "Trait with constants" (the recommended option): `[Trait(SparSandbox.Lane, SparSandbox.UserSession)]`
+or `[Trait(SparSandbox.Lane, SparSandbox.System)]` on xUnit's own attribute, with Spar's constants; the SDK's hook skips
+such tests outside the guest, and the guest keeps the decided NativeAOT payload. Not taken: keeping `[Sandbox(…)]` with
+the guest's tests published for CoreCLR instead; shipping both spellings.
+
+## M3e: menus and dialogs (implementation record; choices for review; 2026-11-30)
+
+Built after decisions "M3e's decide-first questions", "The menus and tray design, from the menus-tray spike" and
+"Sandbox tests for app authors take xUnit's own Trait", in six steps and the Notebook's exit features (commits e9bd0c5
+… 124b337 on `m3`; `docs/evidence/m3e-menus-dialogs.md`; `docs/design/hosts.md`, "Built in M3e step 1" to "step 5";
+`docs/design/testing.md`, "Built for app authors in M3e step 6"; `docs/app-model.md` 2, 3.5, 6.4, 6.5 and 6.6;
+`docs/guide/sandbox-tests.md`). Choices made while building, for review:
+
+Actions and shortcuts (step 1):
+1. **A text field keeps Ctrl+C, V, X, Z, Y, A and Ctrl+Shift+Z,** the decision's five keys and the two Redo keys, and
+   every key without Ctrl or Alt; function keys and other Ctrl or Alt shortcuts still run there. A held key's repeats
+   and a key the page already handled (`defaultPrevented`) run nothing.
+2. **Matching a key:** a letter matches the letter typed (AZERTY's A runs Ctrl+A), or on a layout without Latin letters
+   the key at the letter's place (Russian "л" runs Ctrl+K); a digit matches with or without the layout's Shift. The
+   modifiers are Ctrl, Shift and Alt; Cmd, Meta or Win throws at the declaration. The OS comes from the host, and on
+   loopback from the browser's user agent.
+3. **An action has `enabled` and `checked`,** functions read when a key or a menu needs them; a disabled action leaves
+   its key to the page. A scoped action's id may repeat an app-wide one, and the newest scope wins. `run` may return
+   anything; a throw or a rejected promise is logged with the action's id.
+
+Context menus (step 2):
+4. **The page runs the chosen item:** the host sees labels, shortcut text and states, and answers an id the SDK gave the
+   item for this menu alone, so nothing the page runs crosses the bridge.
+5. **Inline items take no shortcut:** only an action's shortcut runs, so a shortcut beside an inline item would promise
+   a key that does nothing.
+6. **Limits and concurrency:** at most 500 items, labels and shortcut text of 1 to 256 characters, ids of at most 64,
+   checked by the SDK (`rejected` / `invalid-request`) and again by the host. One menu at a time per window: a second
+   request answers `dismissed` at once. A cancelled call ends its open menu and answers `dismissed`.
+7. **Each OS's details:** Windows gives the focus back to the page after the menu, its `WM_SETFOCUS` leaving the page
+   alone meanwhile. Linux answers after `closed` in a posted call, holding the popover until then; a disabled submenu
+   is a greyed item that opens nothing (GTK greys a submenu only through an action of its own); a shortcut becomes
+   GTK's accelerator, and one GTK would not read is left out rather than shown wrongly.
+8. **Window tests take menus through the test** (`app.Window.MenuAsync`, whose `Choose` refuses a missing, disabled or
+   submenu item): a test window never shows a native menu, which would take the screen. Real menus are checked with
+   real input in Windows Sandbox and on Linux's private Xvfb.
+
+Dialogs (step 3):
+9. **`kind` and `cancel`:** `kind` is the icon Windows shows (GTK's alert has none); `cancel` is the button Escape and
+   the close button choose, and without one they dismiss. **Limits:** 1 to 6 different buttons of 1 to 64 characters,
+   a title of at most 256 characters and a text of at most 4,096; a `default` or `cancel` that is not a button fails
+   `tsc`; C# options that are not valid throw `ArgumentException`.
+10. **C#'s `DialogError` adds `Unavailable(Reason)`** to `Dismissed`: a service's own work, with no call window, shows
+    over the main window, and before any window exists there is none. The page sees only `dismissed`.
+11. **Messages stack:** no one-at-a-time rule, unlike file dialogs.
+12. **Wording:** on Windows the app's name is the dialog's window title and the message's title its main instruction;
+    on Linux the title is the alert's message and the text its detail. The browser's dialogs use the OS's own OK and
+    Cancel (GTK's translations on Linux), except the Windows input box for `prompt`, whose buttons are English (an
+    in-memory template has no common buttons); localising it is left for later.
+13. **`beforeunload` is accepted at once** on both hosts, since closing goes through the two-stage close. A window's
+    open messages and script dialogs are taken down before the window goes, their calls answering `dismissed`. Test
+    windows keep answering the browser's dialogs in their page (`app.Page.AcceptDialogs`).
+
+Opening things outside the app (step 4):
+14. **`reveal()` takes a file too** and shows it selected in its folder (`SHOpenFolderAndSelectItems`,
+    `FileManager1.ShowItems`); on a folder it opens the folder. `IShell.RevealAsync` takes either grant.
+15. **`AllowDangerous(".reg")` declares the type too.** An extension is a dot and 1 to 31 letters, digits, `-` or `_`,
+    compared without case. A host that gives no judgement counts every file as dangerous.
+16. **Windows' judgement is `AssocIsDangerous` alone,** with no list of Spar's own: on build 26320 it flags `.crt`,
+    `.cer`, `.iso` and `.vhdx` too. **No handler:** `SEE_MASK_FLAG_NO_UI` still started the "How do you want to open
+    this?" chooser for `.txt` in the Sandbox, so Windows asks `AssocQueryString` for the type's own program first, and a
+    missing one, or only the chooser, is `noHandler`.
+17. **Linux's judgement:** an execute bit, a `.desktop` file, or an executable's content type (shell scripts included);
+    not `g_content_type_can_be_executable`, which is true for every text type. Without `org.freedesktop.FileManager1`,
+    showing falls back to the folder's default handler.
+18. **The page's user action** is the browser's transient activation, or a trusted click or key being handled right now:
+    WebKitGTK 2.52 reports `isActive` false inside a trusted click's own handler. It stays a page-level limit (plan 3c,
+    level 3); C#'s own links need none.
+19. **Tests keep the OS's judgement real:** the desktop hosts give their judgement and shell to the test session, which
+    replaces only the shell with `app.Shell`, so nothing opens on the machine running tests.
+
+C# actions, the tray and close to tray (step 5):
+20. **C# actions are always enabled and unchecked in the page:** their state lives in C#, and the page reads an
+    action's state synchronously as a menu opens. The tray shows the state `ITray` gives its items.
+21. **The generated `@spar/app/actions` registers the shortcuts when imported,** so the package's `sideEffects` names
+    `actions.js`, and only it. `actions` is a reserved contract name.
+22. **A window with an allow-list runs no C# action its list does not name** (`AllowActions("pause")`), checked at
+    start against `Program.cs`'s actions.
+23. **Tray items:** built-in (`Item("Open", TrayAction.ShowWindow)`), a C# action by id (`Item("pause")`, with the
+    action's label), and a tray-only item with a handler (`Item<TService>(id, label, handler)`); ids are shared with
+    the C# actions, so a clash fails at start. At most 64 items; a tooltip of at most 127 characters (Windows' limit).
+    A tray whose click runs a built-in action its menu lacks logs a warning at start, since some Linux panels send no
+    clicks; not an analyzer, because the click's action is known only at run time.
+24. **The icon's path is read wherever `Icon(…)` is called,** not only directly in `Create`, so an app may declare its
+    tray conditionally (WindowHost's `--tray`); a second, different path is SPAR109, an action the build cannot read
+    SPAR108.
+25. **The tray starts once the services exist and stops first on every way out,** on Windows also from `ProcessExit` and
+    `UnhandledException`. Windows' GUID is RFC 9562 version 5 (SHA-1) of the app's id in Production and of the id and
+    the executable's full path in upper case otherwise; the owner is a hidden top-level tool window of the UI thread.
+26. **Linux's StatusNotifierItem** builds its D-Bus values from GVariant's text format; a checked item is a `checkmark`
+    toggle only while checked, so an unchecked one shows no empty box; `SecondaryActivate`, `ContextMenu` and `Scroll`
+    do nothing.
+27. **Close to tray skips the guards:** hiding loses nothing, so the page's and the backend's guards are asked only when
+    the window really closes. Windows' Ctrl+C in a Development build's terminal closes as the app's own close.
+
+Sandbox tests for app authors (step 6):
+28. **The skip comes from the per-test hook** Spar.Sdk already compiles into test projects: a tagged test runs only in a
+    runner's guest, a `UserSession` one only in its user session, the reason naming the command. A project that turns
+    the hook off (`SparTeardownHook=false`) loses the skip.
+29. **Only end-to-end projects** (`SparBlackBoxTests`) get the run, and only with `SPAR_SANDBOX=run`: the payload is the
+    project in its own NativeAOT lane, published in-process after its build into `obj/sandbox-payload/`. Two lanes,
+    `System` then `UserSession`, in one sandbox; a lane without tagged tests does not run. Each guest test is a row,
+    each lane has a row that fails when it did not come back, and results go under
+    `<results>/<project>/sandbox-runs/<time>/`.
+30. **The user-session lane runs one test at a time** (`-parallel none`), for app authors and in Spar's own suite: two
+    of the Notebook's classes run at once fought over the guest's one desktop, mouse and keyboard.
+
+The Notebook and the exit:
+31. **The Notebook** declares its shortcuts as actions (New page Ctrl+N, Save Ctrl+S, Search "/", Settings Ctrl+, and a
+    new Export… Ctrl+E), has a native context menu on each page of its list, deletes through `dialogs.message` (Cancel
+    the default and the cancel button) in place of its own confirmation dialog, and offers "Show in folder" on an
+    export's notice through a new command, `transfer.revealExport`. The grant the save dialog gave is kept in memory
+    (`ExportedFiles`), so a page is shown only until the app closes.
+32. **The browser surface answers `dialogs.message` through `app.Dialogs`:** the loopback host's window took the test
+    host's file dialogs but not its messages, so a browser test's message was dismissed.
+33. **The context-menu budget is met** (50 ms, median): from a real right click to the menu shown, Windows Sandbox
+    (WindowHost's Production NativeAOT executable) 36.0 and 35.1 ms (35.6 ms in a later run), Linux under Xvfb 9.6 and
+    6.7 ms, 10 runs each, every run within it; none of the spike's 0.4 s Windows outliers in 20 runs with the focus
+    moved first. The console harness is 3,550,720 bytes, within its 4 MB.
+34. **The app model** builds 2, 3.5, 6.4, 6.5 and 6.6 through real Spar: `PlannedBuilder` and `PlannedWindow` are
+    removed, and `tsconfig.real.json` leaves out only printing (M3f).
+35. **`spikes/menus-tray` is still open:** its `RESULTS.md` and `results/` move to `docs/evidence/menus-tray/` when M3e
+    is accepted.
+
+- **Tests:** see the evidence file. Every step has SDK, core and window tests on both hosts; real menus, dialogs, the
+  shell and the tray with real input in Windows Sandbox's user-session lane, and menus, dialogs and the tray on Linux's
+  private Xvfb and bus. At the exit: `Spar.Tests` 1,122 passed (17 skipped); the SDK 505; the Windows window suite 181
+  passed (120 skipped); Spar's Sandbox suite 44 of 44, twice; the Notebook's page tests 34, command tests 14, browser
+  journeys 8 and window journeys 23 on Windows, and with `SPAR_SANDBOX=run` 6 of 6 in the Sandbox.
+- **Found and fixed while building:**
+  - `JsonElement.TryGetDouble` throws on a string; the SDK's `actions.d.ts` needed `lib.esnext.disposable`.
+  - A button name WindowHost already used ("Confirm").
+  - `SEE_MASK_FLAG_NO_UI` starting the chooser, and a chooser left open breaking the next test.
+  - CsWin32 generating `ShellExecuteEx` and `Shell_NotifyIcon` for one architecture only, and `SHParseDisplayName` with
+    a dozen COM interfaces: all declared by hand.
+  - The tray's rectangle is empty for a moment after Explorer restarts; a window test without the `Surface` trait
+    failed the process's one-time window check; the test host disposed an ended app's services before stopping its
+    tray.
+  - The real tray test started `explorer.exe` while Windows was already restarting the shell, and the File Explorer
+    window that opened failed the capture check after it (it now waits for the shell; that order has not run since).
+  - Lost keystrokes in the Notebook's Sandbox input tests (decision "Black-box focus through the element's provider").
+- **Not verified:** a real GNOME or KDE panel, Wayland, Windows 10, scales other than 100 % (the tray icon at 125–200 %
+  is in the plan's table of checks that need the user), the icon's `WM_DPICHANGED` path, Win+B to the icon, screen
+  readers on menus, dialogs and the tray, right-to-left layouts, a second monitor, IME composition during a shortcut, a
+  portal-only Linux desktop, an app made from the template with the Sandbox run, a real `spar dev` run's tray entry
+  removal on the user's desktop, and CI on `m3`.
+- **Open:** in full parallel Linux window runs single tests still fail under load, each passing alone (as in M3d).
+
+## M3e's choices accepted (user decision, 2026-11-30)
+
+The user accepted all 35 choices of decision "M3e: menus and dialogs (implementation record; choices for review;
+2026-11-30)" as they stand, after asking how other software matches shortcuts on non-Latin keyboard layouts (choice 2;
+answered from general knowledge, not measured). The menus-tray spike's `RESULTS.md` and `results/` moved to
+`docs/evidence/menus-tray/`, as choice 35 said; its probes' code is in git history at commit 9d7680b under
+`spikes/menus-tray/`. Still open from the record: single tests failing under load in full parallel Linux window
+runs.
+
+## M3f's decide-first questions (user decision, 2026-11-30)
+
+The user accepted all eleven recommendations of the plan's M3f section ("Decide first"), after asking why the tray
+uses a hidden window (it is a top-level window because a message-only one misses `TaskbarCreated`, and the icon
+belongs to the app rather than to a page window; power broadcasts reach top-level windows only, so the same window
+serves them):
+1. **A spike first,** `spikes/system-services`, on both hosts: printing with the system dialog and `window.print()`;
+   the Windows taskbar in Windows Sandbox; power and session events (lock and unlock in the Sandbox, a fake logind on
+   Linux; real sleep as a check that needs the user); losing the network as the page, `NetworkChange` and each OS's
+   monitor see it; which crashes a NativeAOT executable can record, and what the next start can tell.
+2. **One slice in six steps:** log rotation, crash records, `IAppHealth` and `diagnostics.collect()`; power and
+   session events, `KeepAwake` and network status; taskbar progress and badges; resource usage; printing and print to
+   PDF; the Notebook and the exit's proof.
+3. **Per-window services** (`ITaskbar`, `IPrinting`) act on the calling window in a command's scope, on the main
+   window elsewhere, and on a chosen window through `IAppWindow.Taskbar` and `IAppWindow.Printing`.
+4. **Printing:** `print.show()` answers once the job is handed over or the dialog is closed; on Windows Spar shows the
+   print dialog itself and prints with WebView2's `Print`, if the spike shows `ShowPrintUI` cannot report the
+   outcome; `window.print()` does the same as `print.show()`; `print.toPdf` through the save dialog and
+   `IPrinting.ToPdfAsync` into a grant, with paper, landscape, margins and background.
+5. **Taskbar:** `ITaskbarList3` progress and a Spar-drawn count overlay ("99+" above 99) or the app's PNG on Windows,
+   set again after `TaskbarButtonCreated`; the Unity `LauncherEntry` signal on Linux, `IsAvailable` only when a
+   desktop file with the app id is installed; a fake `app.Taskbar` in tests.
+6. **Power and session events:** one source per app on the main UI thread's hidden top-level window
+   (`WM_POWERBROADCAST`, `RegisterSuspendResumeNotification`, `WTSRegisterSessionNotification`); logind's
+   `PrepareForSleep` and `LockedHint` on Linux; `SessionEnding` from M3d's session-end close; the page's
+   `system.on(…)`; `KeepAwake` through `PowerCreateRequest`/`PowerSetRequest` on Windows, and on Linux logind's `idle`
+   inhibitor or the portal's `Inhibit`, chosen by the spike; idle sleep held off, never a sleep the user asks for or
+   the display.
+7. **Network status:** `INetworkStatus` on each OS's own monitor (`GetNetworkConnectivityHint` on Windows, GIO's
+   network monitor on Linux) if the spike shows `NetworkChange` misses a lost network behind virtual adapters, with
+   `IsMetered` on both; the page keeps `navigator.onLine`.
+8. **Log rotation** during the run too: 5 files of 10 MB by default, `spar.Logging(l => l.Rotation(files, megabytes))`;
+   files opened so they can be renamed while open; only the single-instance holder rotates, on the writer's task.
+9. **Crash records:** a JSON record per unhandled .NET exception in the crashes folder (`spar.Folders(f =>
+   f.Crashes(…))`); a run that ends without a clean exit or a record is found by the next start from a mark and
+   recorded as "ended unexpectedly"; engine crashes stay log lines; `LastCrash` is the newest since the previous
+   start; the 10 newest kept; no memory dumps.
+10. **`diagnostics.collect()`:** logs, crash records, `logging.json` and an `about.json`, never settings,
+    `windows.json`, credentials or the profile; the page's call needs a user activation and asks where to save;
+    `IAppHealth.CollectAsync` writes into a grant; `System.IO.Compression`'s cost measured against the harness budget.
+11. **The exit's proof:** window tests on both hosts with fakes for what reaches the system; Windows Sandbox for the
+    taskbar, printing to "Microsoft Print to PDF", lock and unlock, losing the network, a crash and its record; the
+    Notebook prints, saves as PDF, sends diagnostics and shows its export's progress on the taskbar; the app model's
+    3.8 to 3.13 through real Spar with their stand-ins removed; real sleep, a real printer and a Linux dock's badge in
+    the table of checks that need the user; budgets from the spike.
+
+## M3f: the system-services spike's proposals (user decision, 2026-11-30)
+
+The user accepted all eleven proposals of `spikes/system-services/RESULTS.md` ("What it means for M3f"). The spike
+ran on 2026-11-30 in Windows Sandbox (guest build 26100) and in the Linux CI image (GTK 4.14.5, WebKitGTK 2.52) with a
+fake logind on a private bus. Two of the proposals change choices of decision "M3f's decide-first questions": Linux
+printing (its item 4) and the badge's largest count (its item 5).
+1. **Crash records come from `AppDomain.UnhandledException`,** written synchronously in the handler. It saw every
+   managed failure that ends the process, on the main thread, a thread of its own, a pool thread and inside a native
+   callback (`EnumWindows`, `qsort`), in 0–2 ms. A faulted task nobody awaits is logged, not recorded. Spar does not
+   use `SetUnhandledExceptionHandler`: it was not called for the main thread or a native callback, and answering true
+   kept a process alive in an unknown state.
+2. **A run mark for the rest:** a stack overflow, `FailFast`, a native fault and `abort` wrote nothing in process on
+   either OS, so a mark written at start and removed at a clean exit tells the next start ("ended unexpectedly", with
+   no exception). Windows Error Reporting keeps its own report (22 of 24 failing runs; each failing run took 3.3–4.9 s
+   to end); Spar does not read it.
+3. **Network status on each OS's own monitor:** .NET was wrong in both places. In the Linux namespace
+   `NetworkInterface.GetIsNetworkAvailable` was false before, during and after, and `NetworkAvailabilityChanged`
+   reported false when the network came back; on the developer's Windows machine virtual adapters without a gateway
+   are up. Windows uses the connectivity hint (`NotifyNetworkConnectivityHintChange`, `GetNetworkConnectivityHint`):
+   available when the level is local or internet access, metered when the cost is fixed or variable. Linux uses
+   GIO's network monitor (1–2 ms), metered where NetworkManager reports it. The page's own events came 3.45 s later
+   on Linux; the documentation says they may lag by a few seconds.
+4. **Power and session events on Windows** through `RegisterSuspendResumeNotification`, `RegisterPowerSettingNotification`
+   and `WTSRegisterSessionNotification` on the app's hidden top-level window; lock, disconnect, reconnect and unlock
+   all arrived in the Sandbox. `KeepAwake` through `PowerCreateRequest`/`PowerSetRequest` with the reason, which
+   `powercfg /requests` showed and cleared. Real sleep and wake are a check that needs the user at the PC (the Sandbox
+   has no sleep state).
+5. **Power and session events on Linux** through logind on the system bus: the inhibitor's `GUnixFDList` freed as soon
+   as the descriptor is taken (pitfall "logind's inhibitor"), the delay inhibitor released once the handlers have run
+   (0.1 ms) and taken again on wake (0.9 ms), the lock state from the session's `LockedHint` (0.5–1.2 ms). Window tests
+   use a fake logind on a private bus named by `DBUS_SYSTEM_BUS_ADDRESS`. **Still open:** which idle inhibitor GNOME and
+   KDE honour for `KeepAwake` (logind's `idle` or the portal's `Inhibit`), a check that needs the user; decision "M3f's
+   decide-first questions" item 6 left it to the spike, and the image had no desktop session to answer it.
+6. **The taskbar:** Spar keeps each window's progress and badge and sets them again on every `TaskbarButtonCreated`
+   (an Explorer restart lost both; the message came again after 1.1 s). The drawn badge shows 1 to 9, then **"9+"** at
+   16 px, where "99+" was unreadable; larger sizes keep two digits and "99+". This replaces "99+ above 99" at every
+   size. Test windows have no taskbar button, so tests use the fake.
+7. **The zip** for `diagnostics.collect()` is written by Spar around `DeflateStream` with its own CRC-32: 95,232 bytes
+   of NativeAOT executable against 1,121,280 for `ZipArchive`, whose own code is the cost.
+8. **Printing on Windows:** `ShowPrintUI` tells the host nothing, so Spar shows the system's print dialog itself
+   (`PrintDlgEx` on an STA thread of its own, owned by the window) and prints with WebView2's `PrintAsync` and the
+   chosen printer, copies, pages and orientation: `dismissed` from the dialog, `noPrinter` when it reports none,
+   `PrinterUnavailable` and `OtherError` mapped to `unavailable` and `failed`. Its answer after a real choice is a
+   check that needs the user (the Sandbox has no printer; adding one failed in three runs).
+9. **Printing on Linux:** the view's `print` signal is taken (returning TRUE: `window.print()` returned in 0.3 ms with
+   no dialog), so `window.print()` becomes `print.show()` and the page never waits. The dialog is GTK's asynchronous
+   `GtkPrintDialog` (1.7 ms to return, no nested loop) where a print portal is on the bus, and `unavailable` with the
+   reason where none is, as the file dialogs are (M3c). WebKit's `webkit_print_operation_run_dialog`, which item 4 of
+   decision "M3f's decide-first questions" named, is not used: it runs a nested main loop until the dialog closes.
+   Accepting the dialog is a check that needs the user.
+10. **`window.print()` on Windows** is replaced by Spar's host-injected script, so it does what `print.show()` does and
+    the page never waits in the browser's preview (a document-creation script rerouted it in the spike).
+11. **Print to PDF** as decided on both hosts: 48–200 ms and 21 KB for one page on Windows, 53–59 ms on Linux, where
+    one page is 1.12 MB because the fonts are embedded whole; documented, not worked around.
+
+Not measured, and in the plan's table of checks that need the user where a person can run them: real sleep and wake,
+Modern Standby, a display turned off, a real printer on either OS, the Linux print dialog accepted, a real logind and a
+desktop's idle handling, the badge at scales other than 100 %, a metered connection, Windows 10.
+
+## M3f: system and diagnostics (implementation record; choices for review; 2026-12-01)
+
+Built after decisions "M3f's decide-first questions" and "M3f: the system-services spike's proposals", in six steps
+(commits 2d5eb81 … e0d5a31, 2d2cfca and the Notebook's step on `m3`; the test page restyled in 74f82d9;
+`docs/evidence/m3f-system-diagnostics.md`; `docs/design/hosts.md`, "Built in M3f step 2" to "step 5";
+`docs/app-model.md` 3.8 to 3.13). Choices made while building, for review:
+
+Log rotation, crash records, `IAppHealth` and `diagnostics.collect()` (step 1):
+1. **The run mark stays after a clean exit,** saying `"ended": true`, so the next start knows the previous run's id
+   and start; an unended mark with no record of its run becomes "ended unexpectedly", timed at that run's log's last
+   write when that is after its start.
+2. **`LastCrash`** is the newest record of the previous run, or one another process of the app wrote since it started
+   (a relaunch); with no mark (a test run), the newest record.
+3. **A session end marks the run ended,** so a logoff is not a crash; "Exit now" and a killed process are recorded as
+   ended unexpectedly.
+4. **Every process installs the crash handler;** only the single-instance holder writes the mark and rotates. The test
+   host installs neither.
+5. **Rotation is checked before each batch** against the file's size on disk; a file another program holds without
+   sharing deletion is appended to and tried again later. At least two files (`Rotation(files: 2…100, megabytes:
+   1…1024)`). The loopback host does not rotate.
+6. **The zip's entries** are `logs/…`, `crashes/…` (the run mark included), `logging.json` and `about.json` (ids,
+   versions, OS, runtime, engine, time and the folders' sizes); only those files are opened.
+7. **The page's errors** for `diagnostics.collect()` are the save dialog's and the write's, and `notAllowed`.
+
+Power and session events, `KeepAwake` and network status (step 2):
+8. **The hub never waits:** each watcher has a channel of 64 that drops the oldest; a page's events go to its current
+   document only.
+9. **`SessionEnding` once per app,** at the top of the session-end close, before any guard, with a deadline of the
+   close's start plus 4 s.
+10. **Windows: a second hidden top-level window,** "Spar system events", beside the tray's; one `Resumed` per wake; no
+    disconnect or reconnect events; no `RegisterPowerSettingNotification`.
+11. **Linux: logind reached off the main loop,** its session from `GetSessionByPID`, then `XDG_SESSION_ID`; without a
+    system bus, logind or a session, the reason is logged and that kind of event never comes.
+12. **`KeepAwake` on Linux: the desktop portal's `Inhibit` first,** logind's `idle` block inhibitor where no portal takes
+    it; held on the thread pool, so `KeepAwake` never waits. The reason is required, at most 256 characters.
+13. **Network: available unless the level is none or hidden** (unknown and a captive portal count as available);
+    metered when the cost is fixed or variable.
+14. **The test host reaches none of the machine:** `app.SystemEvents.Raise`, `app.Power` and `app.Network.Set`.
+
+Taskbar progress and badges (step 3):
+15. **The app's own badge is `SetBadge(png, description)`,** at most 1 MiB; Linux launchers show counts only.
+16. **The state is kept per window** on the app's handle, applied when the button or window comes, and only on change.
+17. **Windows:** available for a window with a taskbar button (not a modal, not a test window); the badge drawn by
+    Spar in the taskbar's accent colour, "9+" at 16 px and "99+" larger.
+18. **Linux:** one launcher entry per app, only with an installed desktop file of the app id; paused shows its value,
+    failed adds `urgent`, indeterminate shows no bar.
+19. **The page's taskbar calls answer nothing,** a refused one dropped silently; `taskbar.isAvailable` is false until
+    the host says otherwise.
+
+Resource usage (step 4):
+20. **Process kinds are strings with constants** on `ProcessMemory` (`browser`, `renderer`, `gpu`, `network`,
+    `utility`, `other`), keeping the decided `string Kind`.
+21. **A watch yields its first sample,** then a move of more than 1 % or 1 MiB (whichever is larger) of the app's or
+    the engine's part, or a changed set of engine processes; it samples only while its reader waits.
+22. **An interval under 250 ms throws** at the call (`IResourceUsage.MinimumInterval`), rather than being raised to it.
+23. **Every read starts on the thread pool.**
+24. **Windows:** each window's view publishes WebView2's process list on its UI thread, lock-free; samples read them
+    through `PROCESS_QUERY_LIMITED_INFORMATION` handles kept between samples. The crashpad handler is not counted.
+25. **Linux:** the app's children in `/proc` that are WebKit's, `bwrap` or `xdg-dbus-proxy`, with everything under
+    them; a process the app starts itself is not counted; the tree found again every 5 s or after a process ended.
+26. **Disk** is the profile in use (0 in memory), the data and the cache folders; links are not followed, entries that
+    vanish are skipped.
+27. **Under the test host** memory is the test's (`app.ResourceUsage.Set`), disk the test's real folders.
+
+Printing and print to PDF (step 5):
+28. **`PdfMargins` (`Default`, `None`)** and `margins` on the page, as item 4 named margins.
+29. **A PDF is made in the cache folder,** copied through the target grant's safe write, then deleted.
+30. **One dialog per window:** the print dialog shares the file dialogs' slot; a second is `unavailable`.
+31. **`window.print()` is the bridge message `print`** (Windows' injected script) or WebKit's `print` signal (Linux),
+    run as `print.show()` with its outcome only in the log.
+32. **The test host answers every print dialog** (`app.Printing.DialogAnswer`, `Dialogs`); a window test's real window
+    writes real PDFs; a window without an engine gets a stand-in PDF.
+33. **Windows: no printer means `noPrinter` without a dialog** (`EnumPrinters` first): with none, `PrintDlgEx` opens
+    empty under Windows' "install a printer now?" box, which Escape cannot close. `PrintDlgEx` is declared by hand,
+    64-bit, tested at 136 bytes. `PRINTER_UNAVAILABLE` is `unavailable`, any other failure `failed`.
+34. **Linux: the print portal is checked first,** then `GtkPrintDialog` and a `WebKitPrintOperation`; the PDF through
+    "Print to File", the view's print-backgrounds setting restored after it.
+
+The Notebook and the exit (step 6):
+35. **The Notebook prints its page's rendered preview alone** (print styles hide the rest), with "Print…" (Ctrl+P, an
+    app action, so the browser's own key stays off) and "Save as PDF…" in the page's menu, the PDF named after the
+    page's title.
+36. **"Export all pages…"** writes every page into a folder the user picks (`OpenFolderAsync`, read-write), with the
+    export's progress on the window's taskbar, cleared at the end; a page that cannot be written stops it and leaves the
+    taskbar showing failed until the next export.
+37. **"Send diagnostics…"** sits in the settings window (a window's allow-list never limits Spar's own commands); the
+    settings window grows to 440 × 450.
+38. **The budgets are recorded, not asserted:** an A4 PDF through `print.toPdf()` and one resource sample.
+
+Found while building, for the user:
+39. **`taskbar.SetProgress(0)` does not compile:** a literal 0 converts to any enum, so it matches both
+    `SetProgress(double)` and `SetProgress(TaskbarProgress)` (CS0121); the Notebook writes `0.0`. Recommended: rename the
+    state overload to `SetProgressState(TaskbarProgress)` before the API ships (the page's `taskbar` is not affected).
+    Not taken here, since it changes the decided shape of `docs/app-model.md` 3.10.
+40. **Rounded, bordered buttons were not drawn byte for byte the same** in two of a scene's captures on WebView2 (17
+    pixels off by 1); WindowHost's test page keeps square buttons. Recorded as a pitfall; an app's `spar snap` scene with
+    rounded controls may meet it. Not investigated further.
+
+## M3f's choices accepted (user decision, 2026-12-01)
+
+The user accepted all 40 choices of decision "M3f: system and diagnostics (implementation record; choices for review;
+2026-12-01)", item 39's recommendation included: `ITaskbar.SetProgress(TaskbarProgress)` becomes
+`SetProgressState(TaskbarProgress)`, so `SetProgress(0)` means 0 %, and `docs/app-model.md` 3.10 shows it. The page's
+`taskbar` keeps its names.
+
+## M4's decide-first questions (user decision, 2026-12-01)
+
+The user accepted all eleven recommendations of the plan's M4 section ("Decide first"):
+1. **M3 before M4:** `m3` goes to `main` as a pull request, ready once CI is green on both OSes and every commit is
+   signed, and the user merges it; M4 branches from `main` as `m4`.
+2. **A distribution spike first,** `spikes/distribution`: on Windows the single executable with a per-user
+   registration Spar writes, MSIX and a WiX MSI; on Linux deb, rpm, Flatpak and AppImage; each on a clean machine, with
+   notifications, a deep link and a file association as the test of registration, plus Citrix-style deployment, size,
+   signing cost and updating a running app.
+3. **Five slices after the spike:** M4a distribution and upgrades (formats, upgrades and data migration, signing hooks,
+   Spar's packages published); M4b registration features (notifications, deep links, file associations, the Linux
+   desktop file); M4c platform floors; M4d measurement; M4e release readiness.
+4. **Upgrades and data migration:** the app version that last ran recorded in the data root; `spar.OnUpgrade((from,
+   to, services) => …)` once, before any window; a failed upgrade a start-up problem with its own exit code and the data
+   left as it was; a downgrade refuses to start unless the app allows it in C#; the web profile kept.
+5. **No Spar updater in M4:** updates come through the package format or the app's own means, finished by
+   `spar.OnRelaunch` and the upgrade hook.
+6. **Signing and Spar's packages:** the app's own signing command through an MSBuild hook after publish (`SparSign`,
+   documented with Azure Trusted Signing and with a certificate); Spar's packages on nuget.org from GitHub Actions with
+   trusted publishing, `0.x` versions with SemVer prereleases, deterministic builds and SourceLink.
+7. **Privacy defaults and redaction:** no command payload, Production grant path or credential in Spar's logs and spans;
+   connection-string secrets masked in every file-log line by default, with a C# opt-out; telemetry off without an
+   endpoint; an audit of what Spar logs today first.
+8. **Platform floors:** WebView2 139 with a fixed-version Runtime in Windows Sandbox; Windows 10 22H2 in a virtual
+   machine the user sets up; WebKitGTK in containers of the oldest distributions chosen (Debian 13, Ubuntu 24.04,
+   Fedora's current); arm64 qualified in CI on GitHub's arm64 runners.
+9. **Measurement:** BenchmarkDotNet for dispatch, serializers, the codec and the bridge session, baselines committed
+   and compared with a tolerance, weekly in CI as a warning and locally as an error; the build-timing harness extends
+   the no-op build test; every budget in the plan's table measured again in Release at M4d's exit.
+10. **CoreCLR publications:** the test session, the development server, Hot Reload's types and the devtools move into
+    assemblies only the Development and Test variants reference, proved by a test on framework-dependent and
+    single-file Production publications.
+11. **The exit's proof:** the Notebook installed from each chosen package on clean machines, its black-box tests against
+    the installed app, an update that migrates its data, a notification, a deep link and a file association; the SQL
+    Server tool built from Spar's published packages; the checks that need the user listed.
+
+## 2026-12-02, The black-box tree limit raised to 30 s (user decision)
+
+In M3's second CI run (PR sotsera/spar#7, head ebbd3f5), `Spar.PackageTests`' single-file app on the Windows runner
+failed its teardown: "Processes of the app were still running 10 s after it exited" (four process ids, not identified),
+after the app had exited cleanly; the same job passed in the first run. The user raised the limit: the black-box
+fixture now waits 30 s for the app's whole process tree after an exit, and after it ends the tree
+(`SparBlackBoxApp.TreeLimit`, and the default of `WaitForProcessTreeExitAsync`). This replaces "the process tree 10 s
+after an exit" in the black-box fixture's defaults (decision "The black-box fixture (implementation record; choices for
+review)", item 8). A leak still fails the test, 30 s after the exit instead of 10.

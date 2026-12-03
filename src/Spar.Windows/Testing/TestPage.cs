@@ -18,7 +18,13 @@ namespace Spar.Windows.Testing;
 /// </summary>
 internal sealed class TestPage : IDisposable
 {
-    private const string EngineCall = "function (request) { return globalThis.__sparAutomation.run(request); }";
+    // The world can be announced before the new-document script ran in it: after a renderer was ended and the page
+    // reloaded, a request reached the world without the engine (M3's first CI run). It answers a marker, and the caller
+    // tries again, as for a world that is not there yet.
+    private const string EngineCall =
+        "function (request) { const engine = globalThis.__sparAutomation; return engine === undefined ? " + NotReady + " : engine.run(request); }";
+
+    private const string NotReady = "\"spar:engine-not-ready\"";
 
     private static readonly string[] Events =
     [
@@ -106,7 +112,14 @@ internal sealed class TestPage : IDisposable
                 writer.WriteBoolean("awaitPromise", true);
             });
             ThrowOnException(result.RootElement);
-            return Value(result.RootElement) ?? "null";
+            var value = Value(result.RootElement);
+            if (value == NotReady)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20));
+                return null;
+            }
+
+            return value ?? "null";
         }
         catch (SparTestCallException)
         {
@@ -201,11 +214,42 @@ internal sealed class TestPage : IDisposable
             }
             else if (pointer.ClickCount > 0)
             {
-                writer.WriteString("button", "left");
-                writer.WriteNumber("buttons", pointer.Kind == SparTestPointerKind.Press ? 1 : 0);
+                writer.WriteString("button", pointer.Right ? "right" : "left");
+                writer.WriteNumber("buttons", pointer.Kind == SparTestPointerKind.Press ? (pointer.Right ? 2 : 1) : 0);
                 writer.WriteNumber("clickCount", pointer.ClickCount);
             }
         });
+    }
+
+    /// <summary>
+    /// Files dropped on the page: the DevTools Protocol's drag events with the files, as the spike made them
+    /// (<c>docs/evidence/file-drop</c>). The page's drop listener posts them with <c>postMessageWithAdditionalObjects</c>,
+    /// and the host reads their paths, as for a drop from Explorer. These events skip the window's OLE drop target, so a
+    /// drag from Explorer itself is checked in Windows Sandbox.
+    /// </summary>
+    public async Task DropFilesAsync(float x, float y, IReadOnlyList<string> paths)
+    {
+        foreach (var type in new[] { "dragEnter", "dragOver", "drop" })
+        {
+            using var _ = await CallAsync("Input.dispatchDragEvent", writer =>
+            {
+                writer.WriteString("type", type);
+                writer.WriteNumber("x", x);
+                writer.WriteNumber("y", y);
+                writer.WriteStartObject("data");
+                writer.WriteStartArray("items");
+                writer.WriteEndArray();
+                writer.WriteStartArray("files");
+                foreach (var path in paths)
+                {
+                    writer.WriteStringValue(path);
+                }
+
+                writer.WriteEndArray();
+                writer.WriteNumber("dragOperationsMask", 1);
+                writer.WriteEndObject();
+            });
+        }
     }
 
     public void Dispose()
@@ -301,7 +345,9 @@ internal sealed class TestPage : IDisposable
 
     private static bool IsContextGone(DevToolsException exception) =>
         exception.Error is { } error
-        && (error.Contains("context", StringComparison.OrdinalIgnoreCase) || error.Contains("Inspected target navigated", StringComparison.Ordinal));
+        && (error.Contains("context", StringComparison.OrdinalIgnoreCase) || error.Contains("Inspected target navigated", StringComparison.Ordinal)
+            // A renderer ended on purpose (Reload page): its documents are gone until the reload makes new ones.
+            || error.Contains("Target crashed", StringComparison.Ordinal));
 
     private async Task<int> EngineContextAsync(TimeSpan wait)
     {
@@ -390,8 +436,9 @@ internal sealed class TestPage : IDisposable
             case "Page.javascriptDialogOpening":
                 var accept = _automation.Events.Dialog(Text(data, "type") ?? "alert", Text(data, "message") ?? "");
 
-                // A dialog blocks the page until it is answered; nobody else may answer it in a test window.
-                _ = AnswerAsync(accept);
+                // A dialog blocks the page until it is answered; nobody else may answer it in a test window. An accepted
+                // prompt answers its default text, as on Linux.
+                _ = AnswerAsync(accept, Text(data, "defaultPrompt"));
                 break;
         }
     }
@@ -484,11 +531,18 @@ internal sealed class TestPage : IDisposable
         return Text(remote, "description") ?? Text(remote, "type") ?? "";
     }
 
-    private async Task AnswerAsync(bool accept)
+    private async Task AnswerAsync(bool accept, string? promptText)
     {
         try
         {
-            using var _ = await CallAsync("Page.handleJavaScriptDialog", writer => writer.WriteBoolean("accept", accept));
+            using var _ = await CallAsync("Page.handleJavaScriptDialog", writer =>
+            {
+                writer.WriteBoolean("accept", accept);
+                if (accept && promptText is not null)
+                {
+                    writer.WriteString("promptText", promptText);
+                }
+            });
         }
         catch (Exception exception) when (exception is DevToolsException or SparTestCallException)
         {

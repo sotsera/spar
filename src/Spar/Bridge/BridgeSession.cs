@@ -15,7 +15,7 @@ namespace Spar.Bridge;
 /// in the payload. Every call that names a command is counted, and an admitted one traced, by <see cref="BridgeTelemetry"/>.
 /// Transport-neutral: hosts pass in messages and a send function, which must be safe on any thread.
 /// </summary>
-internal sealed class BridgeSession : IDisposable
+internal sealed partial class BridgeSession : IDisposable
 {
     /// <summary>How far into an oversized message its header is looked for, to answer it by its id.</summary>
     private const int HeaderSearchChars = 16 * 1024;
@@ -40,16 +40,19 @@ internal sealed class BridgeSession : IDisposable
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _closing = new();
     private readonly Dictionary<long, CancellationTokenSource> _pending = [];
+    private readonly Dictionary<long, BridgeStream> _streams = [];
     private readonly LinkedList<Waiting> _queue = [];
     private readonly BridgeTelemetry _telemetry;
     private readonly Dictionary<long, DateTimeOffset> _earlyCancels = [];
     private readonly List<Task> _running = [];
+    private readonly BlobOwner _blobs;
     private HashSet<string> _pageTypes = new(StringComparer.Ordinal);
     private int _inFlight;
     private long _queuedBytes;
     private bool _open;
     private bool _mismatch;
     private bool _closed;
+    private volatile bool _closeFinished;
     private long _lastId;
 
     public BridgeSession(SparDispatcher dispatcher, string fingerprint, string doc, Action<string> send, bool includeDetails, TimeProvider? time = null)
@@ -63,7 +66,11 @@ internal sealed class BridgeSession : IDisposable
         _includeDetails = includeDetails;
         _time = time ?? dispatcher.Time;
         _telemetry = new BridgeTelemetry(dispatcher, _time, doc);
+        _blobs = dispatcher.Blobs.Open(_limits.MaxBlobBytes, _limits.MaxBlobs);
     }
+
+    /// <summary>The document's blob handles (<see cref="SparBlob"/>), released when it closes.</summary>
+    public BlobOwner Blobs => _blobs;
 
     /// <summary>Raised when the page reports <c>ui-ready</c>.</summary>
     public event Action? Ready;
@@ -114,7 +121,9 @@ internal sealed class BridgeSession : IDisposable
     /// </summary>
     public HostCommands? HostCommands { get; init; }
 
-    public void Receive(string message)
+    public void Receive(string message) => ReceiveCore(message, null);
+
+    private void ReceiveCore(string message, IReadOnlyList<string>? files)
     {
         var received = _telemetry.Now();
 
@@ -138,13 +147,17 @@ internal sealed class BridgeSession : IDisposable
                 Hello(decoded);
                 break;
             case BridgeMessageType.Call:
-                Call(decoded, received);
+                var attached = files is not null && HostCommands.IsHostContract(decoded.Contract!) && decoded.Command == Files.FileCommands.Dropped;
+                Call(attached ? decoded with { Files = files } : decoded, received);
                 break;
             case BridgeMessageType.Cancel:
                 Cancel(decoded.Id!.Value);
                 break;
             case BridgeMessageType.Stream:
-                Refuse(decoded, "Streams and subscriptions arrive in M3.", received);
+                OpenStream(decoded, received);
+                break;
+            case BridgeMessageType.Credits:
+                Credit(decoded.Id!.Value, decoded.Credits!.Value);
                 break;
             case BridgeMessageType.Ready:
                 Ready?.Invoke();
@@ -160,6 +173,9 @@ internal sealed class BridgeSession : IDisposable
                 break;
             case BridgeMessageType.Errors:
                 PageErrors?.Invoke(decoded.Payload);
+                break;
+            case BridgeMessageType.Print:
+                _files?.PrintFromPage();
                 break;
             case BridgeMessageType.CloseAnswer:
                 CloseAnswered?.Invoke(decoded.Seq!.Value, decoded.Payload);
@@ -241,6 +257,7 @@ internal sealed class BridgeSession : IDisposable
     /// <summary>The document is gone: cancel every call, drop the waiting ones, and send nothing more.</summary>
     public void Close()
     {
+        BridgeStream[] streams;
         lock (_gate)
         {
             if (_closed)
@@ -251,16 +268,33 @@ internal sealed class BridgeSession : IDisposable
             _closed = true;
             foreach (var pending in _pending.Values)
             {
-                pending.Cancel();
+                try
+                {
+                    pending.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The command has ended: its dispatch disposes the source before its reply removes it from here.
+                }
             }
 
             _pending.Clear();
             _queue.Clear();
             _queuedBytes = 0;
+            streams = [.. _streams.Values];
+            _streams.Clear();
+        }
+
+        // Outside the gate: a stream sends under its own lock, and its send takes the gate.
+        foreach (var stream in streams)
+        {
+            stream.Dispose();
         }
 
         _closing.Cancel();
+        _blobs.Close();
         _telemetry.Flush();
+        _closeFinished = true;
     }
 
     /// <summary>Completes when every dispatched command has finished (tests use it; hosts do not need it).</summary>
@@ -272,10 +306,18 @@ internal sealed class BridgeSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// Closes the document, and disposes its token source unless another thread's <see cref="Close"/> is still running
+    /// (a host's shutdown racing a channel's own end), which would cancel it after this; a source with no timer holds
+    /// nothing the collector does not reclaim.
+    /// </summary>
     public void Dispose()
     {
         Close();
-        _closing.Dispose();
+        if (_closeFinished)
+        {
+            _closing.Dispose();
+        }
     }
 
     /// <summary>
@@ -328,6 +370,13 @@ internal sealed class BridgeSession : IDisposable
 
         var protocol = Math.Min(hello.Protocol!.Value, BridgeCodec.ProtocolVersion);
         Send(new BridgeMessage(BridgeMessageType.Open) { Protocol = protocol, Doc = _doc, Contracts = _fingerprint });
+
+        // The window tells the new document its state at once: its zoom, its title bar, its find bar.
+        foreach (var (name, payload) in AppWindows.WindowCommands.StartEvents(Window))
+        {
+            SendEvent(name, payload);
+        }
+
         Opened?.Invoke();
     }
 
@@ -361,6 +410,10 @@ internal sealed class BridgeSession : IDisposable
             else if (TakeEarlyCancel(id))
             {
                 refusal = new SparFailure("cancelled", "cancelled-before-start", "notStarted");
+            }
+            else if (IsSerial(call))
+            {
+                refusal = TryStartSerialLocked(new Waiting(call, received)) ? null : SparFailure.Busy();
             }
             else if (_inFlight < _limits.CallsInFlight)
             {
@@ -406,9 +459,20 @@ internal sealed class BridgeSession : IDisposable
         SparOutcome outcome;
         try
         {
-            outcome = HostCommands is { } host && HostCommands.IsHostContract(call.Contract!)
-                ? await host.InvokeAsync(call.Command!, call.Payload, token.Token)
-                : await _dispatcher.InvokeAsync(call.Contract!, call.Command!, id, call.Payload, token.Token);
+            var hostContract = HostCommands.IsHostContract(call.Contract!);
+            outcome = hostContract && call.Command == HostCommands.ReleaseBlob
+                ? ReleaseBlob(call.Payload)
+                : hostContract && _files is { } files && Files.FileCommands.Handles(call.Command!)
+                    ? await files.InvokeAsync(id, call.Command!, call.Payload, call.Files, token.Token)
+                : hostContract && Spar.Actions.ActionCommands.Handles(call.Command!)
+                    ? await Spar.Actions.ActionCommands.InvokeAsync(_dispatcher.Services, Window, call.Payload, token.Token)
+                : hostContract && AppWindows.WindowCommands.Handles(call.Command!)
+                    ? await AppWindows.WindowCommands.InvokeAsync(Window, call.Command!, call.Payload, token.Token)
+                : HostCommands is { } host && hostContract
+                    ? await host.InvokeAsync(call.Command!, call.Payload, token.Token)
+                : Forbidden(call) is { } forbidden
+                    ? SparOutcome.FromFailure(forbidden)
+                    : await _dispatcher.InvokeAsync(call.Contract!, call.Command!, id, call.Payload, _blobs, token.Token);
         }
         finally
         {
@@ -425,12 +489,17 @@ internal sealed class BridgeSession : IDisposable
             }
         }
 
+        Deliver(call, outcome, received, activity);
+    }
+
+    /// <summary>A command ended: its outcome to the page, unless the call was failed meanwhile or the document went away.</summary>
+    private void Deliver(BridgeMessage call, SparOutcome outcome, Received received, Activity? activity)
+    {
         outcome = Deliverable(call, outcome);
         _telemetry.Completed(activity, call, outcome, received);
         lock (_gate)
         {
-            // A call that was failed, or a document that went away, gets no late reply.
-            if (!_pending.Remove(id) || _closed)
+            if (!_pending.Remove(call.Id!.Value) || _closed)
             {
                 return;
             }
@@ -584,11 +653,13 @@ internal sealed class BridgeSession : IDisposable
     private bool FailPending(long id, SparFailure failure)
     {
         Waiting? waiting = null;
+        BridgeStream? stream = null;
         lock (_gate)
         {
             if (_pending.Remove(id, out var token))
             {
                 token.Cancel();
+                _streams.Remove(id, out stream);
             }
             else if (RemoveQueued(id) is { } queued)
             {
@@ -603,6 +674,13 @@ internal sealed class BridgeSession : IDisposable
         if (waiting is { } ended)
         {
             _telemetry.Ended(ended.Call, id, failure, ended.Received, atTheDoor: false);
+        }
+
+        if (stream is not null)
+        {
+            // After the items it already batched, and with their count.
+            stream.End(sent => FailureMessage(id, failure, null) with { ItemsSent = sent });
+            return true;
         }
 
         Send(FailureMessage(id, failure, waiting?.Call));

@@ -22,14 +22,19 @@ internal static class ProductionBoundary
         "UiStallProbe", "PageSecurityMismatch", "CspAdvice", "DevelopmentInput", "DevelopmentConsole",
 
         // The Window surface (M1b step 8a): the host's test-only part, the test host's interfaces to it, and the page
-        // engine and its isolated world, which only Spar.Testing carries.
-        "TestWindowProcess", "ISparTestWindow", "SparTestWindowRequest", "FrameProcessesCompleted",
+        // engine and its isolated world, which only Spar.Testing carries. Not "FrameProcessesCompleted" since M3d step 8:
+        // the hung-page dialog names the other windows that share the page's renderer, which a Production app finds with it.
+        "TestWindowProcess", "ISparTestWindow", "SparTestWindowRequest",
         "SparDevToolsException", "__sparAutomation",
 
         // Closing from a window test (decision "Window tests: closing, session-end budget, test theme and any-character
         // keys"): the test host's close request and its report. The close request itself, the page's guard and the
         // answers seam (ICloseQuestions) are production code.
         "SparTestClose", "SparCloseOptions", "SparCloseResult",
+
+        // Context menus in a window test (M3e step 2): the test's presenter, which answers instead of a native menu, and
+        // the menu a test takes. The native menus and the showMenu command are production code.
+        "TestMenus", "SparTestMenu", "SparMenuItem",
 
         // The black-box fixture (M1b step 8b): the launcher, its handle, its UI Automation client and the tested-app
         // marker the generated Projects class names, which only Spar.Testing carries.

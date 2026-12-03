@@ -17,10 +17,18 @@ internal sealed class WindowsPageHost : IPageWatchHost
     private readonly string _title;
     private readonly WebViewBridge _bridge;
     private readonly BrowserView _view;
+    private readonly Func<Task<IReadOnlyList<string>>> _sharing;
 
     public bool IsPageVisible => PInvoke.IsWindowVisible(_window) && !PInvoke.IsIconic(_window) && _view.IsShown;
 
-    private WindowsPageHost(UiThread ui, HostLog log, HWND window, string title, WebViewBridge bridge, BrowserView view)
+    private WindowsPageHost(
+        UiThread ui,
+        HostLog log,
+        HWND window,
+        string title,
+        WebViewBridge bridge,
+        BrowserView view,
+        Func<Task<IReadOnlyList<string>>> sharing)
     {
         _ui = ui;
         _log = log;
@@ -28,9 +36,13 @@ internal sealed class WindowsPageHost : IPageWatchHost
         _title = title;
         _bridge = bridge;
         _view = view;
+        _sharing = sharing;
     }
 
-    /// <summary>The main window's heartbeat, following <paramref name="bridge"/>'s documents and <paramref name="view"/>'s reports (UI thread).</summary>
+    /// <summary>
+    /// The window's heartbeat, following <paramref name="bridge"/>'s documents and <paramref name="view"/>'s reports (UI
+    /// thread); <paramref name="sharing"/> names the app's other windows that share the page's renderer.
+    /// </summary>
     public static PageWatch Watch(
         UiThread ui,
         HostLog log,
@@ -38,11 +50,12 @@ internal sealed class WindowsPageHost : IPageWatchHost
         string title,
         WebViewBridge bridge,
         BrowserView view,
+        Func<Task<IReadOnlyList<string>>> sharing,
         PageHangHook hook,
         bool automated,
         int interval)
     {
-        var watch = new PageWatch(new WindowsPageHost(ui, log, window, title, bridge, view), log, title, hook, automated, interval);
+        var watch = new PageWatch(new WindowsPageHost(ui, log, window, title, bridge, view, sharing), log, title, hook, automated, interval);
         bridge.DocumentOpened += watch.DocumentOpened;
         bridge.DocumentClosed += watch.DocumentClosed;
         bridge.Answered += watch.Answered;
@@ -64,6 +77,8 @@ internal sealed class WindowsPageHost : IPageWatchHost
     public void EndClose(long seq) => _bridge.EndClose(seq);
 
     public void ReloadHungPage() => _view.ReloadHungPage();
+
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => _sharing();
 
     public IHostPrompt ShowPrompt(HostPromptRequest request) =>
         Prompt.Show(_window, _title, request, takeForeground: false, exception => _log.Error("The hung-page dialog failed", exception));

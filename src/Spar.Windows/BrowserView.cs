@@ -103,6 +103,9 @@ internal sealed partial class BrowserView
     /// </summary>
     public Func<Task>? DevtoolsInstall { get; set; }
 
+    /// <summary>Where the first navigation goes: the app's origin at the window's route (its kind's, or the root).</summary>
+    public string StartAddress { get; init; } = PageServer.StartUrl;
+
     /// <summary>Whether the controller shows the WebView: a hidden controller's page is not pinged (UI thread).</summary>
     public bool IsShown => _controller is { } controller && controller.GetIsVisible() != 0;
 
@@ -190,9 +193,13 @@ internal sealed partial class BrowserView
     /// Teardown step 5 (plan section 3, "Teardown"): no recovery from here on, the events removed, and the controller
     /// closed on the UI thread. The host then exits without waiting for the browser.
     /// </summary>
+    /// <summary>The app window's script dialogs; null in a test window, whose page answers its dialogs itself.</summary>
+    public ScriptDialogs? ScriptDialogs { get; init; }
+
     public void Close()
     {
         _closing = true;
+        ScriptDialogs?.DismissAll();
         Phase("closing");
         WindowState.LogSummary();
         Release(closeController: true);
@@ -227,6 +234,7 @@ internal sealed partial class BrowserView
             },
             Report);
         Subscribe(exited, environment.AddBrowserProcessExited(exited), environment.RemoveBrowserProcessExited);
+        ListProcesses(environment);
 
         var controllerCreated = new ControllerCompleted();
         CreateController(environment, controllerCreated);
@@ -242,6 +250,8 @@ internal sealed partial class BrowserView
         Phase("controller");
         WindowState.Attach(controller);
         _defaults.Apply(_webView);
+        StartZoom(generation, controller, _webView);
+        StartDragRegions(_webView);
         var picker = _defaults.BlocksPagePicker ? PagePicker.Block(_webView, _log) : Task.CompletedTask;
         SetPageScheme(_theme.PageScheme);
         Resize();
@@ -300,7 +310,7 @@ internal sealed partial class BrowserView
         }
 
         _log.Phase("page script added");
-        _webView.Navigate(PageServer.StartUrl);
+        _webView.Navigate(StartAddress);
         Phase("navigation started");
     }
 
@@ -359,6 +369,11 @@ internal sealed partial class BrowserView
             if (SparTestSession.IsSupported && _source?.PrivateProfile is { } profile)
             {
                 MakePrivate(options, profile);
+            }
+            else if (_profile.InMemory)
+            {
+                // InPrivate: cookies, storage and cache stay in memory, and the page's own storage starts empty each run.
+                MakePrivate(options, "spar");
             }
 
             environment.CreateCoreWebView2ControllerWithOptions((nint)_window, options, completed);
@@ -446,6 +461,16 @@ internal sealed partial class BrowserView
 
         var permission = Handler(generation, "PermissionRequested", _guard.OnPermissionRequested);
         Subscribe(permission, webView.AddPermissionRequested(permission), webView.RemovePermissionRequested);
+
+        if (ScriptDialogs is { } scriptDialogs)
+        {
+            // The OS's own dialogs instead of the engine's, answered later through a deferral.
+            var settings = Com.Take<ICoreWebView2Settings8>(webView.GetSettings());
+            settings.PutAreDefaultScriptDialogsEnabled(0);
+            Com.Release(settings);
+            var dialog = Handler(generation, "ScriptDialogOpening", scriptDialogs.OnOpening);
+            Subscribe(dialog, webView.AddScriptDialogOpening(dialog), webView.RemoveScriptDialogOpening);
+        }
 
         var loading = Handler(generation, "ContentLoading", args =>
         {
@@ -709,7 +734,6 @@ internal sealed partial class BrowserView
             }
         }, Report);
 
-
     private void Subscribe(object handler, EventRegistrationToken token, Action<EventRegistrationToken> remove) =>
         _subscriptions.Add(new Subscription(handler, token, remove));
 
@@ -730,11 +754,13 @@ internal sealed partial class BrowserView
         }
 
         _subscriptions.Clear();
+        Processes?.Withdraw(this);
         if (closeController && _controller is not null)
         {
             TryClose(_controller);
         }
 
+        ReleaseFind();
         Com.Release(_webView);
         Com.Release(_controller);
         Com.Release(_environment);
@@ -756,36 +782,6 @@ internal sealed partial class BrowserView
     }
 
     private void Report(Exception exception) => _log.Error("A WebView2 event handler failed", exception);
-
-    /// <summary>
-    /// A start that failed after the checks of <see cref="Prerequisites"/> passed (plan section 3, "Missing
-    /// prerequisites", step 5): environment creation succeeds even without a browser, so a broken Runtime shows here,
-    /// mostly at controller creation. A Runtime that vanished since the check reads as missing; an interface the
-    /// Runtime lacks, as too old.
-    /// </summary>
-    internal static StartupProblem StartupProblemOf(Exception exception, string? runtimeVersion) => exception switch
-    {
-        DllNotFoundException => new StartupProblem(
-            StartupProblemKind.Missing, "WebView2 loader", null, null, "The app's file WebView2Loader.dll is missing. Install the app again.", null),
-        WebView2Exception { Code: unchecked((int)0x80070002) } when runtimeVersion is null => Prerequisites.DecideRuntime(
-            unchecked((int)0x80070002), null, Prerequisites.MinimumRuntime, comparisonFailed: false, comparison: 0)!,
-        WebView2Exception { Code: unchecked((int)0x8007139F) or unchecked((int)0x8000FFFF) } and var different => new StartupProblem(
-            StartupProblemKind.Broken,
-            Prerequisites.Runtime,
-            runtimeVersion,
-            Prerequisites.MinimumRuntime,
-            $"Another program uses this app's browser data folder with different settings (error 0x{different.Code:X8}). Close it, then start the app again.",
-            null),
-        InvalidCastException => new StartupProblem(
-            StartupProblemKind.TooOld,
-            Prerequisites.Runtime,
-            runtimeVersion,
-            Prerequisites.MinimumRuntime,
-            "The Microsoft Edge WebView2 Runtime on this computer lacks a feature this app needs. Update it from Microsoft, then start the app again.",
-            Prerequisites.RuntimeDownload),
-        WebView2Exception failed => Prerequisites.ControllerFailed(runtimeVersion, failed.Code),
-        _ => Prerequisites.ControllerFailed(runtimeVersion, exception.HResult),
-    };
 
     private readonly record struct Subscription(object Handler, EventRegistrationToken Token, Action<EventRegistrationToken> Remove);
 }

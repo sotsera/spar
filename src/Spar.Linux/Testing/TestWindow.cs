@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Spar.AppWindows;
 using Spar.Hosting;
 using Spar.Linux.Interop;
 using Spar.Runtime;
@@ -47,6 +48,12 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly HashSet<int> _renderers = [];
+    private readonly OpenWindow? _kindWindow;
+    private readonly AppWindowSet _windowSet;
+    private readonly TestWindow? _main;
+    private readonly List<TestWindow> _others = [];
+    private readonly WindowFamily<AppWindow> _family;
+    private readonly TestMenus _menus = new();
     private AppWindow? _window;
     private TestPage? _page;
     private int _holdsFirstLoad;
@@ -56,12 +63,29 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     private bool _closedBeforeStart;
     private (int Slot, int X, int Y)? _place;
 
-    private TestWindow(TestWindowProcess process, SparApp app, SparRunningApp running, SparTestWindowRequest request)
+    /// <param name="opened">A window the app's page opened, of one of its kinds; null for the app's main window.</param>
+    /// <param name="windowSet">The app's windows, shared by every window of one test app; null for the main window, which makes it.</param>
+    /// <param name="main">The test app's main window, for one of its other windows.</param>
+    private TestWindow(
+        TestWindowProcess process,
+        SparApp app,
+        SparRunningApp running,
+        SparTestWindowRequest request,
+        OpenWindow? opened = null,
+        AppWindowSet? windowSet = null,
+        TestWindow? main = null)
     {
         _process = process;
         _app = app;
         _running = running;
         _request = request;
+        _kindWindow = opened;
+        _main = main;
+        _windowSet = windowSet ?? new AppWindowSet(app.Builder, new AppWindowsOfTest(this), message => _log.Warn(message))
+        {
+            Placements = PlacementStore.Open(running.Folders.DataRoot, message => _log.Warn(message)),
+        };
+        _family = main?._family ?? new WindowFamily<AppWindow>();
         _log.UseAppLogging(running.Services);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
         _security = PageSecuritySetup.Resolve(app, _log.Logger);
@@ -76,6 +100,8 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     public Task Opened => _opened.Task;
 
     public Task<int> Closed => _closed.Task;
+
+    public bool IsClosing => _closed.Task.IsCompleted || _window?.IsClosing == true;
 
     public Uri Origin { get; } = new(SchemeServer.Origin);
 
@@ -202,12 +228,68 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
     public async Task PointerAsync(SparTestPointer pointer)
     {
-        var before = await InputCountAsync();
+        // Each event waits for its own type: a count of any input took a mouse move WebKit makes up after the page
+        // scrolled (a find scrolls to its match) for the release, so a release that never came went unnoticed.
+        var type = pointer.Kind switch
+        {
+            SparTestPointerKind.Press => "pointerdown",
+            SparTestPointerKind.Release => "pointerup",
+            SparTestPointerKind.Wheel => "wheel",
+            _ => null,
+        };
+        var (before, _) = await InputCountAsync(type);
         var (window, x, y) = await GeometryAsync();
         if (await _process.Input.PointerAsync(window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), pointer))
         {
-            await InputArrivedAsync(before);
+            var answer = await InputArrivedAsync(before, type);
+            if (pointer.Kind != SparTestPointerKind.Move && (answer is null || answer.Contains("\"seen\":false", StringComparison.Ordinal)))
+            {
+                await NoteUnseenAsync(pointer, window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), answer);
+            }
         }
+    }
+
+    /// <summary>
+    /// A press, release or wheel event the page did not count within a second: what the display had then (the window
+    /// under the point, a pointer grab by another connection, who held the input), in the window's log and, in a run with
+    /// a results folder (<c>SPAR_TEST_RESULTS</c>, which CI keeps), in <c>linux-input.log</c> there. Clicks that reached
+    /// no page failed tests in CI now and then, and in none of 8 full runs in the CI image locally (32 and 4 CPUs); this
+    /// says what the display was doing. Moves are left out: a move in a drag GDK grabbed, or over an unfocused window, is
+    /// often not counted, and the grab probe is not worth its instant there.
+    /// </summary>
+    private async Task NoteUnseenAsync(SparTestPointer pointer, nuint window, int x, int y, string? answer)
+    {
+        var state = await _process.Input.DescribeAsync(window, x, y);
+        var line = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{DateTime.UtcNow:HH:mm:ss.fff} {_app.Catalog.AppAssembly?.GetName().Name} {pointer.Kind} not seen by the page ({answer ?? "no answer"}): {state}");
+        _log.Warn("Input: " + line);
+        if (Environment.GetEnvironmentVariable("SPAR_TEST_RESULTS") is { Length: > 0 } results)
+        {
+            try
+            {
+                Directory.CreateDirectory(results);
+                await File.AppendAllTextAsync(Path.Combine(results, "linux-input.log"), line + "\n");
+            }
+            catch (IOException)
+            {
+                // Another test process writing the same line's file: the window's log keeps it.
+            }
+        }
+    }
+
+    /// <summary>An XDND drop from a source of the test's own, on a thread of its own: the loop answers the target's side.</summary>
+    public async Task DropFilesAsync(float x, float y, IReadOnlyList<string> paths)
+    {
+        var (window, _, _) = await GeometryAsync();
+
+        // The drag reads the window's place again as it hovers, from its own thread, waiting on the loop.
+        (int X, int Y) Where()
+        {
+            var (_, left, top) = GeometryAsync().GetAwaiter().GetResult();
+            return (left + (int)MathF.Round(x), top + (int)MathF.Round(y));
+        }
+
+        await Task.Run(() => XDrop.Drop(_process.Input.DisplayName, window, Where, paths));
     }
 
     public Task<IReadOnlyList<int>> RendererProcessesAsync()
@@ -217,6 +299,17 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             return Task.FromResult<IReadOnlyList<int>>([.. _renderers.Where(id => Directory.Exists($"/proc/{id}"))]);
         }
     }
+
+    public Task ReloadHungPageAsync() => OnLoopAsync(() =>
+    {
+        _window?.ReloadHungPage();
+        return Task.FromResult(true);
+    });
+
+    /// <summary>None: every WebKit view has a web process of its own.</summary>
+    public Task<IReadOnlyList<string>> WindowsSharingRendererAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
+    public Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken) => _menus.NextAsync(cancellationToken);
 
     public Task PostCloseMessageAsync() => OnLoopAsync(() =>
     {
@@ -231,6 +324,16 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         var report = await window.RequestCloseAsync(close.Reason, close.Automated, questions);
         return new SparTestCloseReport(report.Closed, report.Question, report.Unanswered);
     });
+
+    public Task<bool> TakesInputAsync() => OnLoopAsync(() => Task.FromResult(_window?.TakesInput ?? false));
+
+    public Task<SparTestWindowState> NativeStateAsync() => OnLoopAsync(() =>
+    {
+        var (title, width, height, minimized, maximized, zoom, left, top) = _window?.NativeState() ?? ("", 0, 0, false, false, 1d, null, null);
+        return Task.FromResult(new SparTestWindowState(title, width, height, minimized, maximized, zoom, left, top, Hidden: _window?.IsHidden ?? false));
+    });
+
+    public Task<string> TitleBarHitAsync(float x, float y) => OnLoopAsync(() => Task.FromResult(_window?.TitleBarProbe(x, y) ?? "view:client"));
 
     public Task<int> CloseAsync()
     {
@@ -297,11 +400,30 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         return Task.FromResult((dark, ((uint)colour.Blue << 16) | ((uint)colour.Green << 8) | colour.Red));
     });
 
-    void IAppWindowOwner.TeardownStarted() => _request.OnPhase?.Invoke("closing");
+    /// <summary>The main window's teardown takes the app's other windows (its family), as an app's does.</summary>
+    void IAppWindowOwner.TeardownStarted()
+    {
+        _request.OnPhase?.Invoke("closing");
+        if (_main is null)
+        {
+            _windowSet.Closing();
+        }
+    }
 
     /// <summary>The window is gone and its web processes have exited (loop thread): the rest of the stop runs off the loop.</summary>
     void IAppWindowOwner.WindowClosed()
     {
+        if (_window is not null)
+        {
+            _family.Remove(_window);
+        }
+
+        if (_main is not null && _kindWindow is not null)
+        {
+            _main._others.Remove(this);
+            _windowSet.Closed(_kindWindow.Id);
+        }
+
         Volatile.Write(ref _gone, 1);
         ReleaseFirstLoad();
         LeaveScheme();
@@ -345,16 +467,30 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
             _request.OnPhase?.Invoke("environment");
             _place = _process.RentPlace();
-            var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place };
+            var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place, Menus = _menus };
             var title = _app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
             var profile = new BrowserProfile(_running.Folders.Profile);
             _window = new AppWindow(
-                _app, _security, _log, automated: true, title, _running.Folders, profile, _hangHook, promptAnswers: null, this, source);
+                _app, _security, _log, automated: true, title, _running.Folders, profile, _hangHook, promptAnswers: null, this, source,
+                opened: _kindWindow, windows: _windowSet, sharedSession: _main?._window?.Session ?? 0)
+            {
+                Family = _family,
+            };
             _request.OnPhase?.Invoke("controller requested");
+            _family.Add(_window);
             _window.Start(_process.Ui, _theme, Task.FromResult(_running));
         }
         catch (Exception exception)
         {
+            if (_window is not null)
+            {
+                _family.Remove(_window);
+                if (_kindWindow is not null)
+                {
+                    _window.AbandonStart();
+                }
+            }
+
             ReleaseFirstLoad();
             LeaveScheme();
             _opened.TrySetException(exception);
@@ -507,9 +643,6 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
         }
     }
 
-    /// <summary>The count of trusted input events the page has received, before one more is sent.</summary>
-    private async Task<int> InputCountAsync() => (await InputCountAsync(null)).Count;
-
     /// <summary>The count of trusted input events of <paramref name="type"/> (all, for null), and whether the document has the focus.</summary>
     private async Task<(int Count, bool Focused)> InputCountAsync(string? type)
     {
@@ -606,6 +739,42 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     }
 
     /// <summary>How one engine call ended (<see cref="AwaitEngineAsync"/>).</summary>
+    /// <summary>
+    /// The app's other windows in a test (decision "M3d's decide-first questions", item 9): each a test window of its own,
+    /// on the test display, on the main window's ephemeral session (an app's windows share theirs) with a web context of
+    /// its own, and the page driver the testing layer made for it through <see cref="SparTestWindowRequest.ForAppWindow"/>.
+    /// </summary>
+    private sealed class AppWindowsOfTest(TestWindow main) : IAppWindowHost
+    {
+        public async Task OpenAsync(OpenWindow window, CancellationToken cancellationToken)
+        {
+            if (main._request.ForAppWindow is not { } forAppWindow)
+            {
+                throw new InvalidOperationException("This test reaches only the app's main window.");
+            }
+
+            var (request, attach) = forAppWindow(window.Kind, window.Id);
+            var other = new TestWindow(main._process, main._app, main._running, request, window, main._windowSet, main);
+            attach(other);
+            main._process.Ui.Post(
+                () =>
+                {
+                    main._others.Add(other);
+                    _ = other.StartAsync();
+                },
+                "test window " + window.Id);
+            await other.Opened.WaitAsync(cancellationToken);
+        }
+
+        public void Focus(OpenWindow window) => main._process.Ui.Post(
+            () => main._others.FirstOrDefault(other => other._kindWindow?.Id == window.Id)?._window?.Focus(),
+            "test window focus");
+
+        public void Close(OpenWindow window) => main._process.Ui.Post(
+            () => _ = main._family.Find(window.Id)?.TeardownAsync(0),
+            "test window closeWith");
+    }
+
     private enum EngineWait
     {
         Answered,

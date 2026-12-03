@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Spar.Hosting;
 using Spar.Logging;
@@ -77,9 +78,15 @@ internal sealed class SparTestSession
             // the services open it with their first logger and close it when they are disposed.
             var logging = builder.LoggingOptions;
             var levels = SparLogging.Levels(logging, folders.DataRoot, SparDevelopment.IsSupported, out loggingProblem);
-            Func<LogFile>? file = logging.WritesFile ? () => LogFile.Open(folders.Logs) : null;
+            Func<LogFile>? file = logging.WritesFile ? () => LogFile.Open(folders.Logs, logging.FileRotation).AllowRotation() : null;
             SparLogging.Add(services, levels, file, ownsFile: true);
             SparRunningApp.AddSparServices(services, catalog, folders, builder.BridgeOptions.Freeze());
+
+            // The OS's own judgement of files that can run code, from the app's desktop host, so a test checks the real one.
+            if (host is External.IShellHost shell)
+            {
+                services.TryAddSingleton(shell.FileDanger);
+            }
 
             // The test's overrides run last, after the app's registrations and Spar's defaults.
             ConfigureServices?.Invoke(services);

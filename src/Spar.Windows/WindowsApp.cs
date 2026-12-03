@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Spar.AppWindows;
+using Spar.Health;
 using Spar.Hosting;
 using Spar.HotReload;
 using Spar.Logging;
@@ -15,7 +18,7 @@ namespace Spar.Windows;
 /// (<see cref="AppWindow"/>) shows and starts its WebView on the UI thread. From the teardown on,
 /// <see cref="ShutdownWatch"/> watches for a shutdown that does not finish.
 /// </summary>
-internal sealed class WindowsApp : IAppWindowOwner
+internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 {
     /// <summary>The longest AppUserModelID Windows takes.</summary>
     private const int MaxAppUserModelId = 128;
@@ -28,6 +31,8 @@ internal sealed class WindowsApp : IAppWindowOwner
 
     private readonly SparApp _app;
     private readonly HostLog _log = new();
+    private readonly WindowsShell _shell = new();
+    private WindowsTray? _tray;
     private readonly bool _automated = SparDevelopment.IsAutomatedFromEnvironment();
     private readonly string _title;
     private readonly SparFolders _folders;
@@ -37,12 +42,18 @@ internal sealed class WindowsApp : IAppWindowOwner
     private readonly PageHangHook _hangHook;
     private LogLevels? _levels;
     private SingleInstance? _instance;
+    private readonly AppHealth _health;
+    private bool _endedCleanly;
     private SparRunningApp? _running;
     private UiThread? _ui;
     private AppWindow? _window;
+    private AppWindowSet? _windowSet;
+    private Task<SparRunningApp>? _built;
     private ShutdownWatch? _shutdown;
     private DevServer.DevServerSession? _devServer;
     private Spar.Devtools.DevtoolsHost? _devtools;
+    private SystemServices.SystemEventWindow? _systemEvents;
+    private SystemServices.WindowsNetwork? _network;
     private int _stopped;
 
     /// <summary>What a start-up report needs from this run.</summary>
@@ -54,7 +65,8 @@ internal sealed class WindowsApp : IAppWindowOwner
         _title = app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
-        _profile = new BrowserProfile(_folders.Profile);
+        _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
+        _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
         _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
     }
@@ -63,6 +75,14 @@ internal sealed class WindowsApp : IAppWindowOwner
     {
         // The levels first, so the host's first line is filtered as the app asked; logging.json is a small local file.
         // Without a file (spar.Logging(l => l.WithoutFile())), the host's early lines go to standard error only.
+        // An installation file that cannot be used stops the start before anything else, with its key named.
+        if (_app.Builder.InstallationProblem is { } installation)
+        {
+            var refused = StartupFailure.ReportConfiguration(installation, AppWindow.StartFailedExitCode, Startup);
+            _log.Close();
+            return refused;
+        }
+
         // A data root on a network drive is refused before the log file or logging.json is touched there.
         if (SparFolders.DataRootProblem(_folders.DataRoot) is { } networkRoot)
         {
@@ -75,10 +95,18 @@ internal sealed class WindowsApp : IAppWindowOwner
         _levels = SparLogging.Levels(logging, _folders.DataRoot, SparDevelopment.IsSupported, out var problem);
         if (logging.WritesFile)
         {
-            _log.UseFile(_folders.Logs, _levels);
+            _log.UseFile(_folders.Logs, _levels, logging.FileRotation);
         }
 
+        // From here an unhandled exception leaves a crash record (the process's own handler, never a test process's).
+        CrashHandler.Install(_health, _log);
+
         _log.Info($"Host started {ProcessAgeMilliseconds():0.0} ms after the process; {BuildIdentity.Describe(_app.Catalog.BuildIdentity.Span)}.");
+        if (_app.Builder.Installation is { } installed)
+        {
+            _log.Info($"Installation file {installed.Path} sets {installed.Describe()}.");
+        }
+
         if (problem is not null)
         {
             _log.Warn(problem);
@@ -91,15 +119,68 @@ internal sealed class WindowsApp : IAppWindowOwner
                 return configurationFailed;
             }
 
-            return CheckThenRun();
+            var exitCode = CheckThenRun();
+            _endedCleanly = true;
+            return exitCode;
         }
         finally
         {
+            // The mark ends before the lock is released, so the next instance never takes a clean exit for a crash.
+            if (_endedCleanly && _instance is not null)
+            {
+                _health.End();
+            }
+
+            // The folders the app removes at exit go while this instance still holds the lock, the logs after the log closes.
+            var removing = _instance is not null && _folders.RemovedOnExit.Count > 0;
+            if (removing)
+            {
+                WaitForBrowserToLetGo();
+                FolderRemoval.Remove(_folders, includeLogs: false, _log.Warn);
+            }
+
+            _log.Close();
+            if (removing && FolderRemoval.RemovesLogs(_folders))
+            {
+                FolderRemoval.Remove(_folders with { RemovedOnExit = [SparFolder.Logs] }, includeLogs: true, _ => { });
+            }
+
             // The pipe closes before the lock is released, so no launch is acknowledged by a closing app.
             _instance?.Dispose();
             _shutdown?.Complete();
-            _log.Close();
         }
+    }
+
+    /// <summary>
+    /// Waits, at most 3 s, for the browser's processes to let go of the profile before it is removed: they hold its lock
+    /// file until they exit, about 160 ms after the environment is released (decision "Profiles and shutdown").
+    /// </summary>
+    private void WaitForBrowserToLetGo()
+    {
+        var lockFile = Path.Combine(_folders.Profile, "EBWebView", "lockfile");
+        var deadline = Environment.TickCount64 + 3_000;
+        while (Environment.TickCount64 < deadline)
+        {
+            try
+            {
+                if (!File.Exists(lockFile))
+                {
+                    return;
+                }
+
+                // Opening it alone succeeds only once no browser process holds it.
+                using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(20);
+            }
+        }
+
+        _log.Warn("The browser's processes still held the profile 3 s after the window closed.");
     }
 
     /// <summary>The teardown started: no more relaunches, and the shutdown is watched until the process returns.</summary>
@@ -114,15 +195,26 @@ internal sealed class WindowsApp : IAppWindowOwner
             request => WindowsPageHost.ShowShutdownPrompt(_title, _log, request),
             ProcessControl.ExitNow);
         _instance?.StopListening();
+        CloseSecondaries();
     }
 
-    void IAppWindowOwner.WindowDestroyed() => PInvoke.PostQuitMessage(0);
+    /// <summary>The main window is gone: the loop ends once the app's other windows are gone too.</summary>
+    void IAppWindowOwner.WindowDestroyed()
+    {
+        _mainDestroyed = true;
+        QuitWhenDone();
+    }
 
     /// <summary>At session end, the services are disposed while the window still holds <c>WM_ENDSESSION</c>.</summary>
     Task? IAppWindowOwner.SessionEnded() => Task.Run(Stop);
 
     /// <summary>The log file is closed before <c>WM_ENDSESSION</c> returns: queued lines are lost when Windows ends the process.</summary>
-    void IAppWindowOwner.SessionEndLogged(TimeSpan limit) => _log.Close(limit);
+    void IAppWindowOwner.SessionEndLogged(TimeSpan limit)
+    {
+        // Windows may end the process once WM_ENDSESSION returns: the run ended as the user asked, not unexpectedly.
+        _health.End();
+        _log.Close(limit);
+    }
 
     /// <summary>
     /// Before the start-up checks (plan section 3c): the app's identity to the OS, the browser opt-ins in force, each in
@@ -195,15 +287,27 @@ internal sealed class WindowsApp : IAppWindowOwner
         _instance = claim.Instance;
         _log.Phase("single instance");
 
+        // The holder of the lock rotates the log, and turns the previous run's mark into its crash record if it never ended.
+        _log.File?.AllowRotation();
+        _health.Begin(_log.RunId);
+
+        // What a crash or a killed session left of the folders the app removes at exit (this run's log stays).
+        if (_folders.RemovedOnExit.Count > 0)
+        {
+            FolderRemoval.Remove(_folders, includeLogs: false, _log.Warn);
+        }
+
         if (CreateProfileFolder() is { } unusableProfile)
         {
             return StartupFailure.ReportConfiguration(unusableProfile, AppWindow.StartFailedExitCode, Startup);
         }
 
-        if (Prerequisites.CheckRuntime() is { } runtime)
+        if (Prerequisites.CheckRuntime(out var engine) is { } runtime)
         {
             return StartupFailure.Report(runtime, Startup);
         }
+
+        _health.EngineVersion = engine is null ? null : "WebView2 Runtime " + engine;
 
         _log.Phase("prerequisites checked");
         if (DevServer.DevServerSettings.IsSupported && StartDevServer() is { } noNode)
@@ -218,8 +322,25 @@ internal sealed class WindowsApp : IAppWindowOwner
             _devtools = Spar.Devtools.DevtoolsHost.Prepare(builder.Services, "windows");
         }
 
+        if (builder.TrayOptions is not null)
+        {
+            // A Development build's icon is its own, by the executable's path: it never takes the installed app's entry.
+            var executable = SparDevelopment.IsSupported || SparTestSession.IsSupported ? Environment.ProcessPath : null;
+            _tray = new WindowsTray(builder.AppId, executable, _log);
+        }
+
         var built = Task.Run(() => Build(_folders));
-        _window = new AppWindow(_app, _log, _automated, _title, _profile, _hangHook, this);
+        _built = built;
+        _windowSet = new AppWindowSet(builder, this, message => _log.Warn(message))
+        {
+            Placements = PlacementStore.Open(_folders.DataRoot, message => _log.Warn(message)),
+        };
+        _window = new AppWindow(_app, _log, _automated, _title, _profile, _hangHook, this, windows: _windowSet)
+        {
+            Family = _family,
+            Processes = _processes,
+        };
+        _family.Add(_window);
         if (Spar.Devtools.SparDevtools.IsSupported && _devtools is { } devtools)
         {
             _window.UseDevtools(devtools);
@@ -290,6 +411,20 @@ internal sealed class WindowsApp : IAppWindowOwner
 
         // The app's loggers write to the file the host opened at its start; the host closes it at process exit.
         Func<LogFile>? file = _log.File is { } opened ? () => opened : null;
+        // The OS services the app may inject, before Spar's own fallbacks; an app's own registration wins over both.
+        builder.Services.TryAddSingleton<IClipboard>(new WindowsClipboard());
+        builder.Services.TryAddSingleton<ICredentialStore>(new WindowsCredentials(builder.AppId, builder.CredentialOptions.IsRoaming));
+        builder.Services.TryAddSingleton<External.INativeShell>(_shell);
+        builder.Services.TryAddSingleton<External.IFileDanger>(_shell);
+        if (_tray is not null)
+        {
+            builder.Services.TryAddSingleton<TrayIcons.INativeTray>(_tray);
+        }
+
+        builder.Services.TryAddSingleton(_health);
+        builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
+        builder.Services.TryAddSingleton<Machine.IEngineProcesses>(_processes);
+
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -305,6 +440,7 @@ internal sealed class WindowsApp : IAppWindowOwner
         }
 
         _log.UseAppLogging(running.Services);
+        _network = SystemServices.WindowsNetwork.Start(running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
         _log.Phase("services built");
         _running = running;
         if (Spar.Devtools.SparDevtools.IsSupported)
@@ -326,7 +462,15 @@ internal sealed class WindowsApp : IAppWindowOwner
             _log.Info("UI-thread stall probe on.");
         }
 
+        _tray?.Attach(ui);
+        _systemEvents = SystemServices.SystemEventWindow.Create(
+            ui, _log, () => built.IsCompletedSuccessfully ? built.Result.Services.GetService<Machine.SystemEventHub>() : null);
         _window!.Start(ui, theme, built);
+
+        // The icon once the services exist; a failed build leaves the window's own report to the user.
+        _ = built.ContinueWith(
+            task => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         _instance?.Listen(OnRelaunch, _log);
     }
 
@@ -367,6 +511,9 @@ internal sealed class WindowsApp : IAppWindowOwner
             return;
         }
 
+        // The icon first, on every way out: a close, Quit, the session's end and Ctrl+C all end here.
+        _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
+
         try
         {
             // The window's thread has ended or holds WM_ENDSESSION while it pumps, so waiting here blocks nothing.
@@ -392,6 +539,7 @@ internal sealed class WindowsApp : IAppWindowOwner
                 _devServer?.Dispose();
             }
 
+            _network?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _log.Step("services disposed");
         }
@@ -423,8 +571,14 @@ internal sealed class WindowsApp : IAppWindowOwner
 /// process it also opens the app's window for the test host's <c>Window</c> surface (plan section 5, level 5).
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public sealed class SparWindowsHost : ISparHost, ISparTestWindowHost
+public sealed class SparWindowsHost : ISparHost, ISparTestWindowHost, External.IShellHost
 {
+    private readonly WindowsShell _shell = new();
+
+    External.IFileDanger External.IShellHost.FileDanger => _shell;
+
+    External.INativeShell External.IShellHost.NativeShell => _shell;
+
     public int Run(SparApp app)
     {
         ArgumentNullException.ThrowIfNull(app);

@@ -11,8 +11,12 @@ namespace Spar.Testing;
 /// </summary>
 public sealed class SparBlackBoxApp : IAsyncDisposable
 {
-    /// <summary>How long disposal waits for the whole process tree once it has ended the app.</summary>
-    private static readonly TimeSpan TreeLimit = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// How long disposal waits for the whole process tree once it has ended the app: 30 s, raised from 10 s when a
+    /// GitHub-hosted Windows runner still had four of the app's processes 10 s after a clean exit (decision "The
+    /// black-box tree limit raised to 30 s").
+    /// </summary>
+    private static readonly TimeSpan TreeLimit = TimeSpan.FromSeconds(30);
 
     /// <summary>How long disposal keeps trying to delete the data root once every process of the app is gone.</summary>
     private static readonly TimeSpan RootLimit = TimeSpan.FromSeconds(5);
@@ -168,7 +172,7 @@ public sealed class SparBlackBoxApp : IAsyncDisposable
     public void Kill() => _process.Kill();
 
     /// <summary>
-    /// Waits until no process of the app is left, the browser's included, at most <paramref name="timeout"/> (10 s by
+    /// Waits until no process of the app is left, the browser's included, at most <paramref name="timeout"/> (30 s by
     /// default); true when none is left. After a clean exit the browser's processes follow the app on their own.
     /// </summary>
     public Task<bool> WaitForProcessTreeExitAsync(TimeSpan? timeout = null) => _process.WaitForTreeAsync(timeout ?? TreeLimit);

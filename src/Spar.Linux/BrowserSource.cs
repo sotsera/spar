@@ -17,4 +17,7 @@ internal sealed class BrowserSource
 
     /// <summary>Runs on the loop thread once the window is realized, before it is shown: the test places it on its display.</summary>
     public Action<nint>? Realized { get; init; }
+
+    /// <summary>The test's menus, which a test answers instead of a native menu taking the screen.</summary>
+    public Spar.AppWindows.IContextMenus? Menus { get; init; }
 }

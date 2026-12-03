@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Spar.Files;
 using Spar.Hosting;
 using Spar.Runtime;
 
@@ -63,6 +64,9 @@ public sealed class SparTestOptions
     /// <summary>Keep the app's data root after the test (it is deleted by default).</summary>
     public bool KeepData { get; set; }
 
+    /// <summary>The command-line arguments <c>Program.cs</c> gets as <c>args</c>; none by default.</summary>
+    public List<string> Arguments { get; } = [];
+
     /// <summary>Changes the app's services. Runs after the app's registrations and Spar's defaults.</summary>
     public SparTestOptions Services(Action<IServiceCollection> configure)
     {
@@ -100,17 +104,37 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     private readonly SparTestOptions _options;
     private readonly ConcurrentQueue<string> _problems = new();
     private readonly SparTestLog _log;
+    private readonly SparStreamClient _streams;
+    private readonly BlobOwner _blobs;
     private SparPage? _page;
     private SparWindow? _window;
+    private TrayIcons.SparTray? _tray;
     private long _nextCallId;
 
-    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log)
+    private SparTestApp(SparTestSession session, Task<int> exit, SparRunningApp app, SparTestOptions options, SparTestLog log, SparTestFileDialogs dialogs, SparTestDialogs messages, SparTestShell shell, SparTestTray tray)
     {
+        FileDialogs = dialogs;
+        Dialogs = messages;
+        Shell = shell;
+        Tray = tray;
         _session = session;
         _exit = exit;
         _app = app;
         _options = options;
         _log = log;
+        _streams = new SparStreamClient(app.Dispatcher, () => Interlocked.Increment(ref _nextCallId));
+
+        // The typed clients read the handles a result gives them from the app's store, held as a page would hold them.
+        _blobs = app.Dispatcher.Blobs.Open(app.Dispatcher.Limits.MaxBlobBytes, app.Dispatcher.Limits.MaxBlobs);
+
+        // The test's own calls come from a window of their own: its grants, and the test's answers to its dialogs.
+        var profile = app.Services.GetService<BrowserProfile>();
+        _blobs.Window = new HostWindow(app.Dispatcher.Time, dialogs, profile is null ? null : profile.Contains)
+        {
+            Messages = messages,
+            PrintService = app.Services.GetService<Spar.Printing.PrintService>(),
+        };
+        app.Dispatcher.Blobs.StartTest();
     }
 
     /// <summary>The app's own service provider: a test can inspect backend state directly.</summary>
@@ -121,6 +145,54 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
     /// <summary>The contracts' fingerprint, as a page would see it in <c>open</c>.</summary>
     public string Fingerprint => _app.Catalog.Fingerprint;
+
+    /// <summary>
+    /// The app's file dialogs, every window's: none reaches the screen, and each takes the next answer queued here, as
+    /// <c>app.FileDialogs.Choose(path)</c> or <c>Dismiss()</c>.
+    /// </summary>
+    public SparTestFileDialogs FileDialogs { get; }
+
+    /// <summary>
+    /// The app's message dialogs (<c>IDialogs</c>, <c>dialogs.message</c>), every window's: none reaches the screen, and each
+    /// takes the next answer queued here, as <c>app.Dialogs.Choose("Delete")</c> or <c>Dismiss()</c>.
+    /// </summary>
+    public SparTestDialogs Dialogs { get; }
+
+    /// <summary>
+    /// What the app opened outside itself (links, files with their default program, files and folders shown in their
+    /// folder): nothing opens under the test host; each opening the app's rules let through is recorded here.
+    /// </summary>
+    public SparTestShell Shell { get; }
+
+    /// <summary>
+    /// The app's notification-area icon, when <c>Program.cs</c> declares one: shown in no notification area, read and
+    /// clicked here, as <c>app.Tray.Click()</c> or <c>app.Tray.Choose("Quit")</c>.
+    /// </summary>
+    public SparTestTray Tray { get; }
+
+    /// <summary>The app's clipboard: text in memory, never the machine's clipboard.</summary>
+    public SparTestClipboard Clipboard { get; private init; } = null!;
+
+    /// <summary>The app's credential store: secrets in memory, never Credential Manager or a keyring.</summary>
+    public SparTestCredentials Credentials { get; private init; } = null!;
+
+    /// <summary>The windows' taskbar progress and badges: kept here by window id (<c>app.Taskbar.Of("main")</c>), never shown.</summary>
+    public SparTestTaskbar Taskbar { get; private init; } = null!;
+
+    /// <summary>Keeping the machine awake: recorded here (<c>app.Power.Holds</c>), never asked of the system.</summary>
+    public SparTestPower Power { get; private init; } = null!;
+
+    /// <summary>The machine's power and session events: none comes from the machine; raise them with <c>app.SystemEvents.Raise(…)</c>.</summary>
+    public SparTestSystemEvents SystemEvents { get; private init; } = null!;
+
+    /// <summary>The network status the app reads: the test's (<c>app.Network.Set(…)</c>), never the machine's.</summary>
+    public SparTestNetwork Network { get; private init; } = null!;
+
+    /// <summary>The app's memory: the test's (<c>app.ResourceUsage.Set(…)</c>), never the machine's processes.</summary>
+    public SparTestResourceUsage ResourceUsage { get; private init; } = null!;
+
+    /// <summary>Printing: dialogs answered here (<c>app.Printing.DialogAnswer</c>), never shown, and no printer used.</summary>
+    public SparTestPrinting Printing { get; private init; } = null!;
 
     public TimeSpan StartedAfter { get; private set; }
 
@@ -146,6 +218,26 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// </summary>
     public SparPage Page => _page ?? throw new InvalidOperationException(
         "The app has no window: start it with o.Surface = SparTestSurface.Window to drive its page.");
+
+    /// <summary>
+    /// The windows the app's page has opened so far, of its kinds, open or closed, in the order they were made; empty
+    /// without the Window surface.
+    /// </summary>
+    public IReadOnlyList<SparAppWindow> Windows => Surface is WindowSurface window ? window.AppWindows : [];
+
+    /// <summary>
+    /// A window the app's page opened, of one of its kinds (<c>windows.open(kind, params)</c>), for the Window surface:
+    /// the <paramref name="index"/>th of <paramref name="kind"/> (0 for the first), once its first page has loaded. Waits
+    /// for the app to open it, up to 30 s.
+    /// </summary>
+    public Task<SparAppWindow> WindowAsync(string kind, int index = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(kind);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        return Surface is WindowSurface window
+            ? window.AppWindowAsync(kind, index, cancellationToken)
+            : throw new InvalidOperationException("The app has no windows: start it with o.Surface = SparTestSurface.Window to reach the windows its page opens.");
+    }
 
     /// <summary>The surface in front of the backend, when it is not <see cref="SparTestSurface.None"/>.</summary>
     internal IAsyncDisposable? Surface { get; private set; }
@@ -180,11 +272,36 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         RequireSurfaceTrait(options.Surface);
 
         SparTestLog? log = null;
+        SparTestApp? started = null;
+        var dialogs = new SparTestFileDialogs(problem => started?.ReportProblem(problem));
+        var messages = new SparTestDialogs(problem => started?.ReportProblem(problem));
+        var shell = new SparTestShell();
+        var tray = new SparTestTray();
+        var clipboard = new SparTestClipboard();
+        var credentials = new SparTestCredentials();
+        var power = new SparTestPower();
+        var taskbar = new SparTestTaskbar();
+        var resourceUsage = new SparTestResourceUsage();
+        var printing = new SparTestPrinting();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
             DataRoot = TestDataRoots.Next(),
-            ConfigureServices = services => options.ServiceActions.ForEach(action => action(services)),
+            ConfigureServices = services =>
+            {
+                // Spar's fakes first, so a test's own replacement wins.
+                services.AddSingleton<INativeFileDialogs>(dialogs);
+                services.AddSingleton<Dialogs.INativeMessages>(messages);
+                services.AddSingleton<External.INativeShell>(shell);
+                services.AddSingleton<TrayIcons.INativeTray>(tray);
+                services.AddSingleton<Machine.INativePower>(power);
+                services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
+                services.AddSingleton<Machine.IMemorySource>(resourceUsage);
+                services.AddSingleton<Spar.Printing.IPrintRecorder>(printing);
+                services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
+                services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
+                options.ServiceActions.ForEach(action => action(services));
+            },
             AllowedExternals = options.AllowedExternals,
             CreateLog = time => log = new SparTestLog(time),
             Window = window?.Request,
@@ -193,7 +310,8 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
 
         var exit = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         SparTestSession.Current = session;
-        var thread = new Thread(() => RunEntryPoint<TApp>(exit)) { Name = "Spar app (test)", IsBackground = true };
+        var arguments = options.Arguments.ToArray();
+        var thread = new Thread(() => RunEntryPoint<TApp>(arguments, exit)) { Name = "Spar app (test)", IsBackground = true };
         thread.Start(); // The thread captures the execution context, so it sees this session and no other.
         SparTestSession.Current = null;
 
@@ -208,7 +326,23 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         }
 
         var running = await session.Started;
-        var testApp = new SparTestApp(session, exit.Task, running, options, log!);
+        var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell, tray)
+        {
+            Clipboard = clipboard,
+            Credentials = credentials,
+            Power = power,
+            Taskbar = taskbar,
+            SystemEvents = new SparTestSystemEvents(running.Services.GetRequiredService<Machine.SystemEventHub>()),
+            Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
+            ResourceUsage = resourceUsage,
+            Printing = printing,
+        };
+        started = testApp;
+
+        // The tray shows from the start, as a host shows it once its main window exists; the fake reaches no desktop. It is
+        // kept here: an app that ended itself has disposed its services by the time the test disposes it.
+        testApp._tray = running.Services.GetRequiredService<TrayIcons.SparTray>();
+        testApp._tray.Start();
         try
         {
             if (options.Surface == SparTestSurface.Browser)
@@ -236,7 +370,35 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     public ValueTask<SparOutcome> InvokeAsync(string contract, string command, ReadOnlyMemory<byte> request, CancellationToken cancellationToken)
     {
         var callId = Interlocked.Increment(ref _nextCallId);
-        return _app.Dispatcher.InvokeAsync(contract, command, callId, request, cancellationToken, SparCaller.Test);
+        return _app.Dispatcher.InvokeAsync(contract, command, callId, request, _blobs, cancellationToken, SparCaller.Test);
+    }
+
+    /// <summary>Loads a resource through the app's real dispatch, as one load of its address would.</summary>
+    public async ValueTask<SparBlob?> LoadResourceAsync(string contract, string command, ReadOnlyMemory<byte> request, CancellationToken cancellationToken)
+    {
+        var (outcome, blob) = await _app.Dispatcher.InvokeResourceAsync(contract, command, request, cancellationToken, SparCaller.Test);
+        return outcome.Failure is { } failure ? throw new SparCallFailedException(contract, command, failure) : blob;
+    }
+
+    SparStreamClient ISparInvoker.Streams => _streams;
+
+    /// <summary>
+    /// Drops the channel, as a lost connection would: the typed test clients' open streams and subscriptions end, and, on
+    /// the Browser surface, every page's loopback channel; none opens until <see cref="RestoreChannel"/>. An automatic
+    /// subscription reports <c>Reconnecting</c>, subscribes again once the channel is back, within 30 s, and reports
+    /// <c>Reset</c> and <c>Resumed</c>; a stream, a manual subscription and a call that was running end lost.
+    /// </summary>
+    public void DropChannel()
+    {
+        _streams.Drop();
+        (Surface as IChannelSurface)?.DropChannel();
+    }
+
+    /// <summary>Brings the channel back after <see cref="DropChannel"/>.</summary>
+    public void RestoreChannel()
+    {
+        _streams.Restore();
+        (Surface as IChannelSurface)?.RestoreChannel();
     }
 
     /// <summary>
@@ -247,11 +409,15 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         var failures = new List<Exception>();
+        _tray?.Stop();
         if (Surface is not null)
         {
             await Step(failures, async () => await Surface.DisposeAsync());
         }
 
+        _blobs.Close();
+        _blobs.Window?.Close();
+        _app.Dispatcher.Blobs.EndTest();
         _session.Stop();
         await Step(failures, async () =>
         {
@@ -338,12 +504,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             + $"their own invocation and --filter-not-trait \"{trait}={name}\" keeps it out of the fast tests.");
     }
 
-    private static void RunEntryPoint<TApp>(TaskCompletionSource<int> exit)
+    private static void RunEntryPoint<TApp>(string[] arguments, TaskCompletionSource<int> exit)
         where TApp : ISparEntryPoint
     {
         try
         {
-            exit.TrySetResult(TApp.Run([]));
+            exit.TrySetResult(TApp.Run(arguments));
         }
         catch (Exception exception)
         {

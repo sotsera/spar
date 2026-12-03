@@ -97,6 +97,8 @@ export interface FileAccessError {
   /** The path leaves the granted folder. */
   readonly outsideFolder: { readonly path: string };
   readonly readOnlyGrant: {};
+  /** Any other failure of the file system, such as a full disk. */
+  readonly failed: { readonly reason: string };
 }
 
 /** An entry of a granted folder: a relative name, never a full path. */
@@ -115,18 +117,31 @@ export interface OpenFolderOptions extends CallOptions {
   readonly access?: "read" | "readWrite";
 }
 
+/** Binary data from the backend, read on the app's own origin (docs/app-model.md 3.21 and 6.17). */
+export interface SparBlob {
+  readonly url: string;
+  readonly contentType: string;
+  readonly size: number;
+  readonly name: string | null;
+  bytes(signal?: AbortSignal): Promise<Uint8Array>;
+  blob(signal?: AbortSignal): Promise<Blob>;
+  release(): Promise<void>;
+}
+
 /** A file the user picked: its name and a grant; never its path. */
 export interface PickedFile {
   readonly name: string;
   readText(options?: CallOptions): Call<string, FileAccessError>;
   /** Opens the file with its default program. Files that can run code are notAllowed unless C# opts in. */
   openWithDefaultApp(options?: CallOptions): Call<void, ShellError>;
+  /** Shows the file selected in its folder. */
+  reveal(options?: CallOptions): Call<void, ShellError>;
 }
 
 /** Why something could not be opened outside the app. */
 export interface ShellError {
   readonly notAllowed: { readonly reason: string };
-  readonly noHandler: {};
+  readonly noHandler: undefined;
   readonly failed: { readonly reason: string };
 }
 
@@ -217,8 +232,11 @@ export interface Action {
   checked?: boolean;
 }
 
-/** A menu item: an action, a separator, or an inline item. */
-export type MenuItem = Action | "-" | { readonly label: string; readonly run: () => void };
+/** An item of a submenu: an action, a separator, or an inline item. */
+export type MenuEntry = Action | "-" | { readonly label: string; readonly run: () => unknown; readonly enabled?: boolean; readonly checked?: boolean };
+
+/** A menu item: an entry, or a submenu one level deep. */
+export type MenuItem = MenuEntry | { readonly label: string; readonly items: readonly MenuEntry[]; readonly enabled?: boolean };
 
 const defined = new Map<string, Action>();
 
@@ -255,8 +273,8 @@ export const actions: {
 };
 
 export const menus: {
-  /** Shows a native context menu at the pointer of `event`. */
-  show(event: MouseEvent, items: readonly MenuItem[], options?: CallOptions): Call<void, { readonly dismissed: undefined }>;
+  /** Shows a native context menu at the pointer of a mouse event, or at a point in CSS pixels. */
+  show(at: MouseEvent | { readonly x: number; readonly y: number }, items: readonly MenuItem[], options?: CallOptions): Call<void, { readonly dismissed: undefined }>;
 } = {
   show: (_event, items, options) => invoke<void, { readonly dismissed: undefined }>("spar.menus.show", items.length, options),
 };
@@ -265,7 +283,9 @@ export interface MessageOptions<B extends string> extends CallOptions {
   readonly title: string;
   readonly text: string;
   readonly buttons: readonly B[];
+  readonly kind?: "info" | "warning" | "error";
   readonly default?: NoInfer<B>;
+  readonly cancel?: NoInfer<B>;
 }
 
 /** Native message dialogs: a task dialog on Windows, GtkAlertDialog on Linux. alert/confirm/prompt are shown natively too. */
@@ -318,35 +338,77 @@ export const zoom: {
   onChange: () => () => {},
 };
 
+/** The matches of a search: how many, and the active one's 1-based index (0 when there is none). */
+export interface FindMatches {
+  readonly count: number;
+  readonly index: number;
+}
+
+type FindErrors = { readonly unavailable: { readonly reason: string } };
+
 /** Find in page through the engine: WebView2's find API, WebKitFindController on Linux. */
 export const find: {
   /** Highlights the matches and resolves with their count. */
-  start(text: string, options?: { readonly matchCase?: boolean } & CallOptions): Call<number, { readonly unavailable: { readonly reason: string } }>;
-  next(): void;
-  previous(): void;
-  stop(): void;
+  start(text: string, options?: { readonly matchCase?: boolean } & CallOptions): Call<number, FindErrors>;
+  next(options?: CallOptions): Call<FindMatches, FindErrors>;
+  previous(options?: CallOptions): Call<FindMatches, FindErrors>;
+  stop(options?: CallOptions): Call<void, FindErrors>;
+  matches(): FindMatches;
+  onChange(handler: (matches: FindMatches) => void): () => void;
+  /** Handles Ctrl+F in a window with `FindInPage()` instead of the SDK's bar. */
+  onRequest(handler: () => void): () => void;
+  openBar(): void;
+  setLabels(labels: Partial<{
+    readonly field: string;
+    readonly previous: string;
+    readonly next: string;
+    readonly close: string;
+    readonly noMatches: string;
+    readonly matches: (index: number, count: number) => string;
+  }>): void;
 } = {
   start: (text, options) => invoke("spar.find.start", text, options),
-  next: () => {},
-  previous: () => {},
-  stop: () => {},
+  next: options => invoke("spar.find.next", undefined, options),
+  previous: options => invoke("spar.find.previous", undefined, options),
+  stop: options => invoke("spar.find.stop", undefined, options),
+  matches: () => ({ count: 0, index: 0 }),
+  onChange: () => () => {},
+  onRequest: () => () => {},
+  openBar: () => {},
+  setLabels: () => {},
 };
 
 /** Capture protection of this window: blank in screenshots and screen sharing where the OS allows it. Not a security boundary. */
 export const capture: {
-  /** Resolves with whether it took effect (false on Linux and older Windows). */
-  protect(enabled: boolean): Promise<boolean>;
+  /** Whether the OS can keep this window out of capture (false on Linux and older Windows). */
   readonly isAvailable: boolean;
+  isProtected(): boolean;
+  /** Resolves with whether it took effect (false on Linux and older Windows). */
+  protect(enabled: boolean, options?: CallOptions): Call<boolean>;
 } = {
-  protect: async () => false,
   isAvailable: false,
+  isProtected: () => false,
+  protect: (enabled, options) => invoke("spar.setCaptureProtection", { protect: enabled }, options),
 };
 
-/** Diagnostics for users: logs and crash records packed into one zip, saved through the save dialog. */
+/** Why no diagnostics zip was saved: the save dialog's errors, the write's, and no user action at hand. */
+export interface DiagnosticsError {
+  readonly dismissed: undefined;
+  readonly accessDenied: { readonly path: string } | undefined;
+  readonly unavailable: { readonly reason: string };
+  readonly busy: undefined;
+  readonly inUse: undefined;
+  readonly notFound: undefined;
+  readonly grantExpired: undefined;
+  readonly failed: { readonly reason: string };
+  readonly notAllowed: { readonly reason: string };
+}
+
+/** Diagnostics for users: logs and crash records packed into one zip, saved through the save dialog, during a user's action. */
 export const diagnostics: {
-  collect(options?: CallOptions): Call<PickedFile, FileDialogError & FileAccessError>;
+  collect(options?: CallOptions & { readonly title?: string }): Call<PickedFile, DiagnosticsError>;
 } = {
-  collect: options => invoke("spar.diagnostics.collect", {}, options),
+  collect: options => invoke("spar.collectDiagnostics", { title: options?.title }, options),
 };
 
 /** Stand-in: groups the calls `run` starts under one span when telemetry is on; otherwise only runs `run` (6.16). */

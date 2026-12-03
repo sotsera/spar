@@ -96,11 +96,6 @@ Services use Microsoft.Extensions.DependencyInjection through `spar.Services`. E
 
 <!-- source: samples/Notebook/Program.cs -->
 ```csharp
-    spar.Window(w => w
-        .Background(light: "#ffffff", dark: "#1d1f24")
-        .Size(1100, 720)
-        .MinSize(640, 420));
-
     // A page still being written keeps the window until the user decides (docs/app-model.md 6.11).
     spar.OnCloseRequested((request, services) => services.GetRequiredService<IPageStore>().IsWriting
         ? CloseDecision.Ask("A page is still being saved. Close anyway?")
@@ -141,9 +136,9 @@ A contract is a `[SparContract]` **sealed class** whose `[SparCommand]` methods 
 
 <!-- source: samples/Notebook/Pages/PagesService.cs -->
 ```csharp
-/// <summary>The notebook's pages: create, read, list, save and delete.</summary>
+/// <summary>The notebook's pages: create, read, list, save and delete, and the changes every window follows.</summary>
 [SparContract]
-public sealed class PagesService(IPageStore store, TimeProvider time)
+public sealed class PagesService(IPageStore store, PageImageFiles images, PageChanges changes, TimeProvider time)
 {
     // …
     [SparCommand]
@@ -160,15 +155,68 @@ public sealed class PagesService(IPageStore store, TimeProvider time)
     public async Task<Result<PageError>> DeleteAsync(PageRef request, CancellationToken cancellationToken)
     {
         var deleted = await store.DeleteAsync(request.Id, cancellationToken);
+        if (deleted)
+        {
+            images.DeleteAll(request.Id);
+            changes.Publish(new PageChange(request.Id, PageChangeKind.Deleted, Revision: 0));
+        }
+
         return deleted ? Result.Success : new PageError.NotFound(request.Id);
     }
 ```
 
 - **Shape:** a command takes zero or one request, then an optional `CancellationToken`. The request is a positional record or a scalar such as `string name`. A list or an array goes inside a record.
-- **Returns:** `Task`, `Task<T>`, `Task<Result<T, TError>>`, `Task<Result<TError>>`, or their `ValueTask` forms. A command is never synchronous. If it has nothing to await, return `Task.FromResult(…)`.
+- **Returns:** `Task`, `Task<T>`, `Task<Result<T, TError>>`, `Task<Result<TError>>`, or their `ValueTask` forms; or a stream (see "Streams and subscriptions" below). A command is never synchronous. If it has nothing to await, return `Task.FromResult(…)`.
 - **Conversions:** `return page;` and `return new PageError.NotFound(id);` both convert to the `Result` implicitly. A command with errors but no value returns `Result.Success`.
 - **Class methods without `[SparCommand]`** stay C#-only. On an interface contract, `[SparCommand("name")]` only overrides a command's name.
 - **`ISparCall`** can be injected into the contract or into any scoped service of the call. It gives the call's token, id, names and `Caller` (`Page`, `Test` or `Devtools`). A singleton cannot depend on it.
+
+### Streams and subscriptions
+
+A command that returns `IAsyncEnumerable<T>` is a **stream**: the page reads its items as they come, and a slow page slows the producer. `IAsyncEnumerable<Result<T, TError>>` ends with its first declared error. With `[SparSubscription]` it is a **subscription**: the producer never waits, and a page that falls behind loses the oldest values (`Capacity`, 256 by default) and sees a `gap`; `LatestOnly = true` keeps only the newest value. A subscription subscribes again by itself after a lost connection unless it is `Resume = SubscriptionResume.Manual`, which one with side effects must be:
+
+<!-- source: samples/Notebook/Pages/PagesService.cs -->
+```csharp
+    /// <summary>
+    /// Every page created, saved or deleted from now on, by any window: the list and the open page follow it. Observation
+    /// only, so it resumes by itself after a lost connection, with a reset that has the page read the list again.
+    /// </summary>
+    [SparCommand]
+    [SparSubscription]
+    public IAsyncEnumerable<PageChange> ChangesAsync(CancellationToken cancellationToken) => changes.WatchAsync(cancellationToken);
+```
+
+In the page, every item is a `Result`, read with `match`; a subscription's `events.reset` is required, and the abort of the signal stops it:
+
+<!-- source: samples/Notebook/frontend/src/notebook.ts -->
+```ts
+  useEffect(() => {
+    const live = new AbortController();
+    void (async () => {
+      for await (const item of pages.changes({ signal: live.signal })) {
+        item.match({
+          success: change => {
+            void refresh();
+            void follow(change);
+          },
+          events: { reset: () => void refresh() },
+          // Our own abort when the notebook goes away; any other end leaves the list as it is until the next action.
+          failure: () => undefined,
+        });
+      }
+    })();
+    return () => live.abort();
+  }, [refresh, follow]);
+```
+
+- **Failures are in-band:** the last item of a stream that failed is its failure, so a `for await` loop cannot miss it. Leaving the loop early (`break`) cancels the stream and waits for the backend to confirm.
+- **Tests:** the typed test client returns an `IAsyncEnumerable` of the values, of `Result`s, or of `SparSubscriptionItem`s (a value, an error or a `SparSubscriptionEvent`); `app.DropChannel()` and `app.RestoreChannel()` test a resume. Page tests script one with `spar.stream(pages.changes).push(…)`.
+
+### Settings, binary data, files and secrets
+
+Settings records (`spar.Settings(defaults)`, `ISparSettings<T>`), the installation file beside the executable, and binary data from the backend (`SparBlob` handles and `[SparResource]` addresses) are in [references/settings-and-binary-data.md](references/settings-and-binary-data.md). Above about 64 KB, never return a `byte[]`.
+
+Files the user chooses or drops (grants, dialogs, drop areas), the backend's clipboard and credentials are in [references/files-clipboard-credentials.md](references/files-clipboard-credentials.md). The page never sees a path, and a secret never goes in settings.
 
 ### Requests, results and errors
 
@@ -232,14 +280,11 @@ The build writes `<Project>.contracts.snapshot` beside the project: the contract
 # The contracts of Notebook as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint 59cb559befd9b76b
+fingerprint aeccc8efeda54c88
 
-contract pages (Notebook.Pages.PagesService)
-  create(Notebook.Pages.CreatePage) -> Notebook.Pages.Page | Notebook.Pages.PageError
-  delete(Notebook.Pages.PageRef) -> void | Notebook.Pages.PageError
-  get(Notebook.Pages.PageRef) -> Notebook.Pages.Page | Notebook.Pages.PageError
-  list() -> IReadOnlyList<Notebook.Pages.PageSummary>
-  save(Notebook.Pages.SavePage) -> Notebook.Pages.Page | Notebook.Pages.PageError
+contract images (Notebook.Pages.ImagesService)
+  add(Notebook.Pages.AddImage) -> Notebook.Pages.ImageRef | Notebook.Pages.ImageError
+  image(Notebook.Pages.ImageRef) -> resource of Spar.SparBlob?
 ```
 
 ## Calling the backend from the page

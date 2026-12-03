@@ -38,6 +38,14 @@
 }
 
 /*
+ * Spar's find bar (Ctrl+F) opens just below the page's own title bar (h-10), not over its buttons. Outside the layers:
+ * Spar's stylesheet is unlayered, and an unlayered rule wins over any layered one, whatever its specificity.
+ */
+:root {
+  --spar-find-top: 2.75rem;
+}
+
+/*
  * The splash's mark and name (index.html). Spar's Vite plugin styles the splash itself: a cover in the window colour
  * whose content fades in after a short delay, so a fast start never shows it.
  */
@@ -75,4 +83,22 @@
   margin-inline-end: 0.5rem;
   vertical-align: middle;
   accent-color: var(--color-accent);
+}
+
+/*
+ * Paper: only the open page's rendered preview (PageView's print-only article). The page draws its own title bar,
+ * which has no place on paper; the window's height no longer applies, so a long page runs onto more sheets.
+ */
+@media print {
+  [data-spar-titlebar] {
+    display: none;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
 }

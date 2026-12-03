@@ -106,6 +106,7 @@ Built on Windows in M1b step 8a (`tests/Spar.WindowTests`, `HostTests` and `Inst
     - the runner returns the xUnit report with the screenshots and UI Automation dumps.
 
     Writing a Sandbox test means writing an ordinary window or black-box test and tagging it.
+  - **Built for app authors in M3e step 6** (decision "Sandbox tests for app authors take xUnit's own Trait"; `docs/guide/sandbox-tests.md`): a black-box test tagged `[Trait(SparSandbox.Lane, SparSandbox.UserSession)]` or `SparSandbox.System` is skipped outside its guest by Spar.Sdk's per-test hook; `SPAR_SANDBOX=run dotnet test` of an end-to-end project publishes the project with NativeAOT after its build, and the test class `WindowsSandbox` the SDK adds runs each lane's tagged tests in one sandbox (`SparSandboxRun`) and reports each as a row; the user-session lane needs `SPAR_SANDBOX_DESKTOP=allow`. `SparSandbox.SaveEvidenceAsync` and `Note` keep a check's record. Spar's own suite (`tests/Spar.SandboxTests`) keeps its extra lanes.
   - **One-off tasks:** run a command with given files in the guest, and get its exit code and output folder back (installer checks, "launch it twice").
   - **Limits, stated in the documentation:**
     - Windows Pro, Enterprise or Education only, with the feature turned on, and probably unavailable on hosted CI runners (not checked). It is a local or self-hosted lane, never part of plain `dotnet test`.

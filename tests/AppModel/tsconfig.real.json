@@ -1,0 +1,15 @@
+{
+  // The document's page blocks against real Spar: the SDK and the generated client that `dotnet build Real` writes,
+  // instead of the stand-ins. None is left out since M3f step 5 built printing. Vitest is the stand-in, as in the main
+  // check.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@spar/app/sdk": ["./Real/obj/spar/client/sdk/sdk.d.ts"],
+      "@spar/app/testing": ["./Real/obj/spar/client/testing.d.ts"],
+      "@spar/app/*": ["./Real/obj/spar/client/*.d.ts"],
+      "vitest": ["./sdk/vitest.ts"]
+    }
+  },
+  "include": ["frontend/src"]
+}

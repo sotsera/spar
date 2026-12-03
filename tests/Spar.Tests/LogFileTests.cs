@@ -100,7 +100,7 @@ public sealed class LogFileTests : IDisposable
     public async Task A_bounded_close_writes_what_is_queued_before_it_returns_and_a_spent_budget_does_not_wait()
     {
         // The session end's close (WM_ENDSESSION may be the process's last moment): synchronous, within what is left.
-        var file = LogFile.Open(_root);
+        var file = LogFile.Open(_root, LogRotation.Default);
         for (var i = 0; i < 1_000; i++)
         {
             file.Write(LogLevel.Information, "App", $"line {i}");
@@ -113,7 +113,7 @@ public sealed class LogFileTests : IDisposable
         Assert.EndsWith("line 999", lines[^1], StringComparison.Ordinal);
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var spent = LogFile.Open(Path.Combine(_root, "spent"));
+        var spent = LogFile.Open(Path.Combine(_root, "spent"), LogRotation.Default);
         spent.Close(TimeSpan.FromMilliseconds(-5));
         Assert.InRange(clock.ElapsedMilliseconds, 0, 500);
 
@@ -125,7 +125,7 @@ public sealed class LogFileTests : IDisposable
     [Fact]
     public async Task Entries_reach_the_file_in_order_and_close_flushes_them()
     {
-        var file = LogFile.Open(_root);
+        var file = LogFile.Open(_root, LogRotation.Default);
         for (var i = 0; i < 1_000; i++)
         {
             file.Write(LogLevel.Information, "App", $"line {i}");
@@ -178,21 +178,6 @@ public sealed class LogFileTests : IDisposable
         var perLine = clock.Elapsed.TotalMicroseconds / count;
         TestContext.Current.TestOutputHelper?.WriteLine($"Caller's cost per line: {perLine:0.00} µs ({count} lines)");
         Assert.True(perLine < 50, $"A line cost the caller {perLine:0.00} µs.");
-    }
-
-    [Fact]
-    public void A_file_over_the_limit_is_moved_aside_when_a_run_opens_it()
-    {
-        Directory.CreateDirectory(_root);
-        var path = Path.Combine(_root, LogFile.FileName);
-        File.WriteAllBytes(path, new byte[LogFile.RolloverBytes]);
-
-        var file = LogFile.Open(_root);
-        file.Write(LogLevel.Information, "App", "fresh");
-        file.Close();
-
-        Assert.Equal(LogFile.RolloverBytes, new FileInfo(Path.Combine(_root, "app.1.log")).Length);
-        Assert.EndsWith("App  fresh", Assert.Single(File.ReadAllLines(path)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -275,7 +260,7 @@ public sealed class LogFileTests : IDisposable
     [Fact]
     public void The_hosts_early_logger_filters_as_the_services_will()
     {
-        var file = LogFile.Open(_root);
+        var file = LogFile.Open(_root, LogRotation.Default);
         var levels = LogLevels.Resolve(new LoggingOptions().Level(LogLevel.Warning).Level("Spar.Host", LogLevel.Debug), false, null);
 
         SparLogging.EarlyLogger(file, levels, SparLogging.HostCategory).LogDebug("early");
@@ -290,7 +275,7 @@ public sealed class LogFileTests : IDisposable
         var services = new ServiceCollection();
         configureApp?.Invoke(services);
         var levels = SparLogging.Levels(options, _root, development: false, out _);
-        SparLogging.Add(services, levels, () => LogFile.Open(_root), ownsFile: true);
+        SparLogging.Add(services, levels, () => LogFile.Open(_root, LogRotation.Default), ownsFile: true);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 

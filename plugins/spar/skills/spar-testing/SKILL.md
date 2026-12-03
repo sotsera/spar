@@ -65,6 +65,7 @@ Both test projects use xUnit v3 on Microsoft.Testing.Platform (`global.json` nam
 - **A data root per app:** each app gets a fresh, disposable root of its own. It lives under the system's temporary folder, or under an `artifacts/` folder beside `global.json` when the repository has one. `app.Folders` names its folders (`Data`, `DataRoot`). Disposal deletes the root unless you set `o.KeepData = true`. The real per-user folders are never touched, so two apps in one test stay apart.
 - **Service overrides** are ordinary DI. `o.Services(s => …)` runs after the app's registrations and Spar's defaults, so `Replace` wins. `o.Time(timeProvider)` replaces the app's clock and Spar's own.
 - **External dependencies are blocked by default.** A service the app registers with `services.AddExternal<TService, TImplementation>()` (a database, a remote API, a file share) throws `SparExternalDependencyException` when a test resolves it without replacing it. Replace it with a fake in `o.Services`, or opt in to the real one with `o.AllowExternal<TService>()`.
+- **The OS's services are fakes:** `app.FileDialogs` answers the next dialog (`Choose(paths)`, `Dismiss()`, `Fail(error)`; `Shown` lists the dialogs asked for), `app.Clipboard` holds `Text` (`FailNext(error)`), and `app.Credentials` keeps secrets in memory (`Stored`, `Store(name, secret)`, `Unavailable(reason)`). The real clipboard, dialogs and credential store are never touched. A window test drops real files on an area with its locator's `DropFilesAsync(paths)`.
 - **What to inspect:**
   - `app.Services`: the app's own provider, for checking backend state directly.
   - `app.Log`: what Spar logged, such as a command that threw or a refused call.
@@ -157,6 +158,7 @@ test("a lost connection says the app did not answer", async () => {
 - **Real wire:** scripted values and `spar.calls(command)` go through the generated encoders and decoders, so `bigint`, bytes, enums and `null` behave as they do in the app.
 - **A command nobody scripted** is refused (`rejected` / `unknown-command`), with a console error that names it.
 - **Also there:** `spar.requestClose({ automated, reason })` asks the page's close guards, and `spar.backendUpdate({ types })` sends a Hot Reload notice.
+- **Files:** `spar.file(name, contents)` makes a picked file for a scripted `files.open`, `openMany` or `save`, `spar.contents(file)` reads what the page wrote to it, and `spar.drop(area, files)` drops files on a drop area.
 - `fakeSpar()` resets `configureSpar`'s hooks. Production bundles never contain `@spar/app/testing`.
 
 React hooks need a DOM. The Notebook's `vitest.config.ts` adds the React plugin, `environment: "happy-dom"` and `.tsx` files to the template's config, and tests its hooks inside `act`:
@@ -410,10 +412,43 @@ sudo apt install xvfb xauth dbus-daemon at-spi2-core
 
 It also needs WebKitGTK and the unprivileged user namespaces that WebKitGTK's sandbox uses. Without them a black-box test skips and says what is missing, or fails when `CI=true`. GitHub's Ubuntu runner refuses those user namespaces, so the template's CI runs window and black-box tests on Windows only (see `spar-shipping`).
 
+## Windows Sandbox tests
+
+A black-box test that needs real input, the desktop itself (a notification-area icon, Explorer) or a clean machine runs in Windows Sandbox, a disposable Windows. Tag it with xUnit's own `Trait` and Spar's names: `SparSandbox.UserSession` for windows and real input in the sandbox's signed-in user, `SparSandbox.System` for checks with no window, as SYSTEM.
+
+<!-- source: samples/Notebook.EndToEndTests/Sandbox/ProductionInputTests.cs -->
+```csharp
+[Trait(SparSandbox.Lane, SparSandbox.UserSession)]
+[SupportedOSPlatform("windows10.0.17763")]
+public sealed class ProductionInputTests
+{
+    // …
+    [Fact(Explicit = true)]
+    public async Task A_text_fields_menu_has_only_Cut_Copy_Paste_and_Select_all_and_there_is_none_elsewhere()
+    {
+        await using var app = await SparBlackBox.LaunchAsync(Projects.Notebook, cancellationToken: Token);
+        var search = app.Window.GetByRole(SparRole.Searchbox, new() { Name = "Search pages" });
+
+        await search.ClickAsync(RealMouseButton.Right);
+        var menu = await MenuAsync(app, TimeSpan.FromSeconds(5));
+        await SparSandbox.SaveEvidenceAsync(app, "menu-text-field");
+```
+
+An ordinary run skips a tagged test (`Explicit = true` leaves it out altogether). `SPAR_SANDBOX=run` publishes the end-to-end project with NativeAOT, runs the tagged tests in one sandbox and reports each as a test named `[System] …` or `[UserSession] …`; the user-session lane also needs `SPAR_SANDBOX_DESKTOP=allow`, since the Sandbox window takes the desktop's foreground a few times:
+
+```powershell
+$env:SPAR_SANDBOX = "run"
+$env:SPAR_SANDBOX_DESKTOP = "allow"
+dotnet test --project MyApp.EndToEndTests
+```
+
+It needs Windows 11 24H2 or later with Windows Sandbox turned on; hosted CI runners have none. `SparSandbox.SaveEvidenceAsync(app, name)` saves a screenshot and the UI Automation tree, and `SparSandbox.Note(line)` a timed line, under the run's results (`sandbox-runs/`).
+
 ## Rules
 
 - **Ask before you run window or black-box tests on a machine someone is using.** They are built never to take the person's focus (offscreen windows and a private desktop on Windows, a private Xvfb on Linux), but they start real browser engines and processes. On a CI runner (`CI` or `TF_BUILD` set), the black-box app shows on the runner's own desktop. Command and page tests are always safe to run.
 - Do not drive the user's real desktop with simulated input to test the app. The test APIs send trusted input to the test's own window.
+- **Ask before you set `SPAR_SANDBOX_DESKTOP=allow`:** the Sandbox window takes the person's foreground while the user-session lane starts. Real input belongs in Windows Sandbox, never on the person's desktop.
 - Start every app with `await using` and pass `TestContext.Current.CancellationToken`. End page-driving tests with no `app.Problems` and no page errors.
 - Replace external dependencies in tests. Use `AllowExternal` only in a test that is meant to reach the real resource.
 - Start a fresh app in each test, so nothing one test stores reaches the next.

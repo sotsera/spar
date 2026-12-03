@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace Spar.Testing;
 
@@ -42,6 +43,13 @@ public sealed partial class SparBlackBoxWindow
 
     /// <summary>Whether the main window is the foreground window now.</summary>
     internal async Task<bool> IsForegroundAsync() => (await PartsAsync()).IsForeground;
+
+    /// <summary>Which window has the keyboard focus in the main window's input state, where real keys go.</summary>
+    internal async Task<string> KeyboardFocusAsync()
+    {
+        var parts = await PartsAsync();
+        return BlackBoxPlatform.IsWindows ? KeyboardFocus.Describe(parts.Handle) : "unknown (not Windows)";
+    }
 
     /// <summary>The main window's handle, rectangle and title bar.</summary>
     internal async Task<WindowParts> PartsAsync()
@@ -101,6 +109,7 @@ public sealed partial class SparBlackBoxLocator
             throw BlackBoxPlatform.NoRealInput();
         }
 
+        await EnsureKeysReachThePageAsync();
         RealInput.Press(combination);
     }
 
@@ -113,6 +122,7 @@ public sealed partial class SparBlackBoxLocator
             throw BlackBoxPlatform.NoRealInput();
         }
 
+        await EnsureKeysReachThePageAsync();
         RealInput.Type(text);
     }
 
@@ -130,5 +140,21 @@ public sealed partial class SparBlackBoxLocator
             var outcome = await App.Automation.FocusAsync(App.ProcessId, _target);
             return outcome.Status == ElementStatus.Done || Fail<bool>(outcome);
         });
+    }
+
+    /// <summary>
+    /// Refuses to send keys while the keyboard focus is on the browser's accessibility window, where every key is lost:
+    /// a lost key would show only later, as a field that did not change.
+    /// </summary>
+    [SupportedOSPlatform("windows10.0.17763")]
+    private async Task EnsureKeysReachThePageAsync()
+    {
+        var window = (await App.Window.PartsAsync()).Handle;
+        if (KeyboardFocus.IsOnAccessibilityWindow(window))
+        {
+            throw new InvalidOperationException(
+                $"The keyboard focus is on the browser's accessibility window after focusing {this}, where keys reach no page; " +
+                $"none was sent ({KeyboardFocus.Describe(window)}).");
+        }
     }
 }

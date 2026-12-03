@@ -11,8 +11,14 @@ namespace Spar.Logging;
 /// bounded queue, so no caller, the window's UI thread included, waits for the disk. Every line of the app goes there:
 /// the host's from its first moment, then, through <see cref="SparFileLoggerProvider"/>, every logger of the app's
 /// services. Several processes of the app may append to it at once (a relaunch writes there too); each batch is one
-/// append. A full queue drops the newest entries and counts them, and the next batch says how many. Rotation comes in
-/// M3: until then a file over <see cref="RolloverBytes"/> is moved aside to <c>app.1.log</c> when a run opens it.
+/// append. A full queue drops the newest entries and counts them, and the next batch says how many.
+/// <para>
+/// The file rotates during the run (decision "M3f's decide-first questions", item 8): once it passes the rotation's
+/// size, <c>app.log</c> becomes <c>app.1.log</c>, the others move up and the oldest goes. Only the process that holds
+/// the single-instance lock rotates (<see cref="AllowRotation"/>), on this writer's task, never on a caller's thread.
+/// Every process opens the file so it can be renamed while open; another process of the app keeps appending to the file
+/// it opened, renamed under it, until it ends.
+/// </para>
 /// </summary>
 internal sealed partial class LogFile
 {
@@ -21,9 +27,6 @@ internal sealed partial class LogFile
 
     /// <summary>How many entries may wait for the disk; more are dropped and counted.</summary>
     public const int QueueLength = 10_000;
-
-    /// <summary>The size above which a run moves the file aside before appending.</summary>
-    public const long RolloverBytes = 5 * 1024 * 1024;
 
     /// <summary>How long a close waits for the last lines to reach the disk.</summary>
     public const int FlushLimitMilliseconds = 2_000;
@@ -38,16 +41,23 @@ internal sealed partial class LogFile
     private const uint AttributeNormal = 0x80;
 
     private readonly Channel<LogEntry> _entries;
+    private readonly LogRotation _rotation;
+    private readonly string _folder;
     private readonly Task _writer;
+    private volatile bool _rotates;
     private long _dropped;
     private long _droppedWritten;
+    private long _nextRotationSize;
 
-    private LogFile(string folder, int queueLength)
+    private LogFile(string folder, LogRotation rotation, int queueLength)
     {
         _entries = Channel.CreateBounded<LogEntry>(
             new BoundedChannelOptions(queueLength) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+        _rotation = rotation;
+        _folder = folder;
+        _nextRotationSize = rotation.Bytes;
         Path = System.IO.Path.Combine(folder, FileName);
-        _writer = Task.Run(() => WriteAllAsync(folder));
+        _writer = Task.Run(WriteAllAsync);
     }
 
     /// <summary>The file's full path.</summary>
@@ -56,11 +66,24 @@ internal sealed partial class LogFile
     /// <summary>Entries dropped because the queue was full, since the file was opened.</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
 
-    /// <summary>Starts the writer; the folder is created by it, off the caller's thread.</summary>
-    public static LogFile Open(string folder) => new(folder, QueueLength);
+    /// <summary>Starts the writer; the folder is created by it, off the caller's thread. It rotates once allowed.</summary>
+    public static LogFile Open(string folder, LogRotation rotation) => new(folder, rotation, QueueLength);
 
     /// <summary>The same with a queue of <paramref name="queueLength"/> entries, for the queue's own tests.</summary>
-    internal static LogFile Open(string folder, int queueLength) => new(folder, queueLength);
+    internal static LogFile Open(string folder, int queueLength) => new(folder, LogRotation.Default, queueLength);
+
+    /// <summary>The name of the <paramref name="index"/>th older file: <c>app.1.log</c>, <c>app.2.log</c>, …</summary>
+    public static string RotatedName(int index) => $"app.{index}.log";
+
+    /// <summary>
+    /// Lets this process rotate the file: the one that holds the single-instance lock, or a test host, whose logs folder
+    /// is its own. The next batch rotates a file already over the size. Returns the file.
+    /// </summary>
+    public LogFile AllowRotation()
+    {
+        _rotates = true;
+        return this;
+    }
 
     /// <summary>Queues one entry; never blocks and never throws. A full queue, or a closed file, drops it.</summary>
     public void Write(LogEntry entry)
@@ -98,13 +121,12 @@ internal sealed partial class LogFile
         _ = await Task.WhenAny(_writer, Task.Delay(FlushLimitMilliseconds)).ConfigureAwait(false);
     }
 
-    private async Task WriteAllAsync(string folder)
+    private async Task WriteAllAsync()
     {
         SafeFileHandle file;
         try
         {
-            Directory.CreateDirectory(folder);
-            MoveAsideWhenLarge();
+            Directory.CreateDirectory(_folder);
             file = OpenForAppending(Path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -115,7 +137,7 @@ internal sealed partial class LogFile
             return;
         }
 
-        using (file)
+        try
         {
             var batch = new StringBuilder();
             while (await _entries.Reader.WaitToReadAsync().ConfigureAwait(false))
@@ -127,6 +149,7 @@ internal sealed partial class LogFile
                 }
 
                 AppendDropped(batch);
+                file = RotateWhenDue(file);
                 Append(file, batch);
             }
 
@@ -137,6 +160,81 @@ internal sealed partial class LogFile
             {
                 Append(file, batch);
             }
+        }
+        finally
+        {
+            file.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Before a batch: when this process may rotate and the file has passed the size, closes it, moves the files up and
+    /// opens a new <c>app.log</c>. The size is read from the file itself, so other processes' lines count too. A file
+    /// another program holds without sharing deletion cannot be renamed: it is appended to, and tried again once it has
+    /// grown by another tenth of the size.
+    /// </summary>
+    private SafeFileHandle RotateWhenDue(SafeFileHandle file)
+    {
+        if (!_rotates)
+        {
+            return file;
+        }
+
+        long length;
+        try
+        {
+            length = new FileInfo(Path).Length;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return file;
+        }
+
+        if (length < _nextRotationSize)
+        {
+            return file;
+        }
+
+        file.Dispose();
+        var moved = MoveUp();
+        _nextRotationSize = moved ? _rotation.Bytes : length + Math.Max(_rotation.Bytes / 10, 1);
+        try
+        {
+            return OpenForAppending(Path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The folder went away under the app: the lines of this batch are lost, the next batch tries again.
+            Console.Error.WriteLine($"spar warn: the log file {Path} cannot be reopened after rotating: {exception.Message}");
+            return new SafeFileHandle();
+        }
+    }
+
+    /// <summary>
+    /// <c>app.log</c> becomes <c>app.1.log</c>, each <c>app.N.log</c> becomes <c>app.N+1.log</c>, and the oldest beyond
+    /// the rotation's file count is deleted. Returns whether the file moved.
+    /// </summary>
+    private bool MoveUp()
+    {
+        try
+        {
+            var older = _rotation.Files - 1;
+            File.Delete(System.IO.Path.Combine(_folder, RotatedName(older)));
+            for (var index = older - 1; index >= 1; index--)
+            {
+                var from = System.IO.Path.Combine(_folder, RotatedName(index));
+                if (File.Exists(from))
+                {
+                    File.Move(from, System.IO.Path.Combine(_folder, RotatedName(index + 1)), overwrite: true);
+                }
+            }
+
+            File.Move(Path, System.IO.Path.Combine(_folder, RotatedName(1)), overwrite: true);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -158,6 +256,11 @@ internal sealed partial class LogFile
     /// <summary>One write per batch, which the append-only handle puts whole at the end, whoever else appends.</summary>
     private static void Append(SafeFileHandle file, StringBuilder batch)
     {
+        if (file.IsInvalid)
+        {
+            return;
+        }
+
         var bytes = Encoding.UTF8.GetBytes(batch.ToString());
         try
         {
@@ -171,10 +274,11 @@ internal sealed partial class LogFile
     }
 
     /// <summary>
-    /// On Windows an append-only handle (<c>FILE_APPEND_DATA</c> without <c>FILE_WRITE_DATA</c>). A <c>FileStream</c>
-    /// opened with <c>FileMode.Append</c> writes at the position it tracks itself, so two processes appending at once
-    /// overwrite each other's lines (measured: 2,001 of 4,000 lines left); with this handle Windows ignores the offset
-    /// and appends. Elsewhere each write goes at the file's length (the Linux host, M1c, checks two writers).
+    /// On Windows an append-only handle (<c>FILE_APPEND_DATA</c> without <c>FILE_WRITE_DATA</c>), shared for reading,
+    /// writing and deletion, so another process may rename it while it is open. A <c>FileStream</c> opened with
+    /// <c>FileMode.Append</c> writes at the position it tracks itself, so two processes appending at once overwrite each
+    /// other's lines (measured: 2,001 of 4,000 lines left); with this handle Windows ignores the offset and appends.
+    /// Elsewhere each write goes at the file's length (the Linux host, M1c, checks two writers).
     /// </summary>
     private static SafeFileHandle OpenForAppending(string path)
     {
@@ -192,24 +296,6 @@ internal sealed partial class LogFile
         }
 
         return handle;
-    }
-
-    private void MoveAsideWhenLarge()
-    {
-        var current = new FileInfo(Path);
-        if (!current.Exists || current.Length < RolloverBytes)
-        {
-            return;
-        }
-
-        try
-        {
-            File.Move(Path, System.IO.Path.ChangeExtension(Path, ".1.log"), overwrite: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Another process of the app has it open without sharing deletion, or moved it first: append anyway.
-        }
     }
 
     private async Task DrainAsync()
@@ -231,4 +317,14 @@ internal sealed partial class LogFile
         uint creationDisposition,
         uint flagsAndAttributes,
         nint templateFile);
+}
+
+/// <summary>
+/// How the log file rotates (<c>spar.Logging(l => l.Rotation(files, megabytes))</c>): how many files are kept,
+/// <c>app.log</c> included, and the size that starts a new one.
+/// </summary>
+internal readonly record struct LogRotation(int Files, long Bytes)
+{
+    /// <summary>The default: 5 files of 10 MB.</summary>
+    public static LogRotation Default => new(5, 10L * 1024 * 1024);
 }

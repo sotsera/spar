@@ -73,6 +73,42 @@ public sealed class BridgeTelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stream_has_one_activity_with_its_item_count_and_a_subscription_its_drops()
+    {
+        await using var bridge = await TestBridge.OpenAsync();
+
+        // The page's trace on both, so only this test's spans are read: activity listeners are process-wide.
+        bridge.Session.Receive(Traced(Streams.StreamSessionTests.Stream(1, "rows", "count", credits: 256, "100")));
+        while ((await bridge.Sent.NextAsync()).Type != Spar.Bridge.BridgeMessageType.End)
+        {
+        }
+
+        // Cancelled only once the producer wrote all ten (one sent, four kept, five dropped): a cancel right after the
+        // first item raced the producer, and once dropped none (M3c's full Windows run). The collection runs alone, so the
+        // queue holds only this test's mark.
+        Streams.TestStreams.Reached.Clear();
+        bridge.Session.Receive(Traced(Streams.StreamSessionTests.Stream(2, "feed", "ticks", credits: 1, "10")));
+        await bridge.Sent.NextAsync();
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!Streams.TestStreams.Reached.TryDequeue(out _))
+        {
+            Assert.True(DateTime.UtcNow < until, "The subscription's producer did not write its ten values within 10 s.");
+            await Task.Delay(5, TestContext.Current.CancellationToken);
+        }
+
+        bridge.Session.Receive("{\"type\":\"cancel\",\"id\":2}\t");
+        await bridge.Session.WhenIdleAsync();
+
+        var activities = _activities.Where(a => a.TraceId.ToHexString() == TraceId).ToList();
+        Assert.Equal(2, activities.Count);
+        var stream = activities.Single(a => a.DisplayName == "rows/count");
+        var subscription = activities.Single(a => a.DisplayName == "feed/ticks");
+        Assert.Equal(("stream", 100L), (stream.GetTagItem("spar.stream.kind"), stream.GetTagItem("spar.stream.items")));
+        Assert.Equal("subscription", subscription.GetTagItem("spar.stream.kind"));
+        Assert.Equal(5L, subscription.GetTagItem("spar.stream.dropped"));
+    }
+
+    [Fact]
     public async Task A_command_that_throws_marks_its_activity_and_the_page_gets_its_trace_id()
     {
         await using var bridge = await TestBridge.OpenAsync();
@@ -219,4 +255,7 @@ public sealed class BridgeTelemetryTests : IDisposable
             await Task.Delay(5, TestContext.Current.CancellationToken);
         }
     }
+
+    /// <summary>A stream message carrying this class's trace, so a test reads only its own spans.</summary>
+    private static string Traced(string stream) => stream.Replace("\"credits\"", $"\"traceparent\":\"{TraceParent}\",\"credits\"", StringComparison.Ordinal);
 }

@@ -25,7 +25,7 @@ public sealed class ReadyLineTests : IDisposable
     public void The_line_the_host_writes_for_ui_ready_is_the_fixture_s_ready_signal()
     {
         var log = new HostLog(standardError: false);
-        log.UseFile(_root, LogLevels.BuildDefault(development: false));
+        log.UseFile(_root, LogLevels.BuildDefault(development: false), LogRotation.Default);
         log.Phase("window shown");
         log.Phase(HostPhases.UiReady);
         log.Close();

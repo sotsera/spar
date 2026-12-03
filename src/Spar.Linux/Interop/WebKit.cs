@@ -53,6 +53,10 @@ internal static unsafe partial class WebKit
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     public static partial nint webkit_network_session_new(string dataDirectory, string cacheDirectory);
 
+    /// <summary>A session that keeps its data and cache in memory only (<c>EphemeralBrowserData</c>); owned.</summary>
+    [LibraryImport(Library)]
+    public static partial nint webkit_network_session_new_ephemeral();
+
     [LibraryImport(Library)]
     public static partial nuint webkit_network_session_get_type();
 
@@ -110,6 +114,13 @@ internal static unsafe partial class WebKit
     /// <summary>Borrowed.</summary>
     [LibraryImport(Library)]
     public static partial nint webkit_web_context_get_security_manager(nint context);
+
+    /// <summary>A web context of its own (its own scheme handlers and web processes), owned: one per window of the app.</summary>
+    [LibraryImport(Library)]
+    public static partial nint webkit_web_context_new();
+
+    [LibraryImport(Library)]
+    public static partial nuint webkit_web_context_get_type();
 
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     public static partial void webkit_security_manager_register_uri_scheme_as_secure(nint manager, string scheme);
@@ -179,6 +190,36 @@ internal static unsafe partial class WebKit
     /// <summary>Ends the view's web process; <c>web-process-terminated</c> follows with <c>TERMINATED_BY_API</c>.</summary>
     [LibraryImport(Library)]
     public static partial void webkit_web_view_terminate_web_process(nint view);
+
+    /// <summary>The view's find controller; borrowed.</summary>
+    [LibraryImport(Library)]
+    public static partial nint webkit_web_view_get_find_controller(nint view);
+
+    /// <summary>
+    /// Highlights the matches of <paramref name="text"/> and selects the first: <c>found-text</c> with their count
+    /// (at most <paramref name="maxMatches"/>), or <c>failed-to-find-text</c>, follows on the loop.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void webkit_find_controller_search(nint controller, string text, uint options, uint maxMatches);
+
+    /// <summary>Selects the next match of the last search; <c>found-text</c> or <c>failed-to-find-text</c> follows.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_next(nint controller);
+
+    /// <summary>Selects the previous match of the last search; <c>found-text</c> or <c>failed-to-find-text</c> follows.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_previous(nint controller);
+
+    /// <summary>Ends the search and clears its highlights.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_find_controller_search_finish(nint controller);
+
+    /// <summary>The page's zoom: its content scaled, text and images (<c>zoom-text-only</c> is off by default); notifies <c>zoom-level</c>.</summary>
+    [LibraryImport(Library)]
+    public static partial void webkit_web_view_set_zoom_level(nint view, double level);
+
+    [LibraryImport(Library)]
+    public static partial double webkit_web_view_get_zoom_level(nint view);
 
     /// <summary>
     /// Whether WebKit thinks the view's web process answers (a <c>gboolean</c>); its change is the

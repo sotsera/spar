@@ -71,6 +71,13 @@ internal partial interface ICoreWebView2BrowserProcessExitedEventHandler
 }
 
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[Guid("f4af0c39-44b9-40e9-8b11-0484cfb9e0a1")]
+internal partial interface ICoreWebView2ProcessInfosChangedEventHandler
+{
+    void Invoke(nint sender, nint args);
+}
+
+[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
 [Guid("49511172-cc67-4bca-9923-137112f4c4cc")]
 internal partial interface ICoreWebView2ExecuteScriptCompletedHandler
 {
@@ -101,6 +108,13 @@ internal partial interface ICoreWebView2AcceleratorKeyPressedEventHandler
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
 [Guid("69035451-6dc7-4cb8-9bce-b2bd70ad289f")]
 internal partial interface ICoreWebView2MoveFocusRequestedEventHandler
+{
+    void Invoke(nint sender, nint args);
+}
+
+[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[Guid("b52d71d6-c4df-4543-a90c-64a3e60f38cb")]
+internal partial interface ICoreWebView2ZoomFactorChangedEventHandler
 {
     void Invoke(nint sender, nint args);
 }
@@ -166,12 +180,17 @@ internal sealed partial class WebView2EventHandler(Action<nint> handle, Action<E
     ICoreWebView2WebMessageReceivedEventHandler,
     ICoreWebView2WebResourceRequestedEventHandler,
     ICoreWebView2BrowserProcessExitedEventHandler,
+    ICoreWebView2ProcessInfosChangedEventHandler,
     ICoreWebView2NewWindowRequestedEventHandler,
     ICoreWebView2PermissionRequestedEventHandler,
+    ICoreWebView2ScriptDialogOpeningEventHandler,
     ICoreWebView2DownloadStartingEventHandler,
     ICoreWebView2ContextMenuRequestedEventHandler,
     ICoreWebView2AcceleratorKeyPressedEventHandler,
-    ICoreWebView2MoveFocusRequestedEventHandler
+    ICoreWebView2MoveFocusRequestedEventHandler,
+    ICoreWebView2ZoomFactorChangedEventHandler,
+    ICoreWebView2FindActiveMatchIndexChangedEventHandler,
+    ICoreWebView2FindMatchCountChangedEventHandler
 {
     public void Invoke(nint sender, nint args)
     {

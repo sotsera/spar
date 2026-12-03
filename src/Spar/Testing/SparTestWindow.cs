@@ -47,6 +47,13 @@ internal sealed class SparTestWindowRequest
     /// match on every machine), null the system's or the app's saved choice, as an app's window does.
     /// </summary>
     public bool? Dark { get; init; }
+
+    /// <summary>
+    /// For a window the app's page opens, of one of its kinds (kind, id): the new window's request, with a page driver of
+    /// its own, and what the test host does once the window exists (it attaches its page). Null where a test cannot reach
+    /// such windows: opening one then fails with <c>notOpened</c>.
+    /// </summary>
+    public Func<string, string, (SparTestWindowRequest Request, Action<ISparTestWindow> Opened)>? ForAppWindow { get; init; }
 }
 
 /// <summary>
@@ -106,6 +113,13 @@ internal sealed record SparTestClose(CloseReason Reason, bool Automated, bool? C
 /// <param name="Unanswered">The page did not answer, and "Wait / Close anyway" was asked.</param>
 internal sealed record SparTestCloseReport(bool Closed, string? Question, bool Unanswered);
 
+/// <summary>A window as the OS has it (<see cref="ISparTestWindow.NativeStateAsync"/>).</summary>
+/// <param name="Left">The frame's left edge on the screen, in the OS's pixels; null where the OS gives no position (Wayland).</param>
+/// <param name="Top">The frame's top edge, likewise.</param>
+/// <param name="CaptureExcluded">Whether the OS leaves the window out of screen capture (Windows' display affinity).</param>
+internal sealed record SparTestWindowState(
+    string Title, int Width, int Height, bool Minimized, bool Maximized, double Zoom, int? Left = null, int? Top = null, bool CaptureExcluded = false, bool Hidden = false);
+
 /// <summary>One trusted key event: the key's DOM name and code, its Windows virtual key, the modifiers held, and its text.</summary>
 /// <param name="Down">A press; false for the release.</param>
 /// <param name="Key">The DOM <c>key</c>: <c>"a"</c>, <c>"A"</c>, <c>"Enter"</c>, <c>"Shift"</c>, or any one character.</param>
@@ -124,9 +138,11 @@ internal enum SparTestPointerKind
     Wheel,
 }
 
-/// <summary>One trusted pointer event of the left button, at a point of the page's viewport in CSS pixels.</summary>
+/// <summary>One trusted pointer event, at a point of the page's viewport in CSS pixels.</summary>
 /// <param name="ClickCount">The press's or release's place within a multiple click (1, 2…); 0 for a move or the wheel.</param>
-internal readonly record struct SparTestPointer(SparTestPointerKind Kind, float X, float Y, int ClickCount = 0, float DeltaX = 0, float DeltaY = 0);
+/// <param name="Right">Whether a press or release is of the right button, which opens a context menu, rather than the left.</param>
+internal readonly record struct SparTestPointer(
+    SparTestPointerKind Kind, float X, float Y, int ClickCount = 0, float DeltaX = 0, float DeltaY = 0, bool Right = false);
 
 /// <summary>
 /// The app's window in a test process, as the page driver of <c>Spar.Testing</c> uses it: the page engine's requests in
@@ -142,6 +158,9 @@ internal interface ISparTestWindow
 
     /// <summary>Completes with the window's exit code once its teardown has finished and the window is gone.</summary>
     Task<int> Closed { get; }
+
+    /// <summary>Whether the window's teardown has started: its page can no longer be driven.</summary>
+    bool IsClosing { get; }
 
     /// <summary>The page's origin: <c>https://app.localhost</c> on Windows, <c>spar://app</c> on Linux.</summary>
     Uri Origin { get; }
@@ -174,8 +193,23 @@ internal interface ISparTestWindow
     /// <summary>A trusted pointer event; completes once the page received it.</summary>
     Task PointerAsync(SparTestPointer pointer);
 
+    /// <summary>
+    /// Files dropped from the OS at (<paramref name="x"/>, <paramref name="y"/>) in CSS pixels: a drag that enters, hovers
+    /// and drops through the engine's own drag and drop; completes once the drop was made.
+    /// </summary>
+    Task DropFilesAsync(float x, float y, IReadOnlyList<string> paths);
+
     /// <summary>The ids of the renderer (web) processes that render the page now.</summary>
     Task<IReadOnlyList<int>> RendererProcessesAsync();
+
+    /// <summary>"Reload page" in the hung-page dialog, without the dialog: the host ends the page's renderer and loads the page again.</summary>
+    Task ReloadHungPageAsync();
+
+    /// <summary>The titles of the app's other windows whose pages share this page's renderer, which the hung-page dialog names.</summary>
+    Task<IReadOnlyList<string>> WindowsSharingRendererAsync();
+
+    /// <summary>The next context menu the page asks for (<c>menus.show</c>), which the test answers; a test window shows no native menu.</summary>
+    Task<SparTestMenu> NextMenuAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// A close of the window by the user (<c>WM_CLOSE</c> on Windows, GTK's close request on Linux): the close request,
@@ -208,6 +242,22 @@ internal interface ISparTestWindow
     /// preference on Linux) and the colour it paints behind the page, as <c>0x00BBGGRR</c>.
     /// </summary>
     Task<(bool DarkTitleBar, uint WindowColour)> NativeThemeAsync();
+
+    /// <summary>
+    /// Whether the window takes the user's input: false while a modal of its own is open (Windows' <c>IsWindowEnabled</c>;
+    /// on Linux, whether a modal window is transient for it, which GTK keeps its input from).
+    /// </summary>
+    Task<bool> TakesInputAsync();
+
+    /// <summary>The window as the OS has it: its title, its page's size in CSS pixels, minimized, maximized, and its page's zoom.</summary>
+    Task<SparTestWindowState> NativeStateAsync();
+
+    /// <summary>
+    /// What the host answers for its page-drawn title bar at a point of the page, in CSS pixels of its viewport: on
+    /// Windows the hit code of the window that gets the point (<c>sink:close</c>, <c>sink:top</c>, <c>window:caption</c>,
+    /// <c>window:client</c>), on Linux the part the view finds there (<c>view:drag</c>, <c>view:client</c>, <c>view:close</c>).
+    /// </summary>
+    Task<string> TitleBarHitAsync(float x, float y);
 }
 
 /// <summary>
