@@ -6366,3 +6366,11 @@ Proposals 2–4 of `spikes/packaging/RESULTS.md`, accepted by the user:
    rewriting its one entry's path. The same check on Windows 10 joins M4c's Windows 10 run.
 3. **The MSI guide documents the signed MSI's offline wait:** 121.9 s again, the certificate trusted in the guest; an
    online machine with a public certificate is not measured.
+
+## 2026-12-03, The Windows floor stays build 19045; LTSC 2021 is not supported (user decision)
+
+Windows 10 Enterprise LTSC 2021 and IoT Enterprise LTSC 2021 are build 19044 (support to January 2027 and January
+2032), one build under Spar's floor, so a Spar app gives them the "OS too old" message and exit 7. The user kept the
+floor at 22H2, build 19045, rather than lower it to 19044: Windows 10 22H2's commercial ESU runs to October 2028 and
+WebView2 updates it until at least then, and a lower floor would add a Windows to check for no named consumer. The floor
+stays provisional until M4c's run on a real Windows 10 22H2 (the user's VDI, build 19045.6216).

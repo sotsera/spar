@@ -32,6 +32,19 @@
     <ApplicationManifest Condition="'$(ApplicationManifest)' == '' and '$(NoWin32Manifest)' != 'true'">$(SparSdkDirectory)Windows\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
+  <!--
+    The name people see (decision "M4a's decide-first questions", item 2): SparAppName, the assembly's name unless the
+    project sets it. It names the product and the file in the executable's version information (what Task Manager and
+    the file's properties show), unless the project sets Product or AssemblyTitle itself; Microsoft.NET.Sdk's own
+    defaults, applied once its targets are imported, would otherwise give both the assembly's name.
+  -->
+  <PropertyGroup Condition="'$(SparIsApp)' == 'true'">
+    <SparAppName Condition="'$(SparAppName)' == ''">$(AssemblyName)</SparAppName>
+    <SparAppName Condition="'$(SparAppName)' == ''">$(MSBuildProjectName)</SparAppName>
+    <Product Condition="'$(Product)' == ''">$(SparAppName)</Product>
+    <AssemblyTitle Condition="'$(AssemblyTitle)' == ''">$(SparAppName)</AssemblyTitle>
+  </PropertyGroup>
+
   <!-- The NativeAOT test lane publishes the test project itself, against xunit.v3.aot (plan section 5). -->
   <PropertyGroup Condition="'$(SparIsTestProject)' == 'true' and '$(SparTestLane)' == 'Aot'">
     <PublishAot>true</PublishAot>
@@ -268,16 +281,17 @@
 
   <!--
     What a black-box test project needs of the app it tests, with the same answer: its app id, which names its per-user
-    folder, and the file name of its Production executable.
+    folder, its assembly's name, which names it in the generated Projects class and its folder beside the tests (the
+    name people see, SparAppName, may hold any character), and the file name of its Production executable.
   -->
   <PropertyGroup Condition="'$(SparIsApp)' == 'true'">
-    <SparAppName>$(AssemblyName)</SparAppName>
+    <SparAppAssemblyName>$(AssemblyName)</SparAppAssemblyName>
     <SparAppExecutableName>$(AssemblyName)</SparAppExecutableName>
     <SparAppExecutableName Condition="$(RuntimeIdentifier.StartsWith('win'))">$(AssemblyName).exe</SparAppExecutableName>
   </PropertyGroup>
 
   <ItemGroup>
-    <AdditionalTargetFrameworkInfoProperty Include="SparAppId;SparAppName;SparAppExecutableName" />
+    <AdditionalTargetFrameworkInfoProperty Include="SparAppId;SparAppAssemblyName;SparAppExecutableName" />
   </ItemGroup>
 
   <!--
@@ -352,7 +366,7 @@
     <ItemGroup>
       <_SparBlackBoxApp Include="@(_MSBuildProjectReferenceExistent->'%(FullPath)')"
                         Condition="'%(_MSBuildProjectReferenceExistent.SparTestedApplication)' == 'true'">
-        <SparAppName>$([System.Text.RegularExpressions.Regex]::Match('%(AdditionalPropertiesFromProject)', '&lt;SparAppName&gt;([^&lt;]*)&lt;/SparAppName&gt;').Groups[1].Value)</SparAppName>
+        <SparAppName>$([System.Text.RegularExpressions.Regex]::Match('%(AdditionalPropertiesFromProject)', '&lt;SparAppAssemblyName&gt;([^&lt;]*)&lt;/SparAppAssemblyName&gt;').Groups[1].Value)</SparAppName>
         <SparAppId>$([System.Text.RegularExpressions.Regex]::Match('%(AdditionalPropertiesFromProject)', '&lt;SparAppId&gt;([^&lt;]*)&lt;/SparAppId&gt;').Groups[1].Value)</SparAppId>
         <SparAppExecutable>$([System.Text.RegularExpressions.Regex]::Match('%(AdditionalPropertiesFromProject)', '&lt;SparAppExecutableName&gt;([^&lt;]*)&lt;/SparAppExecutableName&gt;').Groups[1].Value)</SparAppExecutable>
         <SparAppDirectory>%(RootDir)%(Directory)</SparAppDirectory>
@@ -953,6 +967,45 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The app's icon (decision "M4a's decide-first questions", item 2): SparAppIcon, a square PNG of at least 256 px,
+    relative to the project. The SparAppIcon task checks it (SPAR131) and makes obj/…/spar/app.ico, which becomes the
+    executable's icon through ApplicationIcon, in every variant, so Debug runs show it too. An app sets one of the two;
+    ApplicationIcon alone keeps working as in any .NET app. The stamp records the run: the icon is written only when it
+    changes, so its own time cannot say the step is current.
+  -->
+  <PropertyGroup Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != ''">
+    <_SparOwnApplicationIcon>$(ApplicationIcon)</_SparOwnApplicationIcon>
+    <SparAppIconFile>$(IntermediateOutputPath)spar\app.ico</SparAppIconFile>
+    <ApplicationIcon>$(SparAppIconFile)</ApplicationIcon>
+    <_SparAppIconPath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(SparAppIcon)'))))</_SparAppIconPath>
+    <_SparAppIconStamp>$(IntermediateOutputPath)spar\app-icon.stamp</_SparAppIconStamp>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Spar.Sdk.Tasks.SparAppIcon" AssemblyFile="$(SparTasksAssembly)"
+             Runtime="NET" TaskFactory="TaskHostFactory"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.SparAppIcon" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
+
+  <Target Name="SparCheckAppIcon"
+          Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != '' and '$(_SparOwnApplicationIcon)' != ''">
+    <Error Code="SPAR131" File="$(MSBuildProjectFullPath)"
+           Text="The project sets both SparAppIcon ('$(SparAppIcon)') and ApplicationIcon ('$(_SparOwnApplicationIcon)'). Keep SparAppIcon, the square PNG Spar makes every icon from, and remove ApplicationIcon." />
+  </Target>
+
+  <Target Name="SparAppIcon"
+          DependsOnTargets="SparCheckAppIcon"
+          Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != ''"
+          Inputs="$(_SparAppIconPath);$(SparTasksAssembly)"
+          Outputs="$(_SparAppIconStamp)">
+    <SparAppIcon Icon="$(SparAppIcon)" IconFile="$(SparAppIconFile)" />
+    <Touch Files="$(_SparAppIconStamp)" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(SparAppIconFile);$(_SparAppIconStamp)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="SparFrontend"
           DependsOnTargets="SparFrontendInstall;SparFrontendTypeCheck;SparFrontendBuild;SparFrontendPack"
           Condition="'$(SparIsApp)' == 'true' and '$(SparHasFrontend)' == 'true' and '$(DesignTimeBuild)' != 'true'" />
@@ -964,7 +1017,7 @@
   -->
   <Target Name="SparBuildSteps"
           BeforeTargets="PrepareResources"
-          DependsOnTargets="SparCheckAppId;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparEmbedTrayIcon;SparFrontend;SparEmbedFrontend"
+          DependsOnTargets="SparCheckAppId;SparAppIcon;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparEmbedTrayIcon;SparFrontend;SparEmbedFrontend"
           Condition="'$(SparIsApp)' == 'true' and '$(DesignTimeBuild)' != 'true'" />
 
   <!--

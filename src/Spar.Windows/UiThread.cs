@@ -36,6 +36,12 @@ internal sealed unsafe class UiThread : SynchronizationContext
     /// <summary><c>GWLP_USERDATA</c>.</summary>
     private const int UserData = -21;
 
+    /// <summary>
+    /// The executable's own icon: the compiler stores <c>ApplicationIcon</c>, which Spar makes from <c>SparAppIcon</c>,
+    /// as icon group 32512.
+    /// </summary>
+    private const ushort AppIconId = 32512;
+
     private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State, string Name)> _queue = new();
     private readonly Action<Exception> _report;
     private readonly uint _background;
@@ -43,6 +49,8 @@ internal sealed unsafe class UiThread : SynchronizationContext
     private int _drainPosted;
     private HWND _queueWindow;
     private HBRUSH _brush;
+    private HICON _icon;
+    private HICON _smallIcon;
     private IUiThreadWatch? _probe;
 
     /// <summary>
@@ -214,6 +222,9 @@ internal sealed unsafe class UiThread : SynchronizationContext
     private void Register()
     {
         _brush = PInvoke.CreateSolidBrush(new COLORREF(_background));
+        var dpi = PInvoke.GetDpiForSystem();
+        _icon = AppIcon(SYSTEM_METRICS_INDEX.SM_CXICON, dpi);
+        _smallIcon = AppIcon(SYSTEM_METRICS_INDEX.SM_CXSMICON, dpi);
         fixed (char* className = ClassName)
         {
             var windowClass = new WNDCLASSEXW
@@ -221,6 +232,8 @@ internal sealed unsafe class UiThread : SynchronizationContext
                 cbSize = (uint)sizeof(WNDCLASSEXW),
                 lpfnWndProc = &WindowProcedure,
                 hInstance = Instance(),
+                hIcon = _icon,
+                hIconSm = _smallIcon,
                 hCursor = PInvoke.LoadCursor(HINSTANCE.Null, PInvoke.IDC_ARROW),
                 hbrBackground = _brush,
                 lpszClassName = className,
@@ -250,6 +263,30 @@ internal sealed unsafe class UiThread : SynchronizationContext
             PInvoke.DeleteObject(_brush);
             _brush = HBRUSH.Null;
         }
+
+        DestroyIcon(ref _icon);
+        DestroyIcon(ref _smallIcon);
+    }
+
+    private static void DestroyIcon(ref HICON icon)
+    {
+        if (!icon.IsNull)
+        {
+            PInvoke.DestroyIcon(icon);
+            icon = HICON.Null;
+        }
+    }
+
+    /// <summary>
+    /// The executable's icon at a system metric's size, for the taskbar and Alt+Tab (the page draws the title bar); a
+    /// null handle, Windows' default, when the executable has none, as a test host does. The size follows the DPI of
+    /// the primary monitor at start; Windows scales it on another.
+    /// </summary>
+    private static HICON AppIcon(SYSTEM_METRICS_INDEX metric, uint dpi)
+    {
+        var size = PInvoke.GetSystemMetricsForDpi(metric, dpi);
+        var image = PInvoke.LoadImage(Instance(), (char*)AppIconId, GDI_IMAGE_TYPE.IMAGE_ICON, size, size, IMAGE_FLAGS.LR_DEFAULTCOLOR);
+        return (HICON)image.Value;
     }
 
     /// <summary>A message-only window that carries posted work, so the queue works before and after the app's window.</summary>

@@ -9,6 +9,8 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>WindowHost</RootNamespace>
     <SparAppId>com.example.tests.WindowHost</SparAppId>
+    <SparAppName>Spar Window Host</SparAppName>
+    <SparAppIcon>assets/app.png</SparAppIcon>
 
     <!-- The page is plain JavaScript: there is nothing for the type-check to check. -->
     <SparTypeCheck>false</SparTypeCheck>
