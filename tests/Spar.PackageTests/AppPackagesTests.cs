@@ -7,14 +7,15 @@ using System.Xml.Linq;
 namespace Spar.PackageTests;
 
 /// <summary>
-/// A new app's packages on Windows (decision "M4a's decide-first questions", items 3 and 6), as the packages guide
-/// (<c>docs/guide/packages.md</c>) makes them: its facts block added to the project, one publish with
-/// <c>SparPackages=exe;msix</c>, and the signing command from the environment, as the guide passes it, with the
-/// certificate's password in a variable of its own that <c>cmd.exe</c> expands. The command runs signtool from the
-/// build-tools package Spar restored for the MSIX, with a test certificate file in a folder with a space and non-ASCII
-/// letters. The exe package is the signed executable with its SHA-256 beside it; the MSIX holds the same signed
-/// executable, Spar's manifest with the project's facts, the logos and the package's signature. The certificate is
-/// trusted nowhere here: installing the MSIX happens only in Windows Sandbox.
+/// A new app's packages on Windows (decisions "M4a's decide-first questions", items 3, 5 and 6, and "The MSI installs
+/// per user by default"), as the packages guide (<c>docs/guide/packages.md</c>) makes them: its facts block and its WiX
+/// block added to the project, one publish with <c>SparPackages=exe;msix;msi</c>, and the signing command from the
+/// environment, as the guide passes it, with the certificate's password in a variable of its own that <c>cmd.exe</c>
+/// expands. The command runs signtool from the build-tools package Spar restored for the MSIX, with a test certificate
+/// file in a folder with a space and non-ASCII letters. The exe package is the signed executable with its SHA-256 beside it; the MSIX holds the same signed
+/// executable, Spar's manifest with the project's facts, the logos and the package's signature; the MSI, built by WiX
+/// from the app's own reference and taken apart again by it, holds the same executable with the project's facts and is
+/// signed. The certificate is trusted nowhere here: installing the packages happens only in Windows Sandbox.
 /// </summary>
 public sealed class AppPackagesTests(Consumer consumer) : IDisposable
 {
@@ -29,7 +30,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         var name = $"{App}-{app.Facts.Version}-x64";
         var exe = Path.Combine(app.Packages, $"{name}.exe");
 
-        Assert.Equal([$"{name}.exe", $"{name}.exe.sha256", $"{name}.msix"], app.PackageFiles());
+        Assert.Equal([$"{name}.exe", $"{name}.exe.sha256", $"{name}.msi", $"{name}.msix"], app.PackageFiles());
         Assert.Equal(File.ReadAllBytes(app.PublishedExecutable), File.ReadAllBytes(exe));
         Assert.True(Contains(File.ReadAllBytes(exe), app.Certificate), "The executable's signature carries the test certificate.");
 
@@ -72,6 +73,41 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
     }
 
     [Fact]
+    public async Task The_MSI_is_a_signed_dual_purpose_package_of_the_signed_executable_with_its_facts()
+    {
+        var app = await PackagedAsync();
+        var msi = Path.Combine(app.Packages, $"{App}-{app.Facts.Version}-x64.msi");
+        Assert.True(Contains(File.ReadAllBytes(msi), app.Certificate), "The MSI's signature carries the test certificate.");
+
+        // WiX from the app's own reference takes the package apart again: its tables as WiX source, its files exported.
+        var export = Path.Combine(consumer.RunRoot, "msi-decompiled");
+        var wix = Path.Combine(consumer.Environment["NUGET_PACKAGES"], "wixtoolset.sdk", app.WixVersion, "tools", "net472", "x64", "wix.exe");
+        var (exit, output) = await Tool.RunAsync(consumer.RunRoot, wix, ["msi", "decompile", msi, "-x", export, "-o", Path.Combine(export, "Package.wxs")], consumer.Environment);
+        Assert.True(exit == 0, output);
+
+        XNamespace wxs = "http://wixtoolset.org/schemas/v4/wxs";
+        var package = XDocument.Load(Path.Combine(export, "Package.wxs")).Root!.Element(wxs + "Package")!;
+        string? Property(string id) => (string?)package.Elements(wxs + "Property").SingleOrDefault(p => (string?)p.Attribute("Id") == id)?.Attribute("Value");
+        Assert.Equal(app.Facts.Name, (string?)package.Attribute("Name"));
+        Assert.Equal(app.Facts.Company, (string?)package.Attribute("Manufacturer"));
+        Assert.Equal(app.Facts.Version, (string?)package.Attribute("Version"));
+        Assert.Equal(("2", "1"), (Property("ALLUSERS"), Property("MSIINSTALLPERUSER")));
+        Assert.Equal(app.Facts.Description, Property("ARPCOMMENTS"));
+        Assert.NotNull(Property("ARPPRODUCTICON"));
+
+        var install = package.Descendants(wxs + "Directory").Single(d => (string?)d.Attribute("Id") == "INSTALLFOLDER");
+        Assert.Equal(("ProgramFiles64Folder", app.Facts.Name), ((string?)install.Parent!.Attribute("Id"), (string?)install.Attribute("Name")));
+        var executable = Assert.Single(install.Descendants(wxs + "File"));
+        Assert.Equal($"{App}.exe", (string?)executable.Attribute("Name"));
+        Assert.Equal(File.ReadAllBytes(app.PublishedExecutable), File.ReadAllBytes(Path.Combine(export, "File", (string)executable.Attribute("Id")!)));
+
+        var shortcut = package.Descendants(wxs + "Shortcut").Single();
+        Assert.Equal(("ProgramMenuFolder", app.Facts.Name), ((string?)shortcut.Attribute("Directory"), (string?)shortcut.Attribute("Name")));
+        Assert.Equal("com.example.Ledger", (string?)shortcut.Element(wxs + "ShortcutProperty")!.Attribute("Value"));
+        Assert.Equal("yes", (string?)package.Element(wxs + "MajorUpgrade")!.Attribute("AllowSameVersionUpgrades"));
+    }
+
+    [Fact]
     public async Task A_wrong_package_request_fails_before_NativeAOT_with_the_property_to_fix()
     {
         var app = await PackagedAsync();
@@ -81,6 +117,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
             (["-p:SparPackages=msix%3Bzip"], "SPAR141", "SparPackages names 'zip', which Spar does not build."),
             (["-p:SparPackages=deb"], "SPAR141", "SparPackages names 'deb', which this version of Spar does not build yet"),
             (["-p:SparPackages=msix"], "SPAR143", "The MSIX package needs SparSignCommand"),
+            (["-p:SparPackages=msi", "-p:SparWixLicenseAccepted=false"], "SPAR146", "The MSI package is built by WiX, whose licence, the Open Source Maintenance Fee EULA"),
             (["-p:SparPackages=exe", "-p:SparVariant=Development", "-p:SparAllowNonProductionPublish=true"], "SPAR142", "Packages and signing are for Production publications"),
         ];
         foreach (var (arguments, code, text) in cases)
@@ -109,7 +146,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
             var guide = GuideSnippets.ReadPage(GuideSnippets.PackagesPage(consumer.Repository));
             var facts = PackageFacts.From(guide[GuideSnippets.PackageFacts]);
             var project = Path.Combine(root, App, $"{App}.csproj");
-            File.WriteAllText(project, GuideSnippets.AddTo(File.ReadAllText(project), guide, GuideSnippets.PackageFacts));
+            File.WriteAllText(project, GuideSnippets.AddTo(File.ReadAllText(project), guide, GuideSnippets.PackageFacts, GuideSnippets.MsiWix));
             var icon = Path.Combine(root, App, facts.Icon);
             Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
             File.Copy(Path.Combine(consumer.Repository, "tests", "apps", "WindowHost", "assets", "app.png"), icon);
@@ -121,14 +158,15 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
                 ["SparSignCommand"] = SignCommand(pfx),
                 [PasswordVariable] = Password,
             };
-            var (exit, output) = await Tool.RunAsync(root, "dotnet", ["publish", App, "-c", "Release", "-nologo", "-p:SparPackages=exe%3Bmsix"], environment);
+            var (exit, output) = await Tool.RunAsync(root, "dotnet", ["publish", App, "-c", "Release", "-nologo", "-p:SparPackages=exe%3Bmsix%3Bmsi"], environment);
             Assert.True(exit == 0, output);
             Assert.DoesNotContain(Password, output, StringComparison.Ordinal);
 
-            var packaged = new PackagedApp(root, certificate, facts);
+            var wixVersion = (string)XElement.Parse($"<Project>{guide[GuideSnippets.MsiWix]}</Project>").Descendants("PackageReference").Single().Attribute("Version")!;
+            var packaged = new PackagedApp(root, certificate, facts, wixVersion);
             var name = Path.Combine(packaged.Packages, $"{App}-{facts.Version}-x64");
             consumer.Measure(string.Create(CultureInfo.InvariantCulture,
-                $"packages: exe {new FileInfo($"{name}.exe").Length:N0} B, msix {new FileInfo($"{name}.msix").Length:N0} B"));
+                $"packages: exe {new FileInfo($"{name}.exe").Length:N0} B, msix {new FileInfo($"{name}.msix").Length:N0} B, msi {new FileInfo($"{name}.msi").Length:N0} B"));
             return packaged;
         });
     }
@@ -183,13 +221,16 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         }
     }
 
-    private sealed class PackagedApp(string root, byte[] certificate, PackageFacts facts)
+    private sealed class PackagedApp(string root, byte[] certificate, PackageFacts facts, string wixVersion)
     {
         public string Root { get; } = root;
 
         public byte[] Certificate { get; } = certificate;
 
         public PackageFacts Facts { get; } = facts;
+
+        /// <summary>The WiX version the guide's block references.</summary>
+        public string WixVersion { get; } = wixVersion;
 
         public string Packages => Path.Combine(Root, App, "bin", "Production", "packages");
 
@@ -199,4 +240,27 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         public IReadOnlyList<string> PackageFiles() =>
             [.. Directory.EnumerateFiles(Packages).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
     }
+}
+
+/// <summary>
+/// An MSI asked of the main consumer, whose project has no WiX: Spar brings in none (decision "The MSI needs the app's
+/// own WiX"), so the publish fails before NativeAOT and says how to add it and that its licence is the owner's.
+/// </summary>
+[Collection(Consumer.MainCollection)]
+public sealed class MsiWithoutWixTests(Consumer consumer) : IDisposable
+{
+    [Fact]
+    public async Task An_MSI_without_the_app_s_own_WiX_reference_fails_with_SPAR146()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The MSI is built on Windows.");
+
+        var (exit, output) = await consumer.DotnetAsync(Consumer.App, "publish", "-c", "Release", "-nologo", "-p:SparPackages=msi");
+
+        Assert.True(exit != 0, output);
+        Assert.Contains("error SPAR146: The MSI package is built by WiX, which Spar does not bring in", output, StringComparison.Ordinal);
+        Assert.Contains("OSMFEULA.txt", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Generating native code", output, StringComparison.Ordinal);
+    }
+
+    public void Dispose() => consumer.Report(TestContext.Current.TestState?.Result == TestResult.Passed);
 }

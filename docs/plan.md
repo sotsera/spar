@@ -1177,6 +1177,9 @@ Known:
    what IT deploys, and per user with `msiexec /i … MSIINSTALLPERUSER=1` with no administrator rights; its upgrade
    code a name-based GUID of the app id, so every version upgrades the last; a major upgrade on every version, with
    the Restart Manager closing a running app as measured. Not taken: two MSIs; per user by default.
+   **Changed** (decision "The MSI installs per user by default"): WiX's dual-purpose scope writes `MSIINSTALLPERUSER=1`,
+   and only that scope marks the package as needing no elevation, so the MSI installs per user by default and per
+   machine with `ALLUSERS=1`.
 6. **Signing.** Recommended (shape of decision "M4's decide-first questions", item 6): `SparSignCommand`, the app's own
    command line with `{file}` in it, run for the executable before it is packed and for each package after, in
    Production publications only; a failure fails the publish. The guide documents it with Azure Trusted Signing
@@ -1206,7 +1209,7 @@ Known:
    2. the package facts and the app icon (decision 2), the executable's icon on Windows; **built** (design, section 1, "The app's facts and icon"): `SparAppName` and `SparAppIcon`, the `.ico` and the window's icons, SPAR131; `Company`, `Description` and `SparMsixPublisher` are checked by the formats that need them (steps 4–7);
    3. upgrades and data migration (decision 7); **built** (`docs/app-model.md` 3.23; decision "Upgrades: the implementation's choices"): `app-version.json`, `spar.OnUpgrade`, `spar.AllowDowngrade()`, exit codes 11 and 12, `SparTestOptions.DataVersion`;
    4. signing and the `exe` and `msix` packages (decisions 3 and 6), with the data root as the spike decides; **built** (design, section 1, "The app's packages and signing"; guide `docs/guide/packages.md`; decision "Packages and signing: the implementation's choices"): `SparPackages`, `SparSignCommand`, SPAR141–SPAR145, the MSIX installed in Windows Sandbox with the data root kept (`docs/evidence/m4a-packages.md`);
-   5. the MSI (decisions 4 and 5);
+   5. the MSI (decisions 4 and 5); **built** (design, section 1, "The app's MSI"; guide `docs/guide/packages.md`; decision "The MSI: the implementation's choices"): `msi` from the app's own `WixToolset.Sdk` and `SparWixLicenseAccepted`, SPAR146, installed in Windows Sandbox per user and per machine, upgraded while running and removed (`docs/evidence/m4a-msi.md`);
    6. deb and rpm, with the Linux publication without `Spar.Windows.pdb`;
    7. Flatpak: the start-up check's Flatpak path and the `flatpak` package;
    8. Spar's own packages and the release workflow (decision 8);

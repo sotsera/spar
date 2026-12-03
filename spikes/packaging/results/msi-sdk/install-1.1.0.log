@@ -1,0 +1,249 @@
+=== Verbose logging started: 12/3/2026  15:36:21  Build type: SHIP UNICODE 5.00.10011.00  Calling process: C:\Windows\system32\msiexec.exe ===
+MSI (c) (94:70) [15:36:21:312]: Resetting cached policy values
+MSI (c) (94:70) [15:36:21:312]: Machine policy value 'Debug' is 0
+MSI (c) (94:70) [15:36:21:312]: ******* RunEngine:
+           ******* Product: C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (c) (94:70) [15:36:21:312]: Client-side and UI is none or basic: Running entire install on the server.
+MSI (c) (94:70) [15:36:21:312]: Grabbed execution mutex.
+MSI (c) (94:70) [15:36:21:326]: Cloaking enabled.
+MSI (c) (94:70) [15:36:21:326]: Attempting to enable all disabled privileges before calling Install on Server
+MSI (c) (94:70) [15:36:21:326]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (58:3C) [15:36:21:344]: Running installation inside multi-package transaction C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi
+MSI (s) (58:3C) [15:36:21:344]: Grabbed execution mutex.
+MSI (s) (58:B4) [15:36:21:344]: Resetting cached policy values
+MSI (s) (58:B4) [15:36:21:344]: Machine policy value 'Debug' is 0
+MSI (s) (58:B4) [15:36:21:344]: ******* RunEngine:
+           ******* Product: C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (s) (58:B4) [15:36:21:345]: Machine policy value 'DisableUserInstalls' is 0
+MSI (s) (58:B4) [15:36:21:345]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (58:B4) [15:36:21:345]: SRSetRestorePoint skipped for this transaction.
+MSI (s) (58:B4) [15:36:21:345]: File will have security applied from OpCode.
+MSI (s) (58:B4) [15:36:21:358]: SOFTWARE RESTRICTION POLICY: Verifying package --> 'C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi' against software restriction policy
+MSI (s) (58:B4) [15:38:21:477]: Note: 1: 2262 2: DigitalSignature 3: -2147287038 
+MSI (s) (58:B4) [15:38:21:477]: SOFTWARE RESTRICTION POLICY: C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi is not digitally signed
+MSI (s) (58:B4) [15:38:21:477]: SOFTWARE RESTRICTION POLICY: C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi is permitted to run at the 'unrestricted' authorization level.
+MSI (s) (58:B4) [15:38:21:477]: MSCOREE not loaded loading copy from system32
+MSI (s) (58:B4) [15:38:21:492]: End dialog not enabled
+MSI (s) (58:B4) [15:38:21:492]: Original package ==> C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi
+MSI (s) (58:B4) [15:38:21:492]: Package we're running from ==> C:\Windows\Installer\e8b6.msi
+MSI (s) (58:B4) [15:38:21:492]: APPCOMPAT: Compatibility mode property overrides found.
+MSI (s) (58:B4) [15:38:21:492]: APPCOMPAT: looking for appcompat database entry with ProductCode '{7A5F1551-592F-4F46-9168-DA018EA26EFD}'.
+MSI (s) (58:B4) [15:38:21:492]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (58:B4) [15:38:21:572]: Machine policy value 'TransformsSecure' is 0
+MSI (s) (58:B4) [15:38:21:572]: User policy value 'TransformsAtSource' is 0
+MSI (s) (58:B4) [15:38:21:572]: Note: 1: 2205 2:  3: MsiFileHash 
+MSI (s) (58:B4) [15:38:21:572]: Machine policy value 'DisablePatch' is 0
+MSI (s) (58:B4) [15:38:21:572]: Machine policy value 'AllowLockdownPatch' is 0
+MSI (s) (58:B4) [15:38:21:572]: Machine policy value 'DisableLUAPatching' is 0
+MSI (s) (58:B4) [15:38:21:572]: Machine policy value 'DisableFlyWeightPatching' is 0
+MSI (s) (58:B4) [15:38:21:572]: APPCOMPAT: looking for appcompat database entry with ProductCode '{7A5F1551-592F-4F46-9168-DA018EA26EFD}'.
+MSI (s) (58:B4) [15:38:21:572]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (58:B4) [15:38:21:572]: Transforms are not secure.
+MSI (s) (58:B4) [15:38:21:572]: Note: 1: 2205 2:  3: Control 
+MSI (s) (58:B4) [15:38:21:572]: PROPERTY CHANGE: Adding MsiLogFileLocation property. Its value is 'C:\spar\out\install-1.1.0.log'.
+MSI (s) (58:B4) [15:38:21:572]: Command Line: CURRENTDIRECTORY=C:\Windows\system32 CLIENTUILEVEL=3 CLIENTPROCESSID=7572 
+MSI (s) (58:B4) [15:38:21:572]: PROPERTY CHANGE: Adding PackageCode property. Its value is '{2CE1E181-DE58-4DC6-9222-38D531CEF586}'.
+MSI (s) (58:B4) [15:38:21:572]: Product Code passed to Engine.Initialize:           ''
+MSI (s) (58:B4) [15:38:21:572]: Product Code from property table before transforms: '{7A5F1551-592F-4F46-9168-DA018EA26EFD}'
+MSI (s) (58:B4) [15:38:21:572]: Product Code from property table after transforms:  '{7A5F1551-592F-4F46-9168-DA018EA26EFD}'
+MSI (s) (58:B4) [15:38:21:572]: Product not registered: beginning first-time install
+MSI (s) (58:B4) [15:38:21:572]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'.
+MSI (s) (58:B4) [15:38:21:572]: Product {7A5F1551-592F-4F46-9168-DA018EA26EFD} is not managed.
+MSI (s) (58:B4) [15:38:21:572]: MSI_LUA: Credential prompt not required, user is an admin
+MSI (s) (58:B4) [15:38:21:572]: PROPERTY CHANGE: Adding ProductState property. Its value is '-1'.
+MSI (s) (58:B4) [15:38:21:572]: Entering CMsiConfigurationManager::SetLastUsedSource.
+MSI (s) (58:B4) [15:38:21:572]: User policy value 'SearchOrder' is 'nmu'
+MSI (s) (58:B4) [15:38:21:572]: Adding new sources is allowed.
+MSI (s) (58:B4) [15:38:21:572]: PROPERTY CHANGE: Adding PackagecodeChanging property. Its value is '1'.
+MSI (s) (58:B4) [15:38:21:572]: Package name extracted from package path: 'WindowHost-1.1.0-x64.msi'
+MSI (s) (58:B4) [15:38:21:572]: Package to be registered: 'WindowHost-1.1.0-x64.msi'
+MSI (s) (58:B4) [15:38:21:572]: Note: 1: 2205 2:  3: Error 
+MSI (s) (58:B4) [15:38:21:586]: Note: 1: 2262 2: AdminProperties 3: -2147287038 
+MSI (s) (58:B4) [15:38:21:586]: Machine policy value 'DisableMsi' is 0
+MSI (s) (58:B4) [15:38:21:586]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (58:B4) [15:38:21:586]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (58:B4) [15:38:21:586]: Running product '{7A5F1551-592F-4F46-9168-DA018EA26EFD}' with user privileges: It's not assigned.
+MSI (s) (58:B4) [15:38:21:586]: PROPERTY CHANGE: Adding CURRENTDIRECTORY property. Its value is 'C:\Windows\system32'.
+MSI (s) (58:B4) [15:38:21:586]: PROPERTY CHANGE: Adding CLIENTUILEVEL property. Its value is '3'.
+MSI (s) (58:B4) [15:38:21:586]: PROPERTY CHANGE: Adding CLIENTPROCESSID property. Its value is '7572'.
+MSI (s) (58:B4) [15:38:21:586]: Machine policy value 'DisableAutomaticApplicationShutdown' is 0
+MSI (s) (58:B4) [15:38:21:586]: PROPERTY CHANGE: Adding MsiRestartManagerSessionKey property. Its value is '9b5b493d6c117a409f6688fe992e475c'.
+MSI (s) (58:B4) [15:38:21:586]: RESTART MANAGER: Session opened.
+MSI (s) (58:B4) [15:38:21:586]: TRANSFORMS property is now: 
+MSI (s) (58:B4) [15:38:21:586]: PROPERTY CHANGE: Adding VersionDatabase property. Its value is '500'.
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Favorites
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Network Shortcuts
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Documents
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Printer Shortcuts
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Recent
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\SendTo
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Templates
+MSI (s) (58:B4) [15:38:21:618]: SHELL32::SHGetFolderPath returned: C:\ProgramData
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Local
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Pictures
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Desktop
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (58:B4) [15:38:21:635]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (58:B4) [15:38:21:649]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs
+MSI (s) (58:B4) [15:38:21:649]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu
+MSI (s) (58:B4) [15:38:21:649]: SHELL32::SHGetFolderPath returned: C:\Users\Public\Desktop
+MSI (s) (58:B4) [15:38:21:649]: SHELL32::SHGetFolderPath returned: C:\Windows\Fonts
+MSI (s) (58:B4) [15:38:21:649]: Note: 1: 2898 2: MS Sans Serif 3: MS Sans Serif 4: 0 5: 16 
+MSI (s) (58:B4) [15:38:21:683]: MSI_LUA: Setting MsiRunningElevated property to 1 because the install is already running elevated.
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding MsiRunningElevated property. Its value is '1'.
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding Privileged property. Its value is '1'.
+MSI (s) (58:B4) [15:38:21:684]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (58:B4) [15:38:21:684]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding DATABASE property. Its value is 'C:\Windows\Installer\e8b6.msi'.
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding OriginalDatabase property. Its value is 'C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi'.
+MSI (s) (58:B4) [15:38:21:684]: Machine policy value 'MsiDisableEmbeddedUI' is 0
+MSI (s) (58:B4) [15:38:21:684]: EEUI - Disabling MsiEmbeddedUI for service because it's not a quiet/basic install
+MSI (s) (58:B4) [15:38:21:684]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (58:B4) [15:38:21:684]: Machine policy value 'DisableRollback' is 0
+MSI (s) (58:B4) [15:38:21:684]: User policy value 'DisableRollback' is 0
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding UILevel property. Its value is '2'.
+=== Logging started: 12/3/2026  15:38:21 ===
+MSI (s) (58:B4) [15:38:21:684]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (58:B4) [15:38:21:684]: APPCOMPAT: [DetectVersionLaunchCondition] Launch condition already passes.
+MSI (s) (58:B4) [15:38:21:684]: PROPERTY CHANGE: Adding ACTION property. Its value is 'INSTALL'.
+MSI (s) (58:B4) [15:38:21:684]: Doing action: INSTALL
+MSI (s) (58:B4) [15:38:21:684]: Note: 1: 2205 2:  3: ActionText 
+Action start 15:38:21: INSTALL.
+MSI (s) (58:B4) [15:38:21:691]: Running ExecuteSequence
+MSI (s) (58:B4) [15:38:21:691]: Doing action: FindRelatedProducts
+MSI (s) (58:B4) [15:38:21:691]: Note: 1: 2205 2:  3: ActionText 
+Action start 15:38:21: FindRelatedProducts.
+MSI (s) (58:B4) [15:38:21:695]: PROPERTY CHANGE: Adding WIX_DOWNGRADE_DETECTED property. Its value is '{8CE10A2F-894D-422D-9C04-FA2AE8467961}'.
+MSI (s) (58:B4) [15:38:21:696]: Doing action: LaunchConditions
+MSI (s) (58:B4) [15:38:21:696]: Note: 1: 2205 2:  3: ActionText 
+Action ended 15:38:21: FindRelatedProducts. Return value 1.
+Action start 15:38:21: LaunchConditions.
+MSI (s) (58:B4) [15:38:21:698]: Note: 1: 2205 2:  3: Error 
+MSI (s) (58:B4) [15:38:21:698]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1709 
+MSI (s) (58:B4) [15:38:21:698]: Product: Spar Window Host -- A newer version of Spar Window Host is already installed.
+
+A newer version of Spar Window Host is already installed.
+Action ended 15:38:21: LaunchConditions. Return value 3.
+Action ended 15:38:21: INSTALL. Return value 3.
+Property(S): MSIINSTALLPERUSER = 1
+Property(S): ARPCOMMENTS = Spar window tests
+Property(S): ARPPRODUCTICON = AppIcon.ico
+Property(S): Manufacturer = Contoso
+Property(S): ProductCode = {7A5F1551-592F-4F46-9168-DA018EA26EFD}
+Property(S): ProductLanguage = 0
+Property(S): ProductName = Spar Window Host
+Property(S): ProductVersion = 1.1.0
+Property(S): UpgradeCode = {43E66512-C5F1-55DE-9685-408B7C76CC6F}
+Property(S): SecureCustomProperties = WIX_DOWNGRADE_DETECTED;WIX_UPGRADE_DETECTED
+Property(S): WIX_DOWNGRADE_DETECTED = {8CE10A2F-894D-422D-9C04-FA2AE8467961}
+Property(S): ProgramFiles64Folder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\
+Property(S): ProgramMenuFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+Property(S): MsiLogFileLocation = C:\spar\out\install-1.1.0.log
+Property(S): PackageCode = {2CE1E181-DE58-4DC6-9222-38D531CEF586}
+Property(S): ProductState = -1
+Property(S): PackagecodeChanging = 1
+Property(S): CURRENTDIRECTORY = C:\Windows\system32
+Property(S): CLIENTUILEVEL = 3
+Property(S): CLIENTPROCESSID = 7572
+Property(S): MsiRestartManagerSessionKey = 9b5b493d6c117a409f6688fe992e475c
+Property(S): VersionDatabase = 500
+Property(S): VersionMsi = 5.00
+Property(S): VersionNT = 603
+Property(S): VersionNT64 = 603
+Property(S): WindowsBuild = 9600
+Property(S): ServicePackLevel = 0
+Property(S): ServicePackLevelMinor = 0
+Property(S): MsiNTProductType = 1
+Property(S): WindowsFolder = C:\Windows\
+Property(S): WindowsVolume = C:\
+Property(S): System64Folder = C:\Windows\system32\
+Property(S): SystemFolder = C:\Windows\SysWOW64\
+Property(S): RemoteAdminTS = 1
+Property(S): TempFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Temp\
+Property(S): ProgramFilesFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\
+Property(S): CommonFilesFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\Common\
+Property(S): CommonFiles64Folder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\Common\
+Property(S): AppDataFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\
+Property(S): FavoritesFolder = C:\Users\WDAGUtilityAccount\Favorites\
+Property(S): NetHoodFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Network Shortcuts\
+Property(S): PersonalFolder = C:\Users\WDAGUtilityAccount\Documents\
+Property(S): PrintHoodFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Printer Shortcuts\
+Property(S): RecentFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Recent\
+Property(S): SendToFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\SendTo\
+Property(S): TemplateFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Templates\
+Property(S): CommonAppDataFolder = C:\ProgramData\
+Property(S): LocalAppDataFolder = C:\Users\WDAGUtilityAccount\AppData\Local\
+Property(S): MyPicturesFolder = C:\Users\WDAGUtilityAccount\Pictures\
+Property(S): AdminToolsFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools\
+Property(S): StartupFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\
+Property(S): StartMenuFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\
+Property(S): DesktopFolder = C:\Users\WDAGUtilityAccount\Desktop\
+Property(S): FontsFolder = C:\Windows\Fonts\
+Property(S): GPTSupport = 1
+Property(S): OLEAdvtSupport = 1
+Property(S): ShellAdvtSupport = 1
+Property(S): MsiAMD64 = 6
+Property(S): Msix64 = 6
+Property(S): Intel = 6
+Property(S): PhysicalMemory = 4095
+Property(S): VirtualMemory = 3725
+Property(S): AdminUser = 1
+Property(S): MsiTrueAdminUser = 1
+Property(S): LogonUser = WDAGUtilityAccount
+Property(S): UserSID = S-1-5-21-2047949552-857980807-821054962-504
+Property(S): UserLanguageID = 1033
+Property(S): ComputerName = 8C576822-ACD9-4
+Property(S): SystemLanguageID = 1033
+Property(S): ScreenX = 1024
+Property(S): ScreenY = 768
+Property(S): CaptionHeight = 23
+Property(S): BorderTop = 1
+Property(S): BorderSide = 1
+Property(S): TextHeight = 16
+Property(S): TextInternalLeading = 3
+Property(S): ColorBits = 32
+Property(S): TTCSupport = 1
+Property(S): Time = 15:38:21
+Property(S): Date = 12/3/2026
+Property(S): MsiNetAssemblySupport = 4.8.9221.0
+Property(S): MsiWin32AssemblySupport = 6.3.26100.10021
+Property(S): RedirectedDllSupport = 2
+Property(S): MsiRunningElevated = 1
+Property(S): Privileged = 1
+Property(S): DATABASE = C:\Windows\Installer\e8b6.msi
+Property(S): OriginalDatabase = C:\spar\in\msi-sdk\WindowHost-1.1.0-x64.msi
+Property(S): UILevel = 2
+Property(S): ACTION = INSTALL
+MSI (s) (58:B4) [15:38:21:744]: Note: 1: 1708 
+MSI (s) (58:B4) [15:38:21:744]: Note: 1: 2205 2:  3: Error 
+MSI (s) (58:B4) [15:38:21:744]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1708 
+MSI (s) (58:B4) [15:38:21:744]: Note: 1: 2205 2:  3: Error 
+MSI (s) (58:B4) [15:38:21:744]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1709 
+MSI (s) (58:B4) [15:38:21:744]: Product: Spar Window Host -- Installation failed.
+
+MSI (s) (58:B4) [15:38:21:744]: Windows Installer installed the product. Product Name: Spar Window Host. Product Version: 1.1.0. Product Language: 0. Manufacturer: Contoso. Installation success or error status: 1603.
+
+MSI (s) (58:B4) [15:38:21:744]: Deferring clean up of packages/files, if any exist
+MSI (s) (58:B4) [15:38:21:744]: MainEngineThread is returning 1603
+MSI (s) (58:3C) [15:38:21:744]: RESTART MANAGER: Session closed.
+MSI (s) (58:3C) [15:38:21:744]: No System Restore sequence number for this installation.
+=== Logging stopped: 12/3/2026  15:38:21 ===
+MSI (s) (58:3C) [15:38:21:744]: User policy value 'DisableRollback' is 0
+MSI (s) (58:3C) [15:38:21:744]: Machine policy value 'DisableRollback' is 0
+MSI (s) (58:3C) [15:38:21:744]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (58:3C) [15:38:21:744]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (58:3C) [15:38:21:744]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (58:3C) [15:38:21:744]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (94:70) [15:38:21:744]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (94:70) [15:38:21:744]: MainEngineThread is returning 1603
+=== Verbose logging stopped: 12/3/2026  15:38:21 ===
+

@@ -3,7 +3,7 @@
 //       publishes the Notebook and WindowHost (Production, NativeAOT), makes a code-signing certificate in memory (never
 //       in a host certificate store), packs the Notebook's three MSIX variants with makeappx and signs them with signtool,
 //       both taken from the Microsoft.Windows.SDK.BuildTools package, and stages the tools session's payload.
-//   dotnet run spikes/packaging/Driver.cs -- data-redirected data-desktop6 data-excluded tools tray
+//   dotnet run spikes/packaging/Driver.cs -- data-redirected data-desktop6 data-excluded tools tray msi-sdk
 //       each named session in a fresh Windows Sandbox (offline, the payload read-only at C:\spar\in, the results at
 //       C:\spar\out). Every certificate, package, install and tray entry is the guest's; nothing is registered on the host.
 #:property ManagePackageVersionsCentrally=false
@@ -185,6 +185,9 @@ void RunSession(string session)
             case "tray":
                 Tray();
                 break;
+            case "msi-sdk":
+                MsiSdk();
+                break;
             default:
                 Say($"unknown session {session}");
                 break;
@@ -260,6 +263,48 @@ void RunSession(string session)
         Timed2("install the guest-built MSI per user", "ExistingLogin", @"msiexec /i C:\spar\out\DistProbe-guest.msi /qn /l*v C:\spar\out\msi-install.log");
         Captured("17-msi-installed", "ExistingLogin", @"Test-Path $env:LOCALAPPDATA\Programs\DistProbe\DistProbe.exe; Get-ChildItem $env:LOCALAPPDATA\Programs\DistProbe");
         Say("sizes: " + string.Join(", ", Directory.GetFiles(output, "*.ms*").Select(f => $"{Path.GetFileName(f)} {new FileInfo(f).Length:N0}")));
+    }
+
+    // M4a step 5 (docs/evidence/m4a-msi.md): WindowHost's MSIs as Spar's SDK builds them (payload\msi-sdk\, unsigned,
+    // versions 1.1.0, 1.2.0 and 1.3.0), per user by default, upgraded while running, refused a downgrade, removed; then
+    // per machine with ALLUSERS=1, and removed.
+    void MsiSdk()
+    {
+        const string Msi = @"C:\spar\in\msi-sdk\WindowHost-{0}-x64.msi";
+        const string Link = @"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Spar Window Host.lnk";
+        string Install(string version, string extra = "") =>
+            $@"msiexec /i {string.Format(Msi, version)} {extra} /qn /l*v C:\spar\out\install-{version}{extra.Replace(' ', '_').Replace('=', '-')}.log";
+
+        Step("msi", "00-clean");
+        Timed2("install 1.2.0 per user (default)", "ExistingLogin", Install("1.2.0"));
+        Step("msi", "10-installed-1.2.0");
+
+        Say(Exec("ExistingLogin", $@"cmd /c start """" ""{Link}"""));
+        Thread.Sleep(20000);
+        Step("msi", "11-started-1.2.0");
+        Screenshot("11-started-1.2.0");
+
+        Timed2("upgrade to 1.3.0 while 1.2.0 runs", "ExistingLogin", Install("1.3.0"));
+        Step("msi", "12-upgraded-1.3.0");
+        Say(Exec("ExistingLogin", "taskkill /f /im WindowHost.exe"));
+
+        Say(Exec("ExistingLogin", $@"cmd /c start """" ""{Link}"""));
+        Thread.Sleep(20000);
+        Step("msi", "13-started-1.3.0");
+        Say(Exec("ExistingLogin", "taskkill /im WindowHost.exe"));
+        Thread.Sleep(6000);
+        Say(Exec("ExistingLogin", "taskkill /f /im WindowHost.exe"));
+
+        Timed2("downgrade to 1.1.0", "ExistingLogin", Install("1.1.0"));
+        Step("msi", "14-downgrade-refused");
+
+        Timed2("remove 1.3.0", "ExistingLogin", $@"msiexec /x {string.Format(Msi, "1.3.0")} /qn /l*v C:\spar\out\remove-1.3.0.log");
+        Step("msi", "15-removed");
+
+        Timed2("install 1.3.0 per machine (ALLUSERS=1)", "ExistingLogin", Install("1.3.0", "ALLUSERS=1"));
+        Step("msi", "20-installed-machine");
+        Timed2("remove the per-machine 1.3.0", "ExistingLogin", $@"msiexec /x {string.Format(Msi, "1.3.0")} ALLUSERS=1 /qn /l*v C:\spar\out\remove-machine.log");
+        Step("msi", "21-removed-machine");
     }
 
     // WindowHost's Production tray icon from one folder, then from another, then with the first folder gone.

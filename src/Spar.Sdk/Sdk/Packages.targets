@@ -10,7 +10,10 @@
     - msix: the publication without debug symbols, Spar's manifest and the logos made from SparAppIcon, packed by
       makeappx from Microsoft.Windows.SDK.BuildTools, which Spar pins and restores only for an msix publish; it needs
       SparSignCommand (an unsigned MSIX cannot be installed), SparMsixPublisher, Company and Description.
-    - msi (step 5), deb and rpm (step 6) and flatpak (step 7) are named and refused until they are built.
+    - msi: one dual-purpose MSI, per user by default and per machine with ALLUSERS=1, built by WiX from the app's own
+      WixToolset.Sdk reference (Spar brings in no WiX: its licence is the app owner's to accept, with
+      SparWixLicenseAccepted) through a project Spar writes under obj/ and builds in-process; signed when the app signs.
+    - deb and rpm (step 6) and flatpak (step 7) are named and refused until they are built.
 
     Every check runs where the publish starts (BeforeTargets PrepareForPublish, after the build, as SPAR140 does), so a
     wrong property fails before NativeAOT compiles anything.
@@ -19,6 +22,7 @@
     <_SparPackageList>;$([System.String]::Copy('$(SparPackages)').ToLowerInvariant().Replace(' ', ''));</_SparPackageList>
     <_SparPackageExe Condition="$(_SparPackageList.Contains(';exe;'))">true</_SparPackageExe>
     <_SparPackageMsix Condition="$(_SparPackageList.Contains(';msix;'))">true</_SparPackageMsix>
+    <_SparPackageMsi Condition="$(_SparPackageList.Contains(';msi;'))">true</_SparPackageMsi>
     <_SparPackaging Condition="'$(SparPackages.Trim())' != '' or '$(SparSignCommand.Trim())' != ''">true</_SparPackaging>
 
     <SparPackagesDirectory Condition="'$(SparPackagesDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(SparVariant)', 'packages'))</SparPackagesDirectory>
@@ -27,6 +31,7 @@
     <_SparPackageExecutable Condition="$(RuntimeIdentifier.StartsWith('win-'))">$(AssemblyName).exe</_SparPackageExecutable>
     <_SparPackageExecutable Condition="!$(RuntimeIdentifier.StartsWith('win-'))">$(AssemblyName)</_SparPackageExecutable>
     <_SparMsixStaging>$(IntermediateOutputPath)spar\msix\</_SparMsixStaging>
+    <_SparMsiStaging>$(IntermediateOutputPath)spar\msi\</_SparMsiStaging>
   </PropertyGroup>
 
   <!-- makeappx, from the package Spar pins: restored only when the app asks for an MSIX, so other apps download nothing. -->
@@ -36,6 +41,14 @@
 
   <ItemGroup Condition="'$(SparIsApp)' == 'true' and '$(_SparPackageMsix)' == 'true' and $([MSBuild]::IsOSPlatform('Windows')) and '$(SparSourceMode)' != 'true'">
     <PackageReference Update="Microsoft.Windows.SDK.BuildTools" Version="$(SparWindowsSdkBuildToolsVersion)" IsImplicitlyDefined="true" />
+  </ItemGroup>
+
+  <!--
+    WiX, from the app's own reference: an MSBuild SDK package, so its assets stay out of the app's build; Spar imports
+    its SDK from the restored folder into the project it writes for the MSI.
+  -->
+  <ItemGroup Condition="'$(SparIsApp)' == 'true'">
+    <PackageReference Update="WixToolset.Sdk" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
 
   <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparSign" AssemblyFile="$(SparTasksAssembly)"
@@ -53,6 +66,11 @@
              Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
   <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparMsixLayout" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
              Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparMsiSource" AssemblyFile="$(SparTasksAssembly)"
+             Runtime="NET" TaskFactory="TaskHostFactory"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparMsiSource" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
 
   <Target Name="SparCheckPackages"
           BeforeTargets="PrepareForPublish"
@@ -61,25 +79,36 @@
       <!-- Split, not the property itself: a property function's result and an escaped -p:SparPackages=exe%3Bmsix stay one item. -->
       <_SparPackageFormat Include="$(SparPackages.ToLowerInvariant().Replace(' ', '').Split(';'))" />
       <_SparPackageUnknown Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;deb;rpm;flatpak" />
-      <_SparPackageLater Include="@(_SparPackageFormat)" Exclude="exe;msix;@(_SparPackageUnknown)" />
+      <_SparPackageLater Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;@(_SparPackageUnknown)" />
+      <_SparWixReference Include="@(PackageReference->WithMetadataValue('Identity', 'WixToolset.Sdk'))" />
     </ItemGroup>
+
+    <PropertyGroup>
+      <_SparPackageWindows Condition="'$(_SparPackageExe)' == 'true' or '$(_SparPackageMsix)' == 'true' or '$(_SparPackageMsi)' == 'true'">true</_SparPackageWindows>
+    </PropertyGroup>
 
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' != ''"
            Text="SparPackages names '@(_SparPackageUnknown, ', ')', which Spar does not build. The formats are exe, msix and msi on Windows, and deb, rpm and flatpak on Linux." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' == '' and '@(_SparPackageLater)' != ''"
-           Text="SparPackages names '@(_SparPackageLater, ', ')', which this version of Spar does not build yet: it builds exe and msix." />
+           Text="SparPackages names '@(_SparPackageLater, ', ')', which this version of Spar does not build yet: it builds exe, msix and msi." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
-           Condition="('$(_SparPackageExe)' == 'true' or '$(_SparPackageMsix)' == 'true') and !$([MSBuild]::IsOSPlatform('Windows'))"
-           Text="SparPackages names a Windows format (exe or msix), which is built on Windows: NativeAOT publishes each OS's executable on that OS." />
+           Condition="'$(_SparPackageWindows)' == 'true' and !$([MSBuild]::IsOSPlatform('Windows'))"
+           Text="SparPackages names a Windows format (exe, msix or msi), which is built on Windows: NativeAOT publishes each OS's executable on that OS." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
-           Condition="('$(_SparPackageExe)' == 'true' or '$(_SparPackageMsix)' == 'true') and $([MSBuild]::IsOSPlatform('Windows')) and !$(RuntimeIdentifier.StartsWith('win-'))"
-           Text="SparPackages names a Windows format (exe or msix), but this publish is for $(RuntimeIdentifier): publish for win-x64 or win-arm64." />
+           Condition="'$(_SparPackageWindows)' == 'true' and $([MSBuild]::IsOSPlatform('Windows')) and !$(RuntimeIdentifier.StartsWith('win-'))"
+           Text="SparPackages names a Windows format (exe, msix or msi), but this publish is for $(RuntimeIdentifier): publish for win-x64 or win-arm64." />
     <Error Code="SPAR142" File="$(MSBuildProjectFullPath)" Condition="'$(SparVariant)' != 'Production'"
            Text="Packages and signing are for Production publications, and this one is the app's $(SparVariant) variant: publish with -c Release and no SparVariant." />
     <Error Code="SPAR143" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsix)' == 'true' and '$(SparSignCommand.Trim())' == ''"
            Text="The MSIX package needs SparSignCommand, the command that signs a file, with {file} where the file goes: Windows installs no unsigned MSIX. Set it in the app's project or on the command line, such as -p:SparSignCommand=&quot;signtool sign /fd SHA256 /a {file}&quot;." />
     <Error Code="SPAR143" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsix)' == 'true' and '$(PkgMicrosoft_Windows_SDK_BuildTools)' == ''"
            Text="The MSIX package needs makeappx from Microsoft.Windows.SDK.BuildTools, which was not restored: restore with the same SparPackages, as dotnet publish -p:SparPackages=msix does unless it runs with --no-restore." />
+    <Error Code="SPAR146" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsi)' == 'true' and '@(_SparWixReference)' == ''"
+           Text="The MSI package is built by WiX, which Spar does not bring in: reference it in the app's project, &lt;PackageReference Include=&quot;WixToolset.Sdk&quot; Version=&quot;6.0.2&quot; /&gt; or the version you choose, and set SparWixLicenseAccepted to true once you have accepted WiX's licence, the Open Source Maintenance Fee EULA (https://github.com/wixtoolset/wix/blob/main/OSMFEULA.txt), which binds whoever uses WiX's binaries." />
+    <Error Code="SPAR146" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsi)' == 'true' and '@(_SparWixReference)' != '' and '$(SparWixLicenseAccepted)' != 'true'"
+           Text="The MSI package is built by WiX, whose licence, the Open Source Maintenance Fee EULA (https://github.com/wixtoolset/wix/blob/main/OSMFEULA.txt), binds whoever uses its binaries, and users that generate revenue pay its fee. Spar never accepts it for you: read it, and once you accept it, set SparWixLicenseAccepted to true in the app's project." />
+    <Error Code="SPAR146" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsi)' == 'true' and '@(_SparWixReference)' != '' and '$(PkgWixToolset_Sdk)' == ''"
+           Text="The MSI package needs WiX from the app's WixToolset.Sdk reference, which was not restored: restore the app, as dotnet publish does unless it runs with --no-restore." />
     <Error Code="SPAR145" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageExe)' == 'true' and '$(PublishAot)' != 'true' and '$(PublishSingleFile)' != 'true'"
            Text="The exe package is the executable alone, and this publication is not one file: keep PublishAot, Spar's default, or set PublishSingleFile to true." />
@@ -94,7 +123,7 @@
 
   <Target Name="SparPackages"
           AfterTargets="Publish"
-          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix"
+          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix;SparPackageMsi"
           Condition="'$(SparIsApp)' == 'true' and '$(SparPackages.Trim())' != ''" />
 
   <Target Name="SparPackageExe" Condition="'$(_SparPackageExe)' == 'true'">
@@ -132,5 +161,32 @@
     <SparSign Command="$(SparSignCommand)" Files="$(_SparMsixPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
 
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparMsixPackage)" />
+  </Target>
+
+  <!--
+    The MSI: Spar's WiX source and project under obj/…/spar/msi/, built in-process with WiX's own MSBuild logic (its
+    SDK from the app's restored reference, no restore of its own), then copied to the packages folder and signed when
+    the app signs. The build's own global properties are the app's publish's, not WiX's, so they are removed.
+  -->
+  <Target Name="SparPackageMsi" Condition="'$(_SparPackageMsi)' == 'true'">
+    <PropertyGroup>
+      <_SparMsiPackage>$(SparPackagesDirectory)$(_SparPackageName).msi</_SparMsiPackage>
+    </PropertyGroup>
+
+    <SparMsiSource PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparMsiStaging)" WixSdk="$(PkgWixToolset_Sdk)"
+                   OutputName="$(_SparPackageName)" Executable="$(_SparPackageExecutable)" IconFile="$(SparAppIconFile)"
+                   AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
+                   Description="$(_SparProjectDescription)" FileVersion="$(FileVersion)" RuntimeIdentifier="$(RuntimeIdentifier)">
+      <Output TaskParameter="Project" PropertyName="_SparMsiProject" />
+      <Output TaskParameter="Package" PropertyName="_SparMsiBuilt" />
+    </SparMsiSource>
+    <MSBuild Projects="$(_SparMsiProject)" Targets="Build" Properties="Configuration=Release"
+             RemoveProperties="SparPackages;SparSignCommand;SparVariant;SparAllowNonProductionPublish;RuntimeIdentifier;SelfContained;PublishAot;PublishSingleFile;PublishDir;TargetFramework;Platform;_IsPublishing" />
+
+    <MakeDir Directories="$(SparPackagesDirectory)" />
+    <Copy SourceFiles="$(_SparMsiBuilt)" DestinationFiles="$(_SparMsiPackage)" />
+    <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparMsiPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparMsiPackage)" />
   </Target>
 </Project>

@@ -6441,3 +6441,63 @@ Decision "M4a's decide-first questions", items 3 and 6, built for `exe` and `msi
    folder (outside the repository, as every package-test file is, rather than under `obj/`). The MSIX's install was
    checked once in Windows Sandbox through the packaging spike's session, with the same data-root result as the
    spike; the installed-app checks as tests come with the exit's proof (step 9).
+
+## 2026-12-03, The MSI installs per user by default (user decision; changes item 5 of "M4a's decide-first questions")
+
+Item 5 chose one dual-purpose MSI, per machine by default and per user with `MSIINSTALLPERUSER=1` without administrator
+rights. A trial build with WiX 6.0.2 showed that its one dual-purpose scope, `Package Scope="perUserOrMachine"` (its
+compiler knows no other), writes `ALLUSERS=2` and `MSIINSTALLPERUSER=1` into the Property table, which Windows
+Installer reads as per user by default ("Single Package Authoring" on Learn); an MSI cannot hold the empty
+`MSIINSTALLPERUSER` that per machine by default needs, and only the dual-purpose scope sets the summary's "elevation not
+required" flag, without which a per-user install forced on a `perMachine` package still asks for elevation (inferred
+from the flag, not measured). The user chose per user by default: opening the MSI installs it to the user's
+`%LOCALAPPDATA%\Programs\<name>` with no administrator rights, and IT installs it per machine with `msiexec /i …
+ALLUSERS=1`, elevated. Not taken: per machine by default with `Scope="perMachine"` (a double-click asks for elevation,
+and no per-user install for a standard user); measuring both first.
+
+## 2026-12-03, The MSI: the implementation's choices (M4a step 5)
+
+Decisions "M4a's decide-first questions", item 5, "The MSI needs the app's own WiX" and "The MSI installs per user by
+default", built (`src/Spar.Sdk/Sdk/Packages.targets`, `src/Spar.Sdk.Tasks/Packages/MsiSource.cs` and
+`SparMsiSource.cs`; evidence `docs/evidence/m4a-msi.md`). The choices they left to the implementation:
+1. **WiX from the app:** the app writes `<PackageReference Include="WixToolset.Sdk" Version="…" />` (or its central
+   version) and `<SparWixLicenseAccepted>true</SparWixLicenseAccepted>`; Spar's targets update that reference with
+   `ExcludeAssets="all"`, `PrivateAssets="all"` and `GeneratePathProperty`, so WiX's build files stay out of the app's
+   build and its folder is `$(PkgWixToolset_Sdk)`. SPAR146 (before NativeAOT) names the missing reference, the missing
+   acceptance with the licence's URL, or a reference not restored; the guide's block suggests 6.0.2, the version Spar's
+   tests use.
+2. **The project:** `SparMsiSource` writes `Package.wxs` and `Msi.wixproj` into `obj/…/spar/msi/`, each only when it
+   changes; the project imports WiX's `Sdk/Sdk.props` and `Sdk/Sdk.targets` from the restored folder, turns off the
+   app's `Directory.Build.*` and central package versions, and has no package references, so it builds with no restore
+   (WiX's assets-file check runs only with package references). The in-process `MSBuild` task builds it with the
+   publish's own global properties removed; under the .NET 11 MSBuild, WiX's `net6.0` tasks run in the build. The MSI
+   is copied to the packages folder and signed when the app signs; an unsigned MSI is allowed.
+3. **The package:** name `SparAppName`, which also names the install folder (checked against Windows' file-name rules);
+   manufacturer the project's own `Company` (required, as for the MSIX); version the first three numbers of
+   `FileVersion`, at most 255.255.65535 (Windows Installer ignores a fourth); the upgrade code a version-5 GUID of the
+   app id under a namespace of Spar's own for MSI upgrade codes, the product code new on every build; `MajorUpgrade`
+   with `AllowSameVersionUpgrades`, so a rebuild or a prerelease of the same three numbers replaces the installed copy
+   instead of installing beside it, and a downgrade message; one embedded cabinet; the publication without `.pdb` and
+   `.dbg` under `ProgramFiles64Folder\<SparAppName>`, one component per file, its file the key path and WiX's stable
+   generated GUID; `ARPPRODUCTICON` from the `.ico` made of `SparAppIcon` and `ARPCOMMENTS` from `Description`, when
+   set.
+4. **The Start menu entry:** a shortcut named `SparAppName`, its `System.AppUserModel.ID` the app id, as the host sets
+   it for the process, targeting `[INSTALLFOLDER]<exe>` in a component of its own, whose key path is the value
+   `HKMU\Software\Spar\<app id>` `Installer` = `msi` (the user's key for a per-user install, the machine's for a
+   per-machine one). M4b's bare-executable registration may read that value to find an MSI's install of the same app
+   (decision "The bare executable registers itself only when the app opts in", item 3).
+5. **Two ICE checks suppressed in the generated project:** ICE57, which reads a dual-purpose package's `HKMU` key path
+   as per-machine beside the per-user Start menu, and ICE61, which reports the same-version upgrade item 3 asks for. They
+   are WiX validation findings in a project Spar writes, not analyzer or MSBuild warnings of the app's; recorded here
+   for review.
+6. **Tests:** `Spar.Sdk.Tasks.Tests`' `MsiTasksTests` (33 tests: the version, the upgrade code with a fixed vector, the
+   folder name, the source, the project's escaping, write-if-changed, every fact's SPAR146); `Spar.PackageTests`'
+   `AppPackagesTests` publishes a new app with the guide's facts and WiX blocks as `exe;msix;msi`, checks the MSI's
+   signature and takes it apart with the restored `wix.exe` (its properties, folder, executable, shortcut and upgrade
+   rule), and checks the licence's SPAR146; `MsiWithoutWixTests` checks SPAR146 on the main consumer, which has no
+   WiX.
+7. **The offline wait is not the signature's:** in Windows Sandbox an unsigned MSI also spent 120.3 s in Windows
+   Installer's software restriction check before installing (the log then said "is not digitally signed"), so the
+   packages guide, which decision "The packaging spike's other proposals", item 3, asked to document the signed MSI's
+   offline wait, documents it for every MSI on a machine with no network; an online machine is not measured. The
+   pitfall "An MSI on an offline machine waits 120 s" is corrected to say so.
