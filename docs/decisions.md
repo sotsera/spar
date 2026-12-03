@@ -6225,3 +6225,69 @@ fixture now waits 30 s for the app's whole process tree after an exit, and after
 (`SparBlackBoxApp.TreeLimit`, and the default of `WaitForProcessTreeExitAsync`). This replaces "the process tree 10 s
 after an exit" in the black-box fixture's defaults (decision "The black-box fixture (implementation record; choices for
 review)", item 8). A leak still fails the test, 30 s after the exit instead of 10.
+
+## 2026-12-03, Windows distribution: MSIX, the single executable and an MSI (user decision)
+
+Proposal 1 of the M4 distribution spike (`spikes/distribution/RESULTS.md`) suggested MSIX and the single executable,
+with an MSI only on request. The user chose all three for M4: MSIX as the packaged format; an MSI built with WiX (6.0.2
+in the spike; WiX 7 needs its maintenance-fee EULA accepted, which stays the user's call); and the single NativeAOT
+executable, which must also work when it is all a user receives, with no installer and no rights to install, as in
+environments that forbid installing applications. The spike's numbers behind the three: MSIX installed in 3.7 s and
+deferred an update until the app closed; the per-user and per-machine MSIs worked, but each signed MSI spent 120 s
+verifying its signature offline and the Restart Manager closed the running app on upgrade; the single executable ran
+from a plain folder, and its per-user registration (five `HKCU` entries and a Start menu shortcut) took 34 ms.
+
+## 2026-12-03, The bare executable registers itself only when the app opts in (user decision)
+
+The single executable must also work when it is all a user receives (decision "Windows distribution: MSIX, the single
+executable and an MSI"). Without any registration it runs, with its tray icon and its taskbar identity (Spar sets the
+process's AppUserModelID itself), but the spike measured no notification on screen (`Show` succeeded, nothing
+appeared), and it has no deep link, no file type, no Start menu entry and no entry in Settings' installed apps. Spar's
+own per-user registration needs neither an installer nor administrator rights: five `HKCU` entries and a Start menu
+shortcut, written in 34 ms in the spike. The user chose:
+
+1. **Off unless the app turns it on,** with an explicit option in `Program.cs`, for an app the developer knows will be
+   distributed as a bare executable. Registering a deep-link scheme lets any page or program start the app with
+   arguments of its choosing, so the option's documentation says so (security level 2, plan section 3c).
+2. **What it registers comes from what the app already declares:** its deep-link scheme, its file types and its
+   identity for notifications. One switch, not a second list.
+3. **Never where an installer registered the app.** With package identity (MSIX) Spar skips it. Where an MSI
+   registered the same app id, Spar skips it too; how Spar finds the MSI's registration is settled in the
+   implementation and tested, not assumed.
+4. **It follows the file:** on each start Spar compares the registration with the executable's path and writes it only
+   when it changed, so a moved executable keeps working.
+5. **The entry in Settings' installed apps is a separate opt-in,** because it is not always reachable: group policy can
+   hide the page, and the spike ran only as an administrator. Whether or not the entry exists, **removal is always
+   available** through an API the app can call (a "Remove from this PC" command, for instance) and a command-line
+   switch on the executable, for scripts and IT. Removal takes away the registration; the executable stays where the
+   user put it (in the spike the running executable could not delete itself).
+6. **When it registers is the developer's choice:** silently on the first start, or when the user asks for it (a page
+   button calling the API). Spar offers both.
+
+Required check in M4, in Windows Sandbox: the bare executable's registration run as a **standard user** (not an
+administrator), covering the installed-apps entry, a notification with the app's name and icon, the deep link, the
+file type and removal through the API and the command line; and once more with the installed-apps page hidden by
+policy, where removal from the app must still work.
+
+## 2026-12-03, The distribution spike's other proposals (user decisions)
+
+Proposals 2–6 of the M4 distribution spike (`spikes/distribution/RESULTS.md`), as the user chose them:
+
+1. **MSIX's data folder: a spike first.** Packaged, the Notebook's data root (`%LOCALAPPDATA%\<app id>`: logs, crash
+   reports, the WebView2 profile) was redirected by the system into the package's `LocalCache` and deleted with the
+   package, while the same executable run bare used the real folder, so an app moved between MSIX and the other two
+   formats sees two sets of data. A spike tries turning that redirection off for the data root in the manifest, and
+   records where the data goes, whether the formats then share it and whether it survives the package's removal; the
+   decision follows its evidence.
+2. **Linux: deb and rpm.** Both name WebKitGTK and GTK by hand (the executable links only glibc, floor 2.34, and loads
+   them at run time; rpm's automatic requirements found only glibc and libm) and depend on `desktop-file-utils` and
+   `shared-mime-info`: without the first installed before the app, stock Ubuntu 24.04, Debian 13 and Fedora 43 found no
+   handler for the deep link or the file type.
+3. **Flatpak: Spar recognises it.** Inside a Flatpak (`/.flatpak-info`) Spar's start-up check leaves the web content
+   sandbox to WebKitGTK's Flatpak path (the portal's sub-sandbox) instead of its `bwrap` trial, which Flatpak's sandbox
+   refused in 1.1 ms ("Broken: Web content sandbox"). Then a run on a real Linux desktop (a machine or a VM with a
+   desktop session) confirms that the Notebook starts, with its deep link and file type through Flatpak's exports.
+4. **No AppImage in M4:** without WebKitGTK inside it, it is a deb without the dependencies and the registration (it
+   exits 3 on a system without WebKitGTK); bundling WebKitGTK was not tried.
+5. **The Linux publication drops the Windows host's symbols:** the Linux publish folder carried `Spar.Windows.pdb`
+   beside `Spar.pdb`, `Spar.Linux.pdb` and `Spar.OpenTelemetry.pdb`. Whether symbols ship at all stays M4e's question.
