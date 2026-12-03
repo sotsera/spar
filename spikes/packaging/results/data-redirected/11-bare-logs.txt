@@ -1,0 +1,2 @@
+﻿C:\Users\WDAGUtilityAccount\AppData\Local\com.example.Notebook\logs\app.log
+C:\Users\WDAGUtilityAccount\AppData\Local\Packages\com.example.Notebook_vgm383gq5ayrp\LocalCache\Local\com.example.Notebook\logs\app.log

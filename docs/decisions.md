@@ -6336,3 +6336,33 @@ would have agreed to it silently. The user chose: Spar never brings WiX in by it
 the app's own project references `WixToolset.Sdk` (the version it chooses) and sets a property saying its owner
 accepted WiX's licence; without both, `msi` is a build error that says so and names the licence. Spar's own tests and
 CI use WiX as non-revenue use. `SparWixVersion` is dropped.
+
+## 2026-12-03, MSIX needs Windows 11; Windows 10 gets the MSI or the bare executable (user decision)
+
+The packaging spike (`spikes/packaging/RESULTS.md`, proposal 1) found that an MSIX package keeps a Spar app's data
+root in the real `%LOCALAPPDATA%\<app id>` only with a manifest opt-out: `virtualization:ExcludedDirectory`
+(`$(KnownFolder:LocalAppData)\<app id>`, with the `unvirtualizedResources` capability) worked on Windows 11 26100 for
+the packaged app, the bare executable after it and the package's removal; Learn gives its minimum as Windows 11 on its
+overview page and build 20348 on its schema pages. The other opt-out, `desktop6:FileSystemWriteVirtualization`, also
+worked but turns redirection off for all of AppData and is documented for certain games. Windows 10 22H2's support
+ended on 14 October 2025, with paid updates for organisations until 10 October 2028 and WebView2 updates there until at
+least October 2028 (Microsoft's lifecycle pages, read 2026-12-03). The user chose option A: every MSIX Spar builds
+carries the exclusion and requires Windows 11 (`MinVersion` 10.0.22000.0); Windows 10 machines, such as the user's own
+Windows 10 Enterprise 22H2 VDI (build 19045), install the MSI or run the bare executable, which have no redirection.
+Not taken: an MSIX for Windows 10 with the `desktop6:` opt-out (untested there), or with redirection left on (the data
+split between formats). Spar's Windows floor stays 22H2 (build 19045), provisional until M4c.
+
+## 2026-12-03, The packaging spike's other proposals (user decision)
+
+Proposals 2–4 of `spikes/packaging/RESULTS.md`, accepted by the user:
+1. **Windows' tools from NuGet:** makeappx and signtool from `Microsoft.Windows.SDK.BuildTools`, pinned by Spar (the
+   build machine's `x64` or `arm64` folder), and the MSI from the app's own `WixToolset.Sdk` through a `.wixproj` Spar
+   generates under `obj/` and builds in-process, keeping WiX's own MSBuild logic. In a Windows Sandbox guest with no
+   Windows SDK, no .NET SDK and no VC runtime, makeappx packed the Notebook in 941 ms, signtool signed the MSIX, an
+   executable and the MSI in 282–614 ms, and WiX 6.0.2's `wix.exe` (.NET Framework 4.7.2) built the MSI in 3,986 ms;
+   the MSIX and the MSI built there installed.
+2. **No change to the tray for a moved executable:** on Windows 11 26100 the Production GUID from the app id alone
+   gave an icon from a first folder, a second one and after the first was deleted (added in 55–65 ms), Windows
+   rewriting its one entry's path. The same check on Windows 10 joins M4c's Windows 10 run.
+3. **The MSI guide documents the signed MSI's offline wait:** 121.9 s again, the certificate trusted in the guest; an
+   online machine with a public certificate is not measured.

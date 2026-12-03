@@ -1,0 +1,21 @@
+{
+  "notes": [
+    "publish Notebook: 33966 ms, exit 0  ",
+    "publish WindowHost: 14452 ms, exit 0  ",
+    "makeappx redirected: 505 ms, exit 0 Microsoft (R) MakeAppx Tool\r\r Version 10.0.28000.3231\r\r Copyright (C) Microsoft. All rights reserved.\r\r \r\r The path (/p) parameter is: \u0022\\\\?\\<repo>\\artifacts\\packaging\\payload\\msix\\Notebook-redirected.msix\u0022\r\r The content directory (/d) parameter is: \u0022\\",
+    "signtool redirected: 277 ms, exit 0 Done Adding Additional Store\r Successfully signed: <repo>\\artifacts\\packaging\\payload\\msix\\Notebook-redirected.msix ",
+    "makeappx desktop6: 464 ms, exit 0 Microsoft (R) MakeAppx Tool\r\r Version 10.0.28000.3231\r\r Copyright (C) Microsoft. All rights reserved.\r\r \r\r The path (/p) parameter is: \u0022\\\\?\\<repo>\\artifacts\\packaging\\payload\\msix\\Notebook-desktop6.msix\u0022\r\r The content directory (/d) parameter is: \u0022\\\\?\\<repo>\\",
+    "signtool desktop6: 268 ms, exit 0 Done Adding Additional Store\r Successfully signed: <repo>\\artifacts\\packaging\\payload\\msix\\Notebook-desktop6.msix ",
+    "makeappx excluded: 514 ms, exit 0 Microsoft (R) MakeAppx Tool\r\r Version 10.0.28000.3231\r\r Copyright (C) Microsoft. All rights reserved.\r\r \r\r The path (/p) parameter is: \u0022\\\\?\\<repo>\\artifacts\\packaging\\payload\\msix\\Notebook-excluded.msix\u0022\r\r The content directory (/d) parameter is: \u0022\\\\?\\<repo>\\",
+    "signtool excluded: 253 ms, exit 0 Done Adding Additional Store\r Successfully signed: <repo>\\artifacts\\packaging\\payload\\msix\\Notebook-excluded.msix "
+  ],
+  "sizes": {
+    "makeappx\u002Bsigntool folder (x64)": 19304928,
+    "wix net472 x64 folder": 12050269,
+    "Microsoft.Windows.SDK.BuildTools nupkg": 22427665,
+    "WixToolset.Sdk 6.0.2 nupkg": 21367146,
+    "Notebook-desktop6.msix": 5968549,
+    "Notebook-excluded.msix": 5968601,
+    "Notebook-redirected.msix": 5968511
+  }
+}

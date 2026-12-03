@@ -1,0 +1,18 @@
+11:10:56.137 exit 0 {   "Id": "10ff7610-6d6c-4515-95fe-6063ebb8cd0b" } 
+11:10:56.538 ready as System after 401 ms
+11:10:56.964 exit 0 {   "ExitCode": 0 } 
+11:10:59.918 ready as ExistingLogin after 2929 ms
+11:11:05.320 exit 0 {   "ExitCode": 0 } 
+11:11:12.889 00-guest-has: 7567 ms exit 0 {   "ExitCode": 0 } 
+11:11:16.810 10-makeappx: 3921 ms exit 0 {   "ExitCode": 0 } 
+11:11:20.358 11-sign-msix: 3548 ms exit 0 {   "ExitCode": 0 } 
+11:11:23.693 12-sign-exe: 3334 ms exit 0 {   "ExitCode": 0 } 
+11:11:30.688 13-wix: 6995 ms exit 0 {   "ExitCode": 0 } 
+11:11:33.965 14-sign-msi: 3277 ms exit 0 {   "ExitCode": 0 } 
+11:11:34.501 trust the certificate (guest root and people): 536 ms exit 0 {   "ExitCode": 0 } 
+11:11:38.260 15-verify: 3758 ms exit 0 {   "ExitCode": 0 } 
+11:11:45.058 16-install-msix: 6798 ms exit 0 {   "ExitCode": 0 } 
+11:13:46.921 install the guest-built MSI per user: 121862 ms exit 0 {   "ExitCode": 0 } 
+11:13:50.245 17-msi-installed: 3323 ms exit 0 {   "ExitCode": 0 } 
+11:13:50.246 sizes: DistProbe-guest.msi 864.256, Notebook-guest.msix 5.968.511
+11:13:51.852 exit 0  

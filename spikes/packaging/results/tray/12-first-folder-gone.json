@@ -1,0 +1,33 @@
+{
+  "guid": "ba5471ee-67be-5b75-9e70-8a35b4da92ac",
+  "icon": "present at 1345,775,1377,823",
+  "processes": [
+    {
+      "Id": 7040,
+      "Path": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\WindowHostB\\WindowHost.exe"
+    }
+  ],
+  "entries": [
+    {
+      "key": "11662285784109549607",
+      "executable": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\WindowHostB\\WindowHost.exe",
+      "iconGuid": "{BA5471EE-67BE-5B75-9E70-8A35B4DA92AC}",
+      "uid": null,
+      "tooltip": null,
+      "promoted": null
+    },
+    {
+      "key": "11973383615372100225",
+      "executable": "{F38BF404-1D43-42F2-9305-67DE0B28FC23}\\explorer.exe",
+      "iconGuid": "{7820AE78-23E3-4229-82C1-E41CB67D5B9C}",
+      "uid": null,
+      "tooltip": null,
+      "promoted": null
+    }
+  ],
+  "trayLog": [
+    "2026-12-03T10:14:04.336Z INFO  Spar.Host  [825f497a] tray: icon added at 62.5 ms",
+    "2026-12-03T10:14:55.812Z INFO  Spar.Host  [b1b49f16] tray: icon added at 55 ms",
+    "2026-12-03T10:15:45.402Z INFO  Spar.Host  [38ef465d] tray: icon added at 65.1 ms"
+  ]
+}

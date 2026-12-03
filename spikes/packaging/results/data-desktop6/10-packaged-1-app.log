@@ -1,0 +1,31 @@
+2026-12-03T10:06:32.664Z INFO  Spar.Host  [82837c2b] Host started 37.3 ms after the process; build Production, revision bc23afc69f3edea2932e2208a697198ba84b2949 (uncommitted changes), contract fingerprint 0b0c82af02a5fc48.
+2026-12-03T10:06:32.664Z INFO  Spar.Host  [82837c2b] App id com.example.Notebook, folder C:\Users\WDAGUtilityAccount\AppData\Local\com.example.Notebook
+2026-12-03T10:06:32.666Z INFO  Spar.Host  [82837c2b] single instance at 2.8 ms
+2026-12-03T10:06:32.670Z INFO  Spar.Host  [82837c2b] prerequisites checked at 6.7 ms
+2026-12-03T10:06:32.672Z INFO  Spar.Host  [82837c2b] Network: not available (level 1, cost 0).
+2026-12-03T10:06:32.672Z INFO  Spar.Host  [82837c2b] services built at 9 ms
+2026-12-03T10:06:32.676Z INFO  Spar.Host  [82837c2b] system events: sleep and wake, lock and unlock at 13.2 ms
+2026-12-03T10:06:32.694Z INFO  Spar.Host  [82837c2b] window shown at 31 ms
+2026-12-03T10:06:32.694Z INFO  Spar.Host  [82837c2b] Theme light (system), window #ffffff.
+2026-12-03T10:06:32.710Z INFO  Spar.Host  [82837c2b] environment at 47.1 ms
+2026-12-03T10:06:32.710Z INFO  Spar.Host  [82837c2b] WebView2 Runtime 158.0.4370.45
+2026-12-03T10:06:32.710Z INFO  Spar.Host  [82837c2b] Browser profile folder C:\Users\WDAGUtilityAccount\AppData\Local\com.example.Notebook\WebView2
+2026-12-03T10:06:32.716Z INFO  Spar.Host  [82837c2b] controller requested at 52.7 ms
+2026-12-03T10:06:32.716Z INFO  Spar.Host  [82837c2b] Heartbeat every 5000 ms.
+2026-12-03T10:06:32.717Z INFO  Spar.Host  [82837c2b] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-g//pEr6PUHyPXUYYbYs2MqTCwnZ6dEYJdnEFsaitG5Q='; style-src 'self' 'sha256-sExYwaGgTOLvUk7eidrPE/RQA6eRYt2O66YMj8SjGyw=' 'sha256-/q0T58iYLAwoZzVktXZDWLFCioNww7bZdHqH98bGEE8='; img-src 'self'; font-src 'self'; connect-src https://app.localhost; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; report-uri /_spar/csp-report
+2026-12-03T10:06:32.717Z INFO  Spar.Host  [82837c2b] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+2026-12-03T10:06:32.718Z INFO  Spar.Host  [82837c2b] taskbar: window main's button made at 55.3 ms
+2026-12-03T10:06:33.005Z INFO  Spar.Host  [82837c2b] controller at 342.3 ms
+2026-12-03T10:06:33.009Z INFO  Spar.Host  [82837c2b] Browser settings set (0.14 ms): devtools off, keys off, password autosave off, autofill off, swipe off, host objects off, reputation check off; menu cut down, downloads denied, history cancelled.
+2026-12-03T10:06:33.085Z INFO  Spar.Host  [82837c2b] Page file picker blocked in 75.9 ms (Page.enable 74.6 ms).
+2026-12-03T10:06:33.085Z INFO  Spar.Host  [82837c2b] page script added at 422.3 ms
+2026-12-03T10:06:33.085Z INFO  Spar.Host  [82837c2b] navigation started at 422.3 ms
+2026-12-03T10:06:33.181Z INFO  Spar.Host  [82837c2b] Bridge: document 6bf1ce80b4ff2854 opened.
+2026-12-03T10:06:33.181Z INFO  Spar.Host  [82837c2b] Heartbeat armed for the new document.
+2026-12-03T10:06:33.181Z INFO  Spar.Host  [82837c2b] first document at 517.5 ms
+2026-12-03T10:06:33.221Z INFO  Spar.Host  [82837c2b] first bridge message at 558.2 ms
+2026-12-03T10:06:33.222Z INFO  Spar.Host  [82837c2b] first bridge reply at 558.4 ms
+2026-12-03T10:06:33.224Z INFO  Spar.Host  [82837c2b] first navigation completed at 560.4 ms
+2026-12-03T10:06:33.262Z INFO  Spar.Host  [82837c2b] 404 for /favicon.ico
+2026-12-03T10:06:33.282Z INFO  Spar.Host  [82837c2b] ui-ready at 618.6 ms
+2026-12-03T10:06:33.282Z INFO  Spar.Host  [82837c2b] Bridge: document 6bf1ce80b4ff2854 reported ui-ready.

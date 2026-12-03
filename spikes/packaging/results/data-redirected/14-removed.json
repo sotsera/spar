@@ -1,0 +1,792 @@
+﻿{
+    "root":  "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\com.example.Notebook",
+    "exists":  true,
+    "fileCount":  157,
+    "files":  [
+                  {
+                      "path":  "\\instance.lock",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.0875237Z"
+                  },
+                  {
+                      "path":  "\\windows.json",
+                      "bytes":  190,
+                      "written":  "2026-12-03T10:04:51.6049119Z"
+                  },
+                  {
+                      "path":  "\\crashes\\run.json",
+                      "bytes":  262,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\logs\\app.log",
+                      "bytes":  5379,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Breadcrumbs",
+                      "bytes":  425,
+                      "written":  "2026-12-03T10:05:18.1655806Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Last Version",
+                      "bytes":  13,
+                      "written":  "2026-12-03T10:04:51.2497417Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Local State",
+                      "bytes":  7828,
+                      "written":  "2026-12-03T10:05:18.2129006Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Variations",
+                      "bytes":  85,
+                      "written":  "2026-12-03T10:05:18.2129006Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\VariationsRuntimeSeedV2",
+                      "bytes":  19,
+                      "written":  "2026-12-03T10:04:51.2145746Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\VariationsSafeSeedV2",
+                      "bytes":  19,
+                      "written":  "2026-12-03T10:04:51.2145746Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\VariationsSeedV2",
+                      "bytes":  11,
+                      "written":  "2026-12-03T10:04:52.2168883Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\BrowserMetrics\\BrowserMetrics-6B113EC3-1D78.pma",
+                      "bytes":  1310720,
+                      "written":  "2026-12-03T10:05:18.2210340Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\component_crx_cache\\metadata.json",
+                      "bytes":  13,
+                      "written":  "2026-12-03T10:05:01.2447749Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Crashpad\\metadata",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.1739563Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Crashpad\\settings.dat",
+                      "bytes":  288,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Crashpad\\throttle_store.dat",
+                      "bytes":  20,
+                      "written":  "2026-12-03T10:04:51.1527647Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\BookmarkMergedSurfaceOrdering",
+                      "bytes":  6,
+                      "written":  "2026-12-03T10:04:53.6065064Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\declarative_performance_observer.db",
+                      "bytes":  32768,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\declarative_performance_observer.db-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DIPS",
+                      "bytes":  36864,
+                      "written":  "2026-12-03T10:05:18.2285962Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ExtensionActivityEdge",
+                      "bytes":  32768,
+                      "written":  "2026-12-03T10:04:53.5430142Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ExtensionActivityEdge-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.5430142Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Favicons",
+                      "bytes":  20480,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Favicons-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\favorites_diagnostic.log",
+                      "bytes":  933,
+                      "written":  "2026-12-03T10:05:18.1925765Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\History",
+                      "bytes":  258048,
+                      "written":  "2026-12-03T10:05:18.1925765Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\History-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:18.1925765Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Login Data",
+                      "bytes":  43008,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Login Data For Account",
+                      "bytes":  43008,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Login Data For Account-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Login Data-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network Action Predictor",
+                      "bytes":  53248,
+                      "written":  "2026-12-03T10:04:53.6065064Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network Action Predictor-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6065064Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Preferences",
+                      "bytes":  5128,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Preferences.bak",
+                      "bytes":  5128,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\README",
+                      "bytes":  182,
+                      "written":  "2026-12-03T10:04:51.2517565Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Secure Preferences",
+                      "bytes":  9833,
+                      "written":  "2026-12-03T10:05:01.2767670Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ServerCertificate",
+                      "bytes":  20480,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ServerCertificate-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\settings_diagnostic.log",
+                      "bytes":  17890,
+                      "written":  "2026-12-03T10:05:18.1925765Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Top Sites",
+                      "bytes":  20480,
+                      "written":  "2026-12-03T10:04:51.3236944Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Top Sites-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3256978Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Vpn Tokens",
+                      "bytes":  28672,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Vpn Tokens-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Web Data",
+                      "bytes":  227328,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Web Data-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\AutofillAiModelCache\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6109566Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\AutofillAiModelCache\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\AutofillStrikeDatabase\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6109566Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\AutofillStrikeDatabase\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\BudgetDatabase\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6109566Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\BudgetDatabase\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ClientCertificates\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\ClientCertificates\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1926108Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\commerce_subscription_db\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\commerce_subscription_db\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnGraphiteCache\\data_0",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3196869Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnGraphiteCache\\data_1",
+                      "bytes":  270336,
+                      "written":  "2026-12-03T10:05:18.1812217Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnGraphiteCache\\data_2",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3196869Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnGraphiteCache\\data_3",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3196869Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnGraphiteCache\\index",
+                      "bytes":  262512,
+                      "written":  "2026-12-03T10:04:51.3196869Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnWebGPUCache\\data_0",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3151619Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnWebGPUCache\\data_1",
+                      "bytes":  270336,
+                      "written":  "2026-12-03T10:05:18.1812217Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnWebGPUCache\\data_2",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3176661Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnWebGPUCache\\data_3",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.3176661Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\DawnWebGPUCache\\index",
+                      "bytes":  262512,
+                      "written":  "2026-12-03T10:04:51.3151619Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\discounts_db\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\discounts_db\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\discount_infos_db\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\discount_infos_db\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\EdgeSessions\\SessionRestoreLog",
+                      "bytes":  333,
+                      "written":  "2026-12-03T10:05:18.1925765Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Rules\\000003.log",
+                      "bytes":  38,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Rules\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Rules\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Rules\\LOG",
+                      "bytes":  337,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Rules\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Scripts\\000003.log",
+                      "bytes":  38,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Scripts\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Scripts\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Scripts\\LOG",
+                      "bytes":  341,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension Scripts\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension State\\000003.log",
+                      "bytes":  76,
+                      "written":  "2026-12-03T10:04:51.3272017Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension State\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.3256978Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension State\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3236944Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension State\\LOG",
+                      "bytes":  378,
+                      "written":  "2026-12-03T10:05:28.2474145Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Extension State\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.3236944Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Feature Engagement Tracker\\AvailabilityDB\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6129986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Feature Engagement Tracker\\AvailabilityDB\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Feature Engagement Tracker\\EventDB\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6129986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Feature Engagement Tracker\\EventDB\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Local Storage\\leveldb\\000003.log",
+                      "bytes":  30,
+                      "written":  "2026-12-03T10:04:51.3566047Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Local Storage\\leveldb\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.3505809Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Local Storage\\leveldb\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3450427Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Local Storage\\leveldb\\LOG",
+                      "bytes":  390,
+                      "written":  "2026-12-03T10:05:28.2771160Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Local Storage\\leveldb\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.3470595Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Cookies",
+                      "bytes":  20480,
+                      "written":  "2026-12-03T10:04:51.3586085Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Cookies-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3586085Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Device Bound Sessions",
+                      "bytes":  20480,
+                      "written":  "2026-12-03T10:04:51.3485643Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Device Bound Sessions-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3485643Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Network Persistent State",
+                      "bytes":  116,
+                      "written":  "2026-12-03T10:05:18.1969189Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\NetworkDataMigrated",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Reporting and NEL",
+                      "bytes":  36864,
+                      "written":  "2026-12-03T10:04:51.4114501Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Reporting and NEL-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.4114501Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\SCT Auditing Pending Reports",
+                      "bytes":  2,
+                      "written":  "2026-12-03T10:04:51.3525866Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Sdch Dictionaries",
+                      "bytes":  40,
+                      "written":  "2026-12-03T10:05:01.3407938Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Trust Tokens",
+                      "bytes":  36864,
+                      "written":  "2026-12-03T10:04:51.3485643Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Network\\Trust Tokens-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3505809Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\optimization_guide_hint_cache_store\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:53.6109566Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\optimization_guide_hint_cache_store\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:30.5622728Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\parcel_tracking_db\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\parcel_tracking_db\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\PersistentOriginTrials\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\PersistentOriginTrials\\LOG",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\000003.log",
+                      "bytes":  68,
+                      "written":  "2026-12-03T10:05:54.5208961Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.4374055Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.4216993Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\LOG",
+                      "bytes":  378,
+                      "written":  "2026-12-03T10:05:28.3576959Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\LOG.old",
+                      "bytes":  337,
+                      "written":  "2026-12-03T10:04:51.4374055Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Session Storage\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.4216993Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Shared Dictionary\\db",
+                      "bytes":  45056,
+                      "written":  "2026-12-03T10:04:51.3485643Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Shared Dictionary\\db-journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.3485643Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\000003.log",
+                      "bytes":  5777,
+                      "written":  "2026-12-03T10:04:53.6129986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\LOG",
+                      "bytes":  378,
+                      "written":  "2026-12-03T10:05:28.2002472Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\metadata\\000003.log",
+                      "bytes":  818,
+                      "written":  "2026-12-03T10:04:53.6129986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\metadata\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\metadata\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\metadata\\LOG",
+                      "bytes":  396,
+                      "written":  "2026-12-03T10:05:28.2002472Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\shared_proto_db\\metadata\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2862279Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Site Characteristics Database\\000003.log",
+                      "bytes":  112,
+                      "written":  "2026-12-03T10:05:18.1812217Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Site Characteristics Database\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Site Characteristics Database\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Site Characteristics Database\\LOG",
+                      "bytes":  406,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Site Characteristics Database\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Sync Data\\LevelDB\\000003.log",
+                      "bytes":  65,
+                      "written":  "2026-12-03T10:04:51.2953708Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Sync Data\\LevelDB\\CURRENT",
+                      "bytes":  16,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Sync Data\\LevelDB\\LOCK",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2696986Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Sync Data\\LevelDB\\LOG",
+                      "bytes":  382,
+                      "written":  "2026-12-03T10:05:28.1954581Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\Default\\Sync Data\\LevelDB\\MANIFEST-000001",
+                      "bytes":  41,
+                      "written":  "2026-12-03T10:04:51.2795200Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\NDWEEXLJMJ6C2FVOJVYE645YJQVCYHRX\\cache.db",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2439776Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\NDWEEXLJMJ6C2FVOJVYE645YJQVCYHRX\\cache.db-wal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2439776Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\NDWEEXLJMJ6C2FVOJVYE645YJQVCYHRX\\cache.journal",
+                      "bytes":  0,
+                      "written":  "2026-12-03T10:04:51.2439776Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\data_0",
+                      "bytes":  45056,
+                      "written":  "2026-12-03T10:04:51.7736863Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\data_1",
+                      "bytes":  270336,
+                      "written":  "2026-12-03T10:05:18.2308778Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\data_2",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.5161808Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\data_3",
+                      "bytes":  4202496,
+                      "written":  "2026-12-03T10:04:51.7736863Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\f_000001",
+                      "bytes":  16792,
+                      "written":  "2026-12-03T10:04:51.7260713Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\GrShaderCache\\index",
+                      "bytes":  262512,
+                      "written":  "2026-12-03T10:04:51.5161808Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\ShaderCache\\data_0",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.2477391Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\ShaderCache\\data_1",
+                      "bytes":  270336,
+                      "written":  "2026-12-03T10:05:18.2308778Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\ShaderCache\\data_2",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.2477391Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\ShaderCache\\data_3",
+                      "bytes":  8192,
+                      "written":  "2026-12-03T10:04:51.2477391Z"
+                  },
+                  {
+                      "path":  "\\WebView2\\EBWebView\\ShaderCache\\index",
+                      "bytes":  262512,
+                      "written":  "2026-12-03T10:04:51.2477391Z"
+                  }
+              ]
+}
