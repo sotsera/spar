@@ -409,15 +409,21 @@ Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.IconFile.Sizes | readonly | The icon file'
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.ImageScaler.ToLinear | readonly | The sRGB-to-linear table, filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.PngReader.Passes | readonly | Adam7's seven passes, an array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.FileLease.Timeout | readonly | A TimeSpan constant.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.LinuxPackage.IconSizes | readonly | The hicolor icon sizes, an array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.MsiSource.UpgradeNamespace | readonly | The namespace GUID of MSI upgrade codes, a value set once.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.MsixManifest.Logos | readonly | The MSIX logos' files and sizes, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.SparLinuxLayout.SymbolExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.SparMsiSource.SymbolExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.SparMsixLayout.SymbolExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Pack.FrontendPack.SecretExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Pack.FrontendPack.SecretNames | readonly | An array filled once, read only.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__DebianName_1.Instance | readonly | The regex generator's singleton for LinuxPackage's package-name pattern: immutable, thread-safe.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Identifier_0.Instance | readonly | The regex generator's singleton for ModuleEmitter's identifier pattern: immutable, thread-safe.
-Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__SubjectPattern_1.Instance | readonly | The regex generator's singleton for MsixManifest's certificate-subject pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__PackageVersionPattern_2.Instance | readonly | The regex generator's singleton for LinuxPackage's version pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__SubjectPattern_3.Instance | readonly | The regex generator's singleton for MsixManifest's certificate-subject pattern: immutable, thread-safe.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_1000FF03FEFFFF87FEFFFF07 | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_48FF03FEFFFF07FEFFFF47 | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_68FF0300000000FEFFFF07 | readonly | The regex generator's character-class data: immutable.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_defaultTimeout | readonly | The regex generator's timeout, read once from AppContext.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_hasTimeout | readonly | The regex generator's timeout flag, as above.
 

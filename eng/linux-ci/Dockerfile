@@ -1,9 +1,9 @@
 # Spar's Linux CI image (decision "M1c's first questions": Spar ships this Dockerfile; CI builds it, nothing is published).
 # What the Linux window tests need, and nothing they don't: Ubuntu 24.04, the .NET SDK that global.json names, Node 24,
 # WebKitGTK 6.0 with GTK 4, Xvfb with XTEST, a D-Bus session daemon, at-spi2-core (the black box reads windows over
-# AT-SPI), fonts, bubblewrap and xdg-dbus-proxy for the web process's sandbox, clang and zlib for NativeAOT,
-# iproute2 for the network switch of the online/offline test, and python3-gi for the theme test's fake portal. The
-# user is `spar`, uid 1000: WebKit's web-process sandbox (bwrap) refuses to start as root in a container.
+# AT-SPI), fonts, bubblewrap and xdg-dbus-proxy for the web process's sandbox, clang and zlib for NativeAOT, rpm (whose
+# rpmbuild packs an app's rpm; dpkg-deb, for the deb, comes with Ubuntu), iproute2 for the network switch of the
+# online/offline test, and python3-gi for the theme test's fake portal. The user is `spar`, uid 1000: WebKit's web-process sandbox (bwrap) refuses to start as root in a container.
 #
 # Run it with --init (PID 1 reaps the app processes the tests start), --shm-size (WebKit's shared memory) and a seccomp
 # profile that allows user namespaces (bwrap); eng/linux-ci/run.sh has the command and the steps CI runs in it.
@@ -26,6 +26,7 @@ RUN apt-get update \
       dbus-daemon dbus-bin dbus-session-bus-common at-spi2-core \
       fontconfig fonts-dejavu-core \
       clang zlib1g-dev \
+      rpm \
       iproute2 procps \
  && rm -rf /var/lib/apt/lists/*
 

@@ -1,0 +1,113 @@
+publish folder:
+total 17284
+-rw-r--r-- 1 spar spar   145496 Dec  3 18:33 Spar.Linux.pdb
+-rw-r--r-- 1 spar spar   230548 Dec  3 18:33 Spar.pdb
+-rwxr-xr-x 1 spar spar  6467560 Dec  3 18:33 WindowHost
+-rwxr-xr-x 1 spar spar 10847040 Dec  3 18:33 WindowHost.dbg
+packages:
+-rw-r--r-- 1 spar spar 2369124 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.1.0-x64.deb
+-rw-r--r-- 1 spar spar 3001332 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.1.0-x64.rpm
+-rw-r--r-- 1 spar spar 2369112 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.2.0-x64.deb
+-rw-r--r-- 1 spar spar 3001334 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.2.0-x64.rpm
+-rw-r--r-- 1 spar spar 2369044 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.3.0-x64.deb
+-rw-r--r-- 1 spar spar 3001329 Dec  3 18:33 /home/spar/linux-packages/WindowHost-1.3.0-x64.rpm
+deb control:
+Package: com.example.tests.windowhost
+Version: 1.2.0
+Architecture: amd64
+Maintainer: Contoso
+Installed-Size: 6332
+Depends: libgtk-4-1 (>= 4.10), libwebkitgtk-6.0-4 (>= 2.48), desktop-file-utils, shared-mime-info
+Section: misc
+Priority: optional
+Description: Spar's window test app
+deb contents:
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/lib/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/lib/com.example.tests.WindowHost/
+-rwxr-xr-x root/root   6467560 2026-12-03 18:33 ./usr/lib/com.example.tests.WindowHost/WindowHost
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/applications/
+-rw-r--r-- root/root       233 2026-12-03 18:33 ./usr/share/applications/com.example.tests.WindowHost.desktop
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/128x128/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/128x128/apps/
+-rw-r--r-- root/root      3012 2026-12-03 18:33 ./usr/share/icons/hicolor/128x128/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/16x16/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/16x16/apps/
+-rw-r--r-- root/root       480 2026-12-03 18:33 ./usr/share/icons/hicolor/16x16/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/24x24/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/24x24/apps/
+-rw-r--r-- root/root       668 2026-12-03 18:33 ./usr/share/icons/hicolor/24x24/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/256x256/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/256x256/apps/
+-rw-r--r-- root/root      4774 2026-12-03 18:33 ./usr/share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/32x32/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/32x32/apps/
+-rw-r--r-- root/root       883 2026-12-03 18:33 ./usr/share/icons/hicolor/32x32/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/48x48/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/48x48/apps/
+-rw-r--r-- root/root      1289 2026-12-03 18:33 ./usr/share/icons/hicolor/48x48/apps/com.example.tests.WindowHost.png
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/64x64/
+drwxr-xr-x root/root         0 2026-12-03 18:33 ./usr/share/icons/hicolor/64x64/apps/
+-rw-r--r-- root/root      1601 2026-12-03 18:33 ./usr/share/icons/hicolor/64x64/apps/com.example.tests.WindowHost.png
+rpm info:
+Name        : com.example.tests.windowhost
+Version     : 1.2.0
+Release     : 1
+Architecture: x86_64
+Install Date: (not installed)
+Group       : Unspecified
+Size        : 6480500
+License     : NOASSERTION
+Signature   : (none)
+Source RPM  : com.example.tests.windowhost-1.2.0-1.src.rpm
+Build Date  : Thu Dec  3 18:33:31 2026
+Build Host  : d360e0b29bfa
+Vendor      : Contoso
+Summary     : Spar's window test app
+Description :
+Spar's window test app
+rpm requires:
+desktop-file-utils
+gtk4 >= 4.10
+ld-linux-x86-64.so.2()(64bit)
+ld-linux-x86-64.so.2(GLIBC_2.3)(64bit)
+libc.so.6()(64bit)
+libc.so.6(GLIBC_2.10)(64bit)
+libc.so.6(GLIBC_2.14)(64bit)
+libc.so.6(GLIBC_2.16)(64bit)
+libc.so.6(GLIBC_2.17)(64bit)
+libc.so.6(GLIBC_2.2.5)(64bit)
+libc.so.6(GLIBC_2.25)(64bit)
+libc.so.6(GLIBC_2.3)(64bit)
+libc.so.6(GLIBC_2.3.2)(64bit)
+libc.so.6(GLIBC_2.3.4)(64bit)
+libc.so.6(GLIBC_2.32)(64bit)
+libc.so.6(GLIBC_2.34)(64bit)
+libc.so.6(GLIBC_2.4)(64bit)
+libc.so.6(GLIBC_2.6)(64bit)
+libc.so.6(GLIBC_2.7)(64bit)
+libc.so.6(GLIBC_2.9)(64bit)
+libm.so.6()(64bit)
+libm.so.6(GLIBC_2.2.5)(64bit)
+libm.so.6(GLIBC_2.29)(64bit)
+rpmlib(CompressedFileNames) <= 3.0.4-1
+rpmlib(FileDigests) <= 4.6.0-1
+rpmlib(PayloadFilesHavePrefix) <= 4.0-1
+rtld(GNU_HASH)
+shared-mime-info
+webkitgtk6.0 >= 2.48
+rpm files:
+drwxr-xr-x    2 root     root                        0 Dec  3 18:33 /usr/lib/com.example.tests.WindowHost
+-rwxr-xr-x    1 root     root                  6467560 Dec  3 18:33 /usr/lib/com.example.tests.WindowHost/WindowHost
+-rw-r--r--    1 root     root                      233 Dec  3 18:33 /usr/share/applications/com.example.tests.WindowHost.desktop
+-rw-r--r--    1 root     root                     3012 Dec  3 18:33 /usr/share/icons/hicolor/128x128/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                      480 Dec  3 18:33 /usr/share/icons/hicolor/16x16/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                      668 Dec  3 18:33 /usr/share/icons/hicolor/24x24/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                     4774 Dec  3 18:33 /usr/share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                      883 Dec  3 18:33 /usr/share/icons/hicolor/32x32/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                     1289 Dec  3 18:33 /usr/share/icons/hicolor/48x48/apps/com.example.tests.WindowHost.png
+-rw-r--r--    1 root     root                     1601 Dec  3 18:33 /usr/share/icons/hicolor/64x64/apps/com.example.tests.WindowHost.png

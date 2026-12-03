@@ -13,7 +13,14 @@
     - msi: one dual-purpose MSI, per user by default and per machine with ALLUSERS=1, built by WiX from the app's own
       WixToolset.Sdk reference (Spar brings in no WiX: its licence is the app owner's to accept, with
       SparWixLicenseAccepted) through a project Spar writes under obj/ and builds in-process; signed when the app signs.
-    - deb and rpm (step 6) and flatpak (step 7) are named and refused until they are built.
+    - deb and rpm: the publication without debug symbols under /usr/lib/<app id>/, a desktop file named after the app
+      id and the icon in the hicolor theme, packed by dpkg-deb and rpmbuild from the build machine's PATH (SPAR147 names
+      the package to install); both depend on GTK 4 and WebKitGTK 6.0 at the host's minimums, desktop-file-utils and
+      shared-mime-info, and are signed when the app signs.
+    - flatpak (step 7) is named and refused until it is built.
+
+    A publication carries no symbols of the other OS's host: Spar.Windows.pdb leaves a Linux publish, Spar.Linux.pdb a
+    Windows one (decision "The distribution spike's other proposals", item 5).
 
     Every check runs where the publish starts (BeforeTargets PrepareForPublish, after the build, as SPAR140 does), so a
     wrong property fails before NativeAOT compiles anything.
@@ -23,15 +30,19 @@
     <_SparPackageExe Condition="$(_SparPackageList.Contains(';exe;'))">true</_SparPackageExe>
     <_SparPackageMsix Condition="$(_SparPackageList.Contains(';msix;'))">true</_SparPackageMsix>
     <_SparPackageMsi Condition="$(_SparPackageList.Contains(';msi;'))">true</_SparPackageMsi>
+    <_SparPackageDeb Condition="$(_SparPackageList.Contains(';deb;'))">true</_SparPackageDeb>
+    <_SparPackageRpm Condition="$(_SparPackageList.Contains(';rpm;'))">true</_SparPackageRpm>
     <_SparPackaging Condition="'$(SparPackages.Trim())' != '' or '$(SparSignCommand.Trim())' != ''">true</_SparPackaging>
 
-    <SparPackagesDirectory Condition="'$(SparPackagesDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(SparVariant)', 'packages'))</SparPackagesDirectory>
+    <!-- BaseOutputPath's own trailing separator trimmed: on Linux, bin\ then the next part gave bin//Production. -->
+    <SparPackagesDirectory Condition="'$(SparPackagesDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseOutputPath.TrimEnd(`\`).TrimEnd(`/`))', '$(SparVariant)', 'packages'))</SparPackagesDirectory>
     <_SparPackageArchitecture>$(RuntimeIdentifier.Substring($([MSBuild]::Add($(RuntimeIdentifier.IndexOf('-')), 1))))</_SparPackageArchitecture>
     <_SparPackageName>$(AssemblyName)-$(Version)-$(_SparPackageArchitecture)</_SparPackageName>
     <_SparPackageExecutable Condition="$(RuntimeIdentifier.StartsWith('win-'))">$(AssemblyName).exe</_SparPackageExecutable>
     <_SparPackageExecutable Condition="!$(RuntimeIdentifier.StartsWith('win-'))">$(AssemblyName)</_SparPackageExecutable>
     <_SparMsixStaging>$(IntermediateOutputPath)spar\msix\</_SparMsixStaging>
     <_SparMsiStaging>$(IntermediateOutputPath)spar\msi\</_SparMsiStaging>
+    <_SparLinuxStaging>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'spar', 'linux'))</_SparLinuxStaging>
   </PropertyGroup>
 
   <!-- makeappx, from the package Spar pins: restored only when the app asks for an MSIX, so other apps download nothing. -->
@@ -72,6 +83,29 @@
   <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparMsiSource" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
              Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
 
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparLinuxLayout" AssemblyFile="$(SparTasksAssembly)"
+             Runtime="NET" TaskFactory="TaskHostFactory"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' == 'true'" />
+  <UsingTask TaskName="Spar.Sdk.Tasks.Packages.SparLinuxLayout" AssemblyFile="$(SparTasksAssembly)" Runtime="NET"
+             Condition="'$(SparIsApp)' == 'true' and '$(SparSourceMode)' != 'true'" />
+
+  <!--
+    The other OS's host symbols: NativeAOT compiles only this OS's host into the executable, but the publish still
+    copies both hosts' portable symbols beside it.
+  -->
+  <Target Name="SparDropOtherHostSymbols"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(SparIsApp)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <PropertyGroup>
+      <_SparOtherHostSymbols Condition="$(RuntimeIdentifier.StartsWith('linux-'))">Spar.Windows.pdb</_SparOtherHostSymbols>
+      <_SparOtherHostSymbols Condition="$(RuntimeIdentifier.StartsWith('win-'))">Spar.Linux.pdb</_SparOtherHostSymbols>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(_SparOtherHostSymbols)' != ''">
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == '$(_SparOtherHostSymbols)'" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="SparCheckPackages"
           BeforeTargets="PrepareForPublish"
           Condition="'$(SparIsApp)' == 'true' and '$(_SparPackaging)' == 'true'">
@@ -79,24 +113,41 @@
       <!-- Split, not the property itself: a property function's result and an escaped -p:SparPackages=exe%3Bmsix stay one item. -->
       <_SparPackageFormat Include="$(SparPackages.ToLowerInvariant().Replace(' ', '').Split(';'))" />
       <_SparPackageUnknown Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;deb;rpm;flatpak" />
-      <_SparPackageLater Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;@(_SparPackageUnknown)" />
+      <_SparPackageLater Include="@(_SparPackageFormat)" Exclude="exe;msix;msi;deb;rpm;@(_SparPackageUnknown)" />
       <_SparWixReference Include="@(PackageReference->WithMetadataValue('Identity', 'WixToolset.Sdk'))" />
     </ItemGroup>
 
     <PropertyGroup>
       <_SparPackageWindows Condition="'$(_SparPackageExe)' == 'true' or '$(_SparPackageMsix)' == 'true' or '$(_SparPackageMsi)' == 'true'">true</_SparPackageWindows>
+      <_SparPackageLinux Condition="'$(_SparPackageDeb)' == 'true' or '$(_SparPackageRpm)' == 'true'">true</_SparPackageLinux>
     </PropertyGroup>
+
+    <!-- The Linux packers, from the build machine's PATH: exit code 0 when found. -->
+    <Exec Command="command -v dpkg-deb" EchoOff="true" IgnoreExitCode="true" StandardOutputImportance="low"
+          Condition="'$(_SparPackageDeb)' == 'true' and $([MSBuild]::IsOSPlatform('Linux'))">
+      <Output TaskParameter="ExitCode" PropertyName="_SparDpkgDebFound" />
+    </Exec>
+    <Exec Command="command -v rpmbuild" EchoOff="true" IgnoreExitCode="true" StandardOutputImportance="low"
+          Condition="'$(_SparPackageRpm)' == 'true' and $([MSBuild]::IsOSPlatform('Linux'))">
+      <Output TaskParameter="ExitCode" PropertyName="_SparRpmBuildFound" />
+    </Exec>
 
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' != ''"
            Text="SparPackages names '@(_SparPackageUnknown, ', ')', which Spar does not build. The formats are exe, msix and msi on Windows, and deb, rpm and flatpak on Linux." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)" Condition="'@(_SparPackageUnknown)' == '' and '@(_SparPackageLater)' != ''"
-           Text="SparPackages names '@(_SparPackageLater, ', ')', which this version of Spar does not build yet: it builds exe, msix and msi." />
+           Text="SparPackages names '@(_SparPackageLater, ', ')', which this version of Spar does not build yet: it builds exe, msix and msi on Windows, and deb and rpm on Linux." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageWindows)' == 'true' and !$([MSBuild]::IsOSPlatform('Windows'))"
            Text="SparPackages names a Windows format (exe, msix or msi), which is built on Windows: NativeAOT publishes each OS's executable on that OS." />
     <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageWindows)' == 'true' and $([MSBuild]::IsOSPlatform('Windows')) and !$(RuntimeIdentifier.StartsWith('win-'))"
            Text="SparPackages names a Windows format (exe, msix or msi), but this publish is for $(RuntimeIdentifier): publish for win-x64 or win-arm64." />
+    <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
+           Condition="'$(_SparPackageLinux)' == 'true' and !$([MSBuild]::IsOSPlatform('Linux'))"
+           Text="SparPackages names a Linux format (deb or rpm), which is built on Linux: NativeAOT publishes each OS's executable on that OS." />
+    <Error Code="SPAR141" File="$(MSBuildProjectFullPath)"
+           Condition="'$(_SparPackageLinux)' == 'true' and $([MSBuild]::IsOSPlatform('Linux')) and !$(RuntimeIdentifier.StartsWith('linux-'))"
+           Text="SparPackages names a Linux format (deb or rpm), but this publish is for $(RuntimeIdentifier): publish for linux-x64 or linux-arm64." />
     <Error Code="SPAR142" File="$(MSBuildProjectFullPath)" Condition="'$(SparVariant)' != 'Production'"
            Text="Packages and signing are for Production publications, and this one is the app's $(SparVariant) variant: publish with -c Release and no SparVariant." />
     <Error Code="SPAR143" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsix)' == 'true' and '$(SparSignCommand.Trim())' == ''"
@@ -109,6 +160,10 @@
            Text="The MSI package is built by WiX, whose licence, the Open Source Maintenance Fee EULA (https://github.com/wixtoolset/wix/blob/main/OSMFEULA.txt), binds whoever uses its binaries, and users that generate revenue pay its fee. Spar never accepts it for you: read it, and once you accept it, set SparWixLicenseAccepted to true in the app's project." />
     <Error Code="SPAR146" File="$(MSBuildProjectFullPath)" Condition="'$(_SparPackageMsi)' == 'true' and '@(_SparWixReference)' != '' and '$(PkgWixToolset_Sdk)' == ''"
            Text="The MSI package needs WiX from the app's WixToolset.Sdk reference, which was not restored: restore the app, as dotnet publish does unless it runs with --no-restore." />
+    <Error Code="SPAR147" File="$(MSBuildProjectFullPath)" Condition="'$(_SparDpkgDebFound)' != '' and '$(_SparDpkgDebFound)' != '0'"
+           Text="The deb package is built by dpkg-deb, which is not on PATH. Install it with: sudo apt install dpkg (Debian, Ubuntu), or sudo dnf install dpkg (Fedora)." />
+    <Error Code="SPAR147" File="$(MSBuildProjectFullPath)" Condition="'$(_SparRpmBuildFound)' != '' and '$(_SparRpmBuildFound)' != '0'"
+           Text="The rpm package is built by rpmbuild, which is not on PATH. Install it with: sudo dnf install rpm-build (Fedora), or sudo apt install rpm (Debian, Ubuntu)." />
     <Error Code="SPAR145" File="$(MSBuildProjectFullPath)"
            Condition="'$(_SparPackageExe)' == 'true' and '$(PublishAot)' != 'true' and '$(PublishSingleFile)' != 'true'"
            Text="The exe package is the executable alone, and this publication is not one file: keep PublishAot, Spar's default, or set PublishSingleFile to true." />
@@ -123,7 +178,7 @@
 
   <Target Name="SparPackages"
           AfterTargets="Publish"
-          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix;SparPackageMsi"
+          DependsOnTargets="SparSignExecutable;SparPackageExe;SparPackageMsix;SparPackageMsi;SparPackageDeb;SparPackageRpm"
           Condition="'$(SparIsApp)' == 'true' and '$(SparPackages.Trim())' != ''" />
 
   <Target Name="SparPackageExe" Condition="'$(_SparPackageExe)' == 'true'">
@@ -188,5 +243,48 @@
     <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparMsiPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
 
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparMsiPackage)" />
+  </Target>
+
+  <!--
+    The deb and the rpm, from one tree SparLinuxLayout stages under obj/…/spar/linux/ (root/ with DEBIAN/control, and
+    the spec): dpkg-deb packs root/ as root-owned, with xz, which every dpkg reads; rpmbuild copies root/usr into its
+    build root, keeps its folders under the staging folder and writes the rpm under the name Spar gives it.
+  -->
+  <Target Name="SparLinuxLayout" Condition="'$(_SparPackageDeb)' == 'true' or '$(_SparPackageRpm)' == 'true'">
+    <SparLinuxLayout PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparLinuxStaging)" Executable="$(_SparPackageExecutable)"
+                     Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
+                     Description="$(_SparProjectDescription)" Version="$(Version)" License="$(PackageLicenseExpression)"
+                     RuntimeIdentifier="$(RuntimeIdentifier)">
+      <Output TaskParameter="Root" PropertyName="_SparLinuxRoot" />
+      <Output TaskParameter="Spec" PropertyName="_SparRpmSpec" />
+    </SparLinuxLayout>
+    <MakeDir Directories="$(SparPackagesDirectory)" />
+  </Target>
+
+  <Target Name="SparPackageDeb" DependsOnTargets="SparLinuxLayout" Condition="'$(_SparPackageDeb)' == 'true'">
+    <PropertyGroup>
+      <_SparDebPackage>$(SparPackagesDirectory)$(_SparPackageName).deb</_SparDebPackage>
+    </PropertyGroup>
+
+    <Exec Command="dpkg-deb --root-owner-group -Zxz --build &quot;$(_SparLinuxRoot)&quot; &quot;$(_SparDebPackage)&quot;"
+          StandardOutputImportance="low" />
+    <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparDebPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparDebPackage)" />
+  </Target>
+
+  <Target Name="SparPackageRpm" DependsOnTargets="SparLinuxLayout" Condition="'$(_SparPackageRpm)' == 'true'">
+    <PropertyGroup>
+      <_SparRpmPackage>$(SparPackagesDirectory)$(_SparPackageName).rpm</_SparRpmPackage>
+      <_SparRpmTop>$(_SparLinuxStaging)rpm</_SparRpmTop>
+    </PropertyGroup>
+
+    <RemoveDir Directories="$(_SparRpmTop)" />
+    <Exec Command="rpmbuild -bb --quiet --define &quot;_topdir $(_SparRpmTop)&quot; --define &quot;_rpmdir $(_SparRpmTop)/out&quot; --define &quot;_rpmfilename package.rpm&quot; &quot;$(_SparRpmSpec)&quot;"
+          StandardOutputImportance="low" />
+    <Copy SourceFiles="$(_SparRpmTop)/out/package.rpm" DestinationFiles="$(_SparRpmPackage)" />
+    <SparSign Condition="'$(SparSignCommand.Trim())' != ''" Command="$(SparSignCommand)" Files="$(_SparRpmPackage)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(_SparRpmPackage)" />
   </Target>
 </Project>

@@ -4,8 +4,9 @@ namespace Spar.Tool.Doctor;
 
 /// <summary>
 /// Linux: what the Linux host loads and runs (GTK 4, WebKitGTK 6.0, and the sandbox's <c>bwrap</c> and
-/// <c>xdg-dbus-proxy</c>), what .NET itself loads (ICU, OpenSSL), and what NativeAOT links with (<c>clang</c>, zlib's
-/// development library), each with the install command for the distribution's family in <c>/etc/os-release</c>:
+/// <c>xdg-dbus-proxy</c>), what .NET itself loads (ICU, OpenSSL), what NativeAOT links with (<c>clang</c>, zlib's
+/// development library) and what packs the deb and the rpm (<c>dpkg-deb</c>, <c>rpmbuild</c>), each with the install
+/// command for the distribution's family in <c>/etc/os-release</c>:
 /// apt on Debian and Ubuntu, dnf on Fedora (the host's own messages use the same names), the package's name otherwise.
 /// </summary>
 internal static class LinuxChecks
@@ -31,6 +32,8 @@ internal static class LinuxChecks
             "the .NET runtime loads it for HTTPS and cryptography");
         yield return Clang(machine, family);
         yield return Zlib(machine, family);
+        yield return Packer(machine, family, FindingIds.DpkgDeb, "dpkg-deb", "deb", Package.Dpkg);
+        yield return Packer(machine, family, FindingIds.RpmBuild, "rpmbuild", "rpm", Package.RpmBuild);
     }
 
     internal static Finding Versioned(IMachine machine, string family, string id, string component, string library, string prefix, string minimum, Package package, Severity severity)
@@ -94,6 +97,17 @@ internal static class LinuxChecks
                 Install(family, Package.Zlib));
     }
 
+    /// <summary>
+    /// A packer of the Linux packages: information either way, since only a publish that asks for its format needs it
+    /// (SPAR147 then names the same package).
+    /// </summary>
+    internal static Finding Packer(IMachine machine, string family, string id, string tool, string format, Package package) =>
+        NodeChecks.OnPath(machine, tool) is { } path
+            ? Finding.Info(id, Area.Machine, $"{tool}, {path}, for the app's {format} package.")
+            : new Finding(id, Area.Machine, Severity.Info,
+                $"{tool} is not on PATH: dotnet publish -p:SparPackages={format} packs the app's {format} package with it. Nothing else needs it.",
+                Install(family, package));
+
     /// <summary><c>debian</c>, <c>fedora</c> or empty, from <c>ID</c> and <c>ID_LIKE</c> in <c>/etc/os-release</c>.</summary>
     internal static string Family(string osRelease)
     {
@@ -122,6 +136,8 @@ internal static class LinuxChecks
             Package.OpenSsl => ("openssl", "openssl-libs"),
             Package.Clang => ("clang", "clang"),
             Package.Zlib => ("zlib1g-dev", "zlib-devel"),
+            Package.Dpkg => ("dpkg", "dpkg"),
+            Package.RpmBuild => ("rpm", "rpm-build"),
             _ => ("", ""),
         };
         return family switch
@@ -141,5 +157,7 @@ internal static class LinuxChecks
         OpenSsl,
         Clang,
         Zlib,
+        Dpkg,
+        RpmBuild,
     }
 }

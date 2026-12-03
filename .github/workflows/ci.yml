@@ -190,6 +190,11 @@ jobs:
         if: matrix.lane == 'build-tests'
         run: dotnet test --project tests/Spar.BuildTests
 
+      - name: rpmbuild for the rpm package (Linux)
+        # The deb's dpkg-deb comes with Ubuntu; the rpm's rpmbuild is in Ubuntu's rpm package.
+        if: matrix.lane == 'package-tests' && runner.os == 'Linux'
+        run: command -v rpmbuild || { sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm; }
+
       - name: Package tests (Spar from its own packages, in a consumer outside the repository)
         # Listed in Spar.slnx but not built or run with it: it packs Spar into a feed of its own and builds an app from it
         # in a temporary folder.

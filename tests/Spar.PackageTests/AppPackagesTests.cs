@@ -31,6 +31,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         var exe = Path.Combine(app.Packages, $"{name}.exe");
 
         Assert.Equal([$"{name}.exe", $"{name}.exe.sha256", $"{name}.msi", $"{name}.msix"], app.PackageFiles());
+        Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(app.PublishedExecutable)!, "Spar.Linux.pdb")), "The Windows publication carries the Linux host's symbols.");
         Assert.Equal(File.ReadAllBytes(app.PublishedExecutable), File.ReadAllBytes(exe));
         Assert.True(Contains(File.ReadAllBytes(exe), app.Certificate), "The executable's signature carries the test certificate.");
 
@@ -115,7 +116,8 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         (string[] Arguments, string Code, string Text)[] cases =
         [
             (["-p:SparPackages=msix%3Bzip"], "SPAR141", "SparPackages names 'zip', which Spar does not build."),
-            (["-p:SparPackages=deb"], "SPAR141", "SparPackages names 'deb', which this version of Spar does not build yet"),
+            (["-p:SparPackages=deb"], "SPAR141", "SparPackages names a Linux format (deb or rpm), which is built on Linux"),
+            (["-p:SparPackages=flatpak"], "SPAR141", "SparPackages names 'flatpak', which this version of Spar does not build yet"),
             (["-p:SparPackages=msix"], "SPAR143", "The MSIX package needs SparSignCommand"),
             (["-p:SparPackages=msi", "-p:SparWixLicenseAccepted=false"], "SPAR146", "The MSI package is built by WiX, whose licence, the Open Source Maintenance Fee EULA"),
             (["-p:SparPackages=exe", "-p:SparVariant=Development", "-p:SparAllowNonProductionPublish=true"], "SPAR142", "Packages and signing are for Production publications"),
@@ -211,7 +213,7 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
     private static bool Contains(byte[] haystack, byte[] needle) => haystack.AsSpan().IndexOf(needle) >= 0;
 
     /// <summary>The facts the guide's block sets, read from the block itself.</summary>
-    private sealed record PackageFacts(string Version, string Name, string Icon, string Company, string Description, string Publisher)
+    internal sealed record PackageFacts(string Version, string Name, string Icon, string Company, string Description, string Publisher)
     {
         public static PackageFacts From(string block)
         {

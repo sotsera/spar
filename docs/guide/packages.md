@@ -1,6 +1,6 @@
 ---
 title: Packages and signing
-description: Publish a Spar app as a signed executable, an MSIX package or an MSI, with its name, icon and publisher from the project.
+description: Publish a Spar app as a signed executable, an MSIX package, an MSI, a deb or an rpm, with its name, icon and publisher from the project.
 ---
 
 # Packages and signing
@@ -11,6 +11,12 @@ description: Publish a Spar app as a signed executable, an MSIX package or an MS
 dotnet publish Notes -c Release -p:SparPackages=exe%3Bmsix%3Bmsi
 ```
 
+On Linux, the same publish makes the Linux packages:
+
+```bash
+dotnet publish Notes -c Release -p:SparPackages=deb%3Brpm
+```
+
 `%3B` is an escaped `;`, the separator between formats on a command line. The packages go to `Notes/bin/Production/packages/`, named `<app>-<version>-<architecture>.<format>`:
 
 | Format | What it is | Needs |
@@ -18,8 +24,12 @@ dotnet publish Notes -c Release -p:SparPackages=exe%3Bmsix%3Bmsi
 | `exe` | The executable alone, as people download it, with `Notes-1.4.0-x64.exe.sha256` beside it | a single-file publication: NativeAOT (the default) or `PublishSingleFile` |
 | `msix` | A Windows package that installs per user, updates in place and removes cleanly | Windows 11, a signing command, the facts below |
 | `msi` | A Windows Installer package, per user by default or per machine, as IT deploys it; Windows 10 too | WiX, referenced by the app (section 2), the facts below |
+| `deb` | A Debian and Ubuntu package, installed with `apt` with the libraries the app needs | `dpkg-deb` on the build machine, the facts below |
+| `rpm` | A Fedora package, installed with `dnf` with the libraries the app needs | `rpmbuild` on the build machine, the facts below |
 
-Packages are made on the OS they are for, as the executable is: the Windows formats on Windows, for `win-x64` or `win-arm64`. Only a Production publish (`-c Release`) makes packages or signs.
+Packages are made on the OS they are for, as the executable is: the Windows formats on Windows, for `win-x64` or `win-arm64`, and the Linux formats on Linux, for `linux-x64` or `linux-arm64`. Only a Production publish (`-c Release`) makes packages or signs.
+
+`dpkg-deb` comes with Debian and Ubuntu; on Fedora, install it with `sudo dnf install dpkg`. `rpmbuild` comes with `sudo dnf install rpm-build` on Fedora, and with `sudo apt install rpm` on Debian and Ubuntu. `spar doctor` says whether each is installed.
 
 ## 1. The app's facts
 
@@ -40,13 +50,15 @@ A package shows the app's name, icon, publisher and description, in the installe
 </PropertyGroup>
 ```
 
-- `Version` is the app's version. The packages take their numbers from `FileVersion`, which is the version's numbers and a 0 unless you set it (`1.4.0` gives `1.4.0.0`). The MSIX uses all four, each at most 65535. The MSI uses the first three, as Windows Installer compares only those: the first two at most 255, the third at most 65535.
-- `SparAppName` names the Start menu entry and, for the MSI, the install folder, so it cannot hold `< > : " / \ | ? *`.
-- `SparAppIcon` becomes the executable's icon, the MSIX's logos and the MSI's icon in Settings.
-- `Company` is the publisher people see. The MSIX and the MSI need it; the MSIX also needs `Description`, which the MSI shows when it is set.
+- `Version` is the app's version. The Windows packages take their numbers from `FileVersion`, which is the version's numbers and a 0 unless you set it (`1.4.0` gives `1.4.0.0`). The MSIX uses all four, each at most 65535. The MSI uses the first three, as Windows Installer compares only those: the first two at most 255, the third at most 65535. The deb and the rpm take `Version` itself, with `~` for a prerelease's hyphen (`1.4.0-preview.1` becomes `1.4.0~preview.1`), so a prerelease sorts before its release; it may hold letters, digits and `. + -`.
+- `SparAppName` names the Start menu entry and the Linux applications menu's entry and, for the MSI, the install folder, so it cannot hold `< > : " / \ | ? *`.
+- `SparAppIcon` becomes the executable's icon, the MSIX's logos, the MSI's icon in Settings and the Linux packages' icon.
+- `Company` is the publisher people see. The MSIX, the MSI, the deb (its maintainer) and the rpm (its vendor) need it; the MSIX also needs `Description`, which the others show when it is set.
 - `SparMsixPublisher` must equal the subject of the certificate that signs the MSIX, or Windows refuses to install it. Read it from the certificate's details, or with `Get-PfxCertificate contoso.pfx | Select-Object Subject` in PowerShell.
 
-A fact a format needs and does not have fails the publish, naming the property: SPAR143 for the MSIX, SPAR146 for the MSI.
+The rpm also names the app's licence: set `PackageLicenseExpression`, the [SPDX expression](https://learn.microsoft.com/nuget/reference/msbuild-targets#packing-a-license-expression-or-a-license-file) .NET packages use (`MIT`, for instance); without it the rpm says `NOASSERTION`. The Linux packages are named after `SparAppId`, in lower case with hyphens for underscores (`com.example.notes`): that is the name `apt` and `dnf` show and remove.
+
+A fact a format needs and does not have fails the publish, naming the property: SPAR143 for the MSIX, SPAR146 for the MSI, SPAR147 for the deb and the rpm.
 
 ## 2. The MSI's WiX
 
@@ -90,6 +102,8 @@ An MSIX must be signed with SHA-256 (`/fd SHA256`), the hash makeappx packs it w
 
 An MSI need not be signed to install; sign it so Windows can name you as its publisher. Before it installs, Windows Installer checks every MSI against the machine's software restriction policy. On a machine with no network that check took about 120 seconds in our tests, signed or not, while the same machine installed an MSIX in a few seconds.
 
+On Linux the command gets the same files, through `/bin/sh`: the executable, then the deb and the rpm. Linux checks no signature on an executable, and `apt` checks the signature of the repository a deb comes from rather than of the deb itself. An rpm can carry a signature of its own, made with a GPG key by `rpmsign --addsign` and checked by `rpm -K`. A command that signs only the rpm can look at `{file}`'s extension and leave the other files as they are.
+
 ## 4. What each package holds
 
 **`exe`:** the signed executable, and a `.sha256` file with its SHA-256 as `sha256sum` writes it, which people can check with `Get-FileHash` or `sha256sum -c`.
@@ -107,6 +121,15 @@ MSIX normally redirects what an app writes under `%LOCALAPPDATA%` into the packa
 
 Each version replaces the one installed the same way, a rebuild of the same version included, and Windows Installer closes the app first if it runs. An older version than the one installed is refused. A per-user and a per-machine install are separate: one does not replace the other. The app keeps its settings and data in `%LOCALAPPDATA%\<app id>`, as the executable alone does, and removing the MSI leaves them there. Remove it from Settings, or with `msiexec /x Notes-1.4.0-x64.msi` (with `ALLUSERS=1` for a per-machine install).
 
+**`deb` and `rpm`:** the signed executable and everything published beside it (debug symbols aside) in `/usr/lib/<app id>/`, an entry in the applications menu named `SparAppName`, and the app's icon in each size up to `SparAppIcon`'s. Both name GTK 4 and WebKitGTK 6.0 at the versions Spar needs, so the package manager installs them with the app. No command is added to `PATH`: people start the app from the applications menu, or by its full path.
+
+| Distribution | Install | Remove |
+|---|---|---|
+| Debian, Ubuntu | `sudo apt install ./Notes-1.4.0-x64.deb` | `sudo apt remove com.example.notes` |
+| Fedora | `sudo dnf install ./Notes-1.4.0-x64.rpm` | `sudo dnf remove com.example.notes` |
+
+Keep the `./`: without it, `apt` and `dnf` look for a package of that name in their repositories. A newer version installs over the one installed, also while the app runs: the running app goes on until it exits, and its next start is the new version. `apt` asks before installing an older version than the one installed, and `apt install -y` refuses it unless `--allow-downgrades` is added; `dnf` installs it. The older app then refuses to start on data a newer version wrote, as on Windows. The app keeps its settings and data in `~/.local/share/<app id>`, and removing the package leaves them there.
+
 ## 5. Errors
 
 | Code | Meaning |
@@ -117,3 +140,4 @@ Each version replaces the one installed the same way, a rebuild of the same vers
 | SPAR144 | `SparSignCommand` has no `{file}`, or it failed for a file |
 | SPAR145 | `exe` on a publication that is not a single file |
 | SPAR146 | The MSI has no WiX reference or no `SparWixLicenseAccepted`, lacks a fact, or has one it cannot use |
+| SPAR147 | The deb or the rpm lacks a fact or has one it cannot use, or `dpkg-deb` or `rpmbuild` is not installed |

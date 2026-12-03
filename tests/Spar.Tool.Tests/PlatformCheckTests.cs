@@ -122,6 +122,12 @@ public sealed class PlatformCheckTests
         Assert.Equal(Severity.Warning, findings[FindingIds.Clang].Severity);
         Assert.Equal("Install it with: sudo apt install zlib1g-dev", findings[FindingIds.Zlib].Fix);
         Assert.Equal("Install it with: sudo apt install libicu-dev", findings[FindingIds.Icu].Fix);
+
+        // The packers are information either way: only a publish asking for a deb or an rpm needs them.
+        Assert.Equal(Severity.Info, findings[FindingIds.DpkgDeb].Severity);
+        Assert.Equal("Install it with: sudo apt install dpkg", findings[FindingIds.DpkgDeb].Fix);
+        Assert.Equal("Install it with: sudo apt install rpm", findings[FindingIds.RpmBuild].Fix);
+        Assert.Contains("-p:SparPackages=rpm", findings[FindingIds.RpmBuild].Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,26 +139,34 @@ public sealed class PlatformCheckTests
         machine.Libraries["libgtk-4.so.1"] = new LibraryAnswer(true, new Version(4, 14, 2));
         machine.Libraries["libwebkitgtk-6.0.so.4"] = new LibraryAnswer(true, new Version(2, 50, 1));
         machine.Libraries["libssl.so.3"] = new LibraryAnswer(true, null);
-        machine.WithFile("/usr/bin/bwrap", "/usr/bin/xdg-dbus-proxy", "/usr/bin/clang", "/usr/lib64/libz.so", "/usr/lib64/libicuuc.so.74");
+        machine.WithFile("/usr/bin/bwrap", "/usr/bin/xdg-dbus-proxy", "/usr/bin/clang", "/usr/lib64/libz.so", "/usr/lib64/libicuuc.so.74",
+            "/usr/bin/dpkg-deb", "/usr/bin/rpmbuild");
 
         var findings = LinuxChecks.Check(machine).ToList();
 
         Assert.All(findings, finding => Assert.Equal(Severity.Info, finding.Severity));
         Assert.Contains(findings, f => f.Message == "WebKitGTK 6.0 2.50.1.");
+        Assert.Contains(findings, f => f.Id == FindingIds.RpmBuild && f.Message.EndsWith("rpmbuild, for the app's rpm package.", StringComparison.Ordinal) && f.Fix is null);
+        Assert.Equal("Install it with: sudo dnf install rpm-build", LinuxChecks.Install(LinuxChecks.Family("ID=fedora"), LinuxChecks.Package.RpmBuild));
         Assert.Equal("Install it with: sudo dnf install zlib-devel", LinuxChecks.Install(LinuxChecks.Family("ID=fedora"), LinuxChecks.Package.Zlib));
         Assert.StartsWith("Install the distribution's package", LinuxChecks.Install(LinuxChecks.Family("ID=arch"), LinuxChecks.Package.Gtk), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_tools_minimums_are_the_hosts()
+    public void The_tool_s_and_the_packages_minimums_are_the_host_s()
     {
         var repository = Repository.Root;
         var windows = File.ReadAllText(Path.Combine(repository, "src", "Spar.Windows", "Prerequisites.cs"));
         var linux = File.ReadAllText(Path.Combine(repository, "src", "Spar.Linux", "Prerequisites.cs"));
+        var packages = File.ReadAllText(Path.Combine(repository, "src", "Spar.Sdk.Tasks", "Packages", "LinuxPackage.cs"));
 
         Assert.Equal(WindowsChecks.MinimumRuntime, Constant(windows, "MinimumRuntime"));
         Assert.Equal(LinuxChecks.MinimumGtk, Constant(linux, "MinimumGtk"));
         Assert.Equal(LinuxChecks.MinimumWebKit, Constant(linux, "MinimumWebKit"));
+
+        // The deb and the rpm depend on the same minimums.
+        Assert.Equal(LinuxChecks.MinimumGtk, Constant(packages, "MinimumGtk"));
+        Assert.Equal(LinuxChecks.MinimumWebKit, Constant(packages, "MinimumWebKit"));
     }
 
     private static string Constant(string source, string name) =>

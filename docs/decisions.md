@@ -6501,3 +6501,60 @@ default", built (`src/Spar.Sdk/Sdk/Packages.targets`, `src/Spar.Sdk.Tasks/Packag
    packages guide, which decision "The packaging spike's other proposals", item 3, asked to document the signed MSI's
    offline wait, documents it for every MSI on a machine with no network; an online machine is not measured. The
    pitfall "An MSI on an offline machine waits 120 s" is corrected to say so.
+
+## 2026-12-03, The deb and the rpm: the implementation's choices (M4a step 6)
+
+Decisions "M4a's decide-first questions", item 3, and "The distribution spike's other proposals", items 2 and 5,
+built (`src/Spar.Sdk/Sdk/Packages.targets`, `src/Spar.Sdk.Tasks/Packages/LinuxPackage.cs` and `SparLinuxLayout.cs`;
+evidence `docs/evidence/m4a-linux-packages.md`). The choices they left to the implementation:
+1. **The tools:** `dpkg-deb` and `rpmbuild` from the build machine's `PATH`, looked for with `command -v` in
+   `SparCheckPackages` before NativeAOT; a missing one is SPAR147 naming the package to install (apt `dpkg` or `rpm`,
+   dnf `dpkg` or `rpm-build`). `spar doctor` reports both as information (`linux-dpkg-deb`, `linux-rpmbuild`), with
+   the same commands as the fix. A Linux format requested on Windows or for a `win-*` runtime identifier is SPAR141,
+   as a Windows format on Linux already was; `flatpak` is still "not built yet". Spar's CI image gets `rpm`, and the
+   hosted runner's package-test lane installs it when missing.
+2. **The installed tree:** the publication without `.pdb` and `.dbg` under `/usr/lib/<app id>/`; the desktop file
+   `/usr/share/applications/<app id>.desktop` (`Name` `SparAppName`, `Comment` `Description` when set, `Exec` the
+   executable's full path quoted by the Desktop Entry Specification's rules, `Icon` and `StartupWMClass` the app id,
+   the id the host gives GTK, `Terminal=false`); `SparAppIcon` written into the hicolor theme at 16, 24, 32, 48, 64,
+   128, 256 and 512 px, each size the source reaches. No link or script in `/usr/bin` and no maintainer scripts: the
+   distributions' own triggers index the desktop file and refresh the icon cache (measured on all three). Folders and
+   the executable 0755, other files 0644, every entry owned by root (`dpkg-deb --root-owner-group`;
+   `%defattr(-,root,root,-)`); the rpm owns only its own folder and files, never `/usr/share/icons/hicolor/<size>`.
+3. **The identity:** the package name is the app id in lower case with hyphens for underscores (Debian's names allow
+   only lower case; the rpm takes the same name, so one app is one name on every distribution); an id starting with an
+   underscore is SPAR147. The version is `Version` with `~` for the prerelease's hyphen, which both managers sort
+   before the release; any other character neither accepts is SPAR147. The rpm's release is 1. Architectures from the
+   runtime identifier: `amd64`/`x86_64`, `arm64`/`aarch64`.
+4. **The facts:** maintainer (deb) and vendor (rpm) the project's own `Company`, required as for the MSIX and the MSI;
+   the description's first line the synopsis (deb) and summary (rpm), the app's name without one; the rpm's licence
+   `PackageLicenseExpression`, or `NOASSERTION` without it (user decision during the step: the deb has no licence
+   field, and Spar does not make the property required). Section `misc`, priority `optional`.
+5. **The dependencies:** `libgtk-4-1 (>= 4.10)`, `libwebkitgtk-6.0-4 (>= 2.48)`, `desktop-file-utils`,
+   `shared-mime-info` (deb); `gtk4 >= 4.10`, `webkitgtk6.0 >= 2.48` and the same two (rpm). The minimums are the
+   Linux host's, kept equal to `Spar.Linux`'s prerequisites by a test. rpm adds the glibc symbol versions it finds in
+   the executable; the deb lists no glibc, which every system that has GTK 4 has.
+6. **The spec:** no debug package, no build-id links and none of the distribution's post-install steps (the
+   executable is already stripped by NativeAOT, and build-id links under `/usr/lib/.build-id` would clash between two
+   apps from one runtime); `%install` copies the staged `usr` tree; every path from the project quoted and every `%`
+   doubled. rpmbuild's top folder lives under the staging folder (`obj/…/spar/linux/rpm`), emptied first, with the
+   rpm's file name given, so nothing goes to `~/rpmbuild`.
+7. **Order and signing:** the layout is staged once for both formats after the executable is signed; `dpkg-deb -Zxz
+   --build` and `rpmbuild -bb` follow, each package copied to the packages folder and given to `SparSignCommand` when
+   it is set (exe, then deb, then rpm). The guide's Linux paragraph says what a signature means there (`rpmsign`; apt
+   checks repositories).
+8. **The other host's symbols:** `SparDropOtherHostSymbols` removes `Spar.Windows.pdb` from a Linux publication and
+   `Spar.Linux.pdb` from a Windows one. Only a build from Spar's source tree publishes those files: from packages, a
+   NativeAOT publication holds only the executable and its `.dbg` (seen in `Spar.PackageTests`), so item 5 of the
+   spike's proposals matters for Spar's own builds.
+9. **Measured** (`docs/evidence/m4a-linux-packages.md`): WindowHost's deb 2,369,112 B and rpm 3,001,334 B for a
+   6,467,560 B executable; installed from the file with its dependencies on Ubuntu 24.04, Debian 13 and Fedora 43
+   (733 MB, 1,232 MB and 1 GiB with the managers' defaults), started from its menu entry through GIO to `ui-ready` in
+   325–345 ms, upgraded while running in 0.6–1.2 s with the running app untouched and the upgrade hook at the next
+   start, removed with every file gone and the data root kept. A downgrade: `apt-get install -y` refuses it without
+   `--allow-downgrades`; `dnf install` installs it, and the older app then refuses the newer data (NewerData).
+10. **Tests:** `Spar.Sdk.Tasks.Tests`' `LinuxPackageTests` (name, version, architectures, the tree, the exact desktop
+    and control files, the spec, escaping, a staged path with `'` and `%`, modes on Linux, every SPAR147);
+    `Spar.PackageTests`' `LinuxPackagesTests` (Linux only: a new app with the guide's facts published as `deb;rpm`
+    from a folder with a space and non-ASCII letters, read back with `dpkg-deb` and `rpm`, the signing order, the
+    wrong requests); `Spar.Tool.Tests` for the doctor's findings.
