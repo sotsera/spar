@@ -228,11 +228,20 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
 
     public async Task PointerAsync(SparTestPointer pointer)
     {
-        var before = await InputCountAsync();
+        // Each event waits for its own type: a count of any input took a mouse move WebKit makes up after the page
+        // scrolled (a find scrolls to its match) for the release, so a release that never came went unnoticed.
+        var type = pointer.Kind switch
+        {
+            SparTestPointerKind.Press => "pointerdown",
+            SparTestPointerKind.Release => "pointerup",
+            SparTestPointerKind.Wheel => "wheel",
+            _ => null,
+        };
+        var (before, _) = await InputCountAsync(type);
         var (window, x, y) = await GeometryAsync();
         if (await _process.Input.PointerAsync(window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), pointer))
         {
-            var answer = await InputArrivedAsync(before);
+            var answer = await InputArrivedAsync(before, type);
             if (pointer.Kind != SparTestPointerKind.Move && (answer is null || answer.Contains("\"seen\":false", StringComparison.Ordinal)))
             {
                 await NoteUnseenAsync(pointer, window, x + (int)MathF.Round(pointer.X), y + (int)MathF.Round(pointer.Y), answer);
@@ -633,9 +642,6 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             await Task.Delay(20);
         }
     }
-
-    /// <summary>The count of trusted input events the page has received, before one more is sent.</summary>
-    private async Task<int> InputCountAsync() => (await InputCountAsync(null)).Count;
 
     /// <summary>The count of trusted input events of <paramref name="type"/> (all, for null), and whether the document has the focus.</summary>
     private async Task<(int Count, bool Focused)> InputCountAsync(string? type)
