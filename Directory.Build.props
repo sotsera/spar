@@ -20,6 +20,6 @@
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">dev</VersionSuffix>
     <IsPackable>false</IsPackable>
-    <Authors>Spar</Authors>
+    <Authors>Sotsera</Authors>
   </PropertyGroup>
 </Project>

@@ -28,6 +28,7 @@ Part of the Spar design. [`docs/plan.md`](../plan.md) has the goal, the settled 
   - The runtime package is referenced implicitly at the SDK's version.
   - The SDK version is an input of the client step.
   - NuGet's `analyzers/` folder is ignored for MSBuild SDK packages, so the generator is added as an `Analyzer` item from `Sdk.targets`.
+  - **Spar's own packages on nuget.org (built in M4a step 8; decisions "Spar's own packages: the user's choices (M4a step 8)" and "the implementation's choices"):** the ten packages (`Spar`, `Spar.Windows`, `Spar.Linux`, `Spar.Loopback`, `Spar.OpenTelemetry`, `Spar.Testing`, `Spar.Testing.Browser`, `Spar.Sdk`, `Spar.Templates`, `Spar.Tool`) carry the MIT licence, `Sotsera` as author, the repository and its commit, and one readme (`src/package-readme.md`), all set in `Directory.Build.targets` for `IsPackable` projects only; the eight with build output get a `.snupkg`, with SourceLink to the commit and deterministic source paths. `.github/workflows/release.yml` packs them once on Linux at the tag's version when a tag `v0.x.y[-preview.n]` matching `VersionPrefix` is pushed on a commit of `main` whose `ci` run passed, checks them with `eng/check-packages.cs`, and pushes them with trusted publishing after the `release` environment's reviewer approves; a pull request or a manual run packs and checks at `<VersionPrefix>-dryrun.<run>` and pushes nothing.
 - **Pipeline:**
   1. `ResolveReferences`.
   2. Contract inventory, written only when it changed.

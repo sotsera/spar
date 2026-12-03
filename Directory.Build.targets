@@ -10,4 +10,32 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
   </PropertyGroup>
+
+  <!--
+    What every Spar package shows on nuget.org, and how it is built for publishing (decision "Spar's own packages: the
+    user's choices (M4a step 8)"): set here, after the project body, because only the projects that are packages set
+    IsPackable, and an app built in this repository (the samples, the test apps) must not take a licence or a readme
+    from Spar. SourceLink comes with the .NET SDK for a GitHub remote; the release workflow sets ContinuousIntegrationBuild
+    for deterministic paths. Projects with no build output of their own (Spar.Sdk, Spar.Templates) have no symbols.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026 Sotsera</Copyright>
+    <PackageProjectUrl>https://github.com/sotsera/spar</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/sotsera/spar</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags Condition="'$(PackageTags)' == ''">spar;desktop;webview2;webkitgtk</PackageTags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' and '$(IncludeBuildOutput)' != 'false'">
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)src\package-readme.md" Pack="true" PackagePath="README.md" Visible="false" />
+  </ItemGroup>
 </Project>

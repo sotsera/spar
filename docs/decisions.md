@@ -6640,3 +6640,63 @@ choices left to the implementation:
    installed, its build folder read back; a two-part id refused before NativeAOT), which CI's Linux package-test lane
    runs after installing `flatpak`, `flatpak-builder` and the runtime per user (not yet run on GitHub's runner, where
    flatpak-builder's bwrap under the runner's AppArmor is unverified); `Spar.Tool.Tests` for the doctor's finding.
+
+## 2026-12-03, Spar's own packages: the user's choices (M4a step 8)
+
+Plan M4a, step 8, on decision "M4a's decide-first questions", item 8 (Spar's packages to nuget.org from a GitHub
+Actions release workflow with trusted publishing on a `v0.x.y[-preview.n]` tag, SourceLink and deterministic builds,
+first `0.1.0-preview.1`). Four questions the step raised; the user took the recommended option of each:
+1. **The licence:** MIT, for the repository (`LICENSE` at the root) and every package (`PackageLicenseExpression`).
+   The repository had none, so packages published from it would have carried no licence. Not taken: Apache-2.0; deciding
+   later.
+2. **The author:** `Sotsera`, the repository's GitHub owner, as `Authors` and in the copyright. Not taken: `Spar`, the
+   placeholder until now.
+3. **Approval:** the push job runs in a GitHub environment named `release` with the user as its required reviewer; the
+   tag starts the run and the user approves the push. The trusted-publishing policy names that environment. Not taken:
+   the tag alone publishing.
+4. **The gate:** a tag publishes only when the tagged commit is on `main` and its `ci` run on `main` passed; the
+   workflow then packs once on Linux, checks the packages (version, licence, readme, repository commit, SourceLink,
+   symbols, deterministic assemblies) and pushes them with their symbol packages. Not taken: running every test lane
+   again on the tag (about 30 minutes more per release); packing with no check.
+
+## 2026-12-03, Spar's own packages: the implementation's choices (M4a step 8)
+
+Decision "Spar's own packages: the user's choices (M4a step 8)" built (`.github/workflows/release.yml`,
+`eng/check-packages.cs`, `Directory.Build.targets`, `src/package-readme.md`, `LICENSE`; evidence
+`docs/evidence/m4a-release.md`). The choices left to the implementation:
+1. **Where the metadata lives:** `Directory.Build.targets`, in a group conditioned on `IsPackable`, because the
+   projects set `IsPackable` in their own body, after `Directory.Build.props`; an app built in this repository (the
+   samples, the test apps) takes no licence, readme or repository from Spar, which its rpm and Flatpak would otherwise
+   name. `Authors` stays in the props, now `Sotsera`.
+2. **The metadata:** licence expression `MIT`, copyright `Copyright (c) 2026 Sotsera`, project and repository URL
+   `https://github.com/sotsera/spar`, `PublishRepositoryUrl` (the nuspec names the commit), `EmbedUntrackedSources`
+   (the generated sources under `obj/` go into the PDBs), one readme for every package (`src/package-readme.md`, packed
+   as `README.md`: what Spar is, the template's two commands, links to the guides), tags `spar;desktop;webview2;webkitgtk`
+   where a project sets none. No package icon until there is a logo.
+3. **Symbols:** a `.snupkg` for each package with build output of its own (eight of ten; `Spar.Sdk` and
+   `Spar.Templates` have none), pushed with its `.nupkg` to nuget.org's symbol server. The `spar` tool also keeps its
+   PDB inside its package, as .NET tool packages do, for line numbers in its stack traces. SourceLink comes with the
+   .NET SDK for a GitHub remote; no package reference is added.
+4. **The version:** from the tag, `-p:Version=<x.y.z[-preview.n]>`; the tag must be `v0.x.y` or `v0.x.y-preview.n`
+   (n from 1) and its `x.y.z` must equal `VersionPrefix` in `Directory.Build.props`, which the plugin's version follows
+   (a test checks that), so a release bumps the prefix in a commit of its own first. Local and test packs keep
+   `0.1.0-dev.N` (decision "Packages for the package-only consumer").
+5. **The workflow:** `release.yml`, separate from `ci.yml`. Its `pack` job (Linux, `contents: read` and
+   `actions: read`) checks the tag, that the commit is an ancestor of `origin/main`, and that a `ci` run on `main` for
+   that commit passed, waiting up to 40 minutes for one still running; builds the TypeScript SDK; packs the ten projects
+   with `ContinuousIntegrationBuild=true`; runs `eng/check-packages.cs`; uploads the packages as the run's artifact. Its
+   `publish` job (only for a tag, environment `release`, `id-token: write`) downloads them, exchanges the OIDC token for
+   a short-lived API key with `NuGet/login` (user from the environment secret `NUGET_USER`) and pushes with
+   `--skip-duplicate`, so a re-run never fails on a version already pushed. A pull request or a manual run is the dry
+   run: the same `pack` job at `<VersionPrefix>-dryrun.<run number>`, nothing pushed. Actions pinned by commit SHA, as
+   in `ci.yml`.
+6. **The check** (`eng/check-packages.cs`, a file-based app like `check-size.cs`): exactly the ten packages and eight
+   symbol packages at the version; each nuspec's id, version, authors, licence, project URL, readme (and the file),
+   repository URL and commit; every Spar assembly in a package (`Spar*.dll`, the SDK's task assembly and generator
+   included) has the Reproducible debug entry; every symbol file has SourceLink mapping only to
+   `raw.githubusercontent.com/sotsera/spar/<commit>/` and no source path from the build machine; no `.pdb` in a
+   package but the tool's.
+7. **What stays the user's** (decision "M4a's decide-first questions", item 8): the nuget.org account; the
+   trusted-publishing policy (owner `sotsera`, repository `spar`, workflow `release.yml`, environment `release`); the
+   environment `release` with its reviewer and the secret `NUGET_USER`; the `Spar.` prefix reservation; the first tag
+   `v0.1.0-preview.1`.
