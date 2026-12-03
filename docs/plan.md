@@ -1205,7 +1205,7 @@ Known:
    1. the spike (decision 1);
    2. the package facts and the app icon (decision 2), the executable's icon on Windows; **built** (design, section 1, "The app's facts and icon"): `SparAppName` and `SparAppIcon`, the `.ico` and the window's icons, SPAR131; `Company`, `Description` and `SparMsixPublisher` are checked by the formats that need them (steps 4–7);
    3. upgrades and data migration (decision 7); **built** (`docs/app-model.md` 3.23; decision "Upgrades: the implementation's choices"): `app-version.json`, `spar.OnUpgrade`, `spar.AllowDowngrade()`, exit codes 11 and 12, `SparTestOptions.DataVersion`;
-   4. signing and the `exe` and `msix` packages (decisions 3 and 6), with the data root as the spike decides;
+   4. signing and the `exe` and `msix` packages (decisions 3 and 6), with the data root as the spike decides; **built** (design, section 1, "The app's packages and signing"; guide `docs/guide/packages.md`; decision "Packages and signing: the implementation's choices"): `SparPackages`, `SparSignCommand`, SPAR141–SPAR145, the MSIX installed in Windows Sandbox with the data root kept (`docs/evidence/m4a-packages.md`);
    5. the MSI (decisions 4 and 5);
    6. deb and rpm, with the Linux publication without `Spar.Windows.pdb`;
    7. Flatpak: the start-up check's Flatpak path and the `flatpak` package;

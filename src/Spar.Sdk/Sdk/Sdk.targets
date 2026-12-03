@@ -45,6 +45,16 @@
     <AssemblyTitle Condition="'$(AssemblyTitle)' == ''">$(SparAppName)</AssemblyTitle>
   </PropertyGroup>
 
+  <!--
+    The publisher and the description the MSIX shows (Packages.targets), as the project set them: Microsoft.NET.Sdk's
+    targets later give Company the assembly's name, which is no publisher, so an MSIX publish without Company fails
+    instead of showing it.
+  -->
+  <PropertyGroup Condition="'$(SparIsApp)' == 'true'">
+    <_SparProjectCompany>$(Company)</_SparProjectCompany>
+    <_SparProjectDescription>$(Description)</_SparProjectDescription>
+  </PropertyGroup>
+
   <!-- The NativeAOT test lane publishes the test project itself, against xunit.v3.aot (plan section 5). -->
   <PropertyGroup Condition="'$(SparIsTestProject)' == 'true' and '$(SparTestLane)' == 'Aot'">
     <PublishAot>true</PublishAot>
@@ -1068,6 +1078,9 @@
     <PackageReference Include="xunit.v3.aot" Condition="'$(SparTestLane)' == 'Aot'" />
     <Using Include="Xunit" />
   </ItemGroup>
+
+  <!-- The app's packages and its signing, after a Production publish. -->
+  <Import Project="Packages.targets" />
 
   <!--
     In package mode the SDK gives the version, written when it was packed, and the reference is the SDK's own, like

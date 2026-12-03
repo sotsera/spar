@@ -6401,3 +6401,43 @@ Decision "M4a's decide-first questions", item 7, built. The choices it left to t
    makes `SparTestApp.StartAsync` throw `SparStartupException` with the problem and its exit code. WindowHost's
    Production executable checks exit 12 with its message, and exit 11 followed by a start that upgrades (1.2 s and 0.6 s
    for the two black-box tests on Windows 11, build 26320).
+
+## 2026-12-03, Packages and signing: the implementation's choices (M4a step 4)
+
+Decision "M4a's decide-first questions", items 3 and 6, built for `exe` and `msix` (`src/Spar.Sdk/Sdk/Packages.targets`,
+`src/Spar.Sdk.Tasks/Packages/`; evidence `docs/evidence/m4a-packages.md`). The choices it left to the implementation:
+1. **Names:** `<AssemblyName>-<Version>-<architecture>.<format>` in `bin/Production/packages/`, the version as the
+   project writes it (`Notebook-0.1.0-dev-x64.msix`), the architecture from the runtime identifier. The MSIX's identity
+   name is the app id with hyphens for underscores (an app id has no hyphen, so two ids never meet), 3–50 characters;
+   its version is `FileVersion` (the version's numbers and a 0 by default), each part at most 65535.
+2. **Facts:** `PublisherDisplayName` is `Company` as the project set it, captured in `Sdk.targets` before
+   Microsoft.NET.Sdk's targets default it to the assembly's name, so an MSIX publish without `Company` fails (SPAR143)
+   rather than show the assembly's name as publisher. `SparMsixPublisher` must start with `CN=`; makeappx and signing
+   check the rest. Every missing or unusable fact is reported at once, by property.
+3. **Logos:** StoreLogo 50, Square44x44Logo 44 and Square150x150Logo 150 px, one file each from `SparAppIcon`, with no
+   scale qualifiers and so no PRI file; Windows scales them on high-DPI displays. Scaled variants can come with M4b's
+   registration work if they look poor.
+4. **Signing:** `SparSignCommand` runs through `cmd.exe /d /s /c` or `/bin/sh -c` in the project's folder, `{file}`
+   becoming the full path in double quotes (`"{file}"` keeps one pair); the command line is never logged, its output
+   only at low importance, and a failure (SPAR144) shows the exit code and the last 20 lines. It signs the published
+   executable after every Production publish that sets it, with or without packages; the exe package is that signed
+   file, and the MSIX packs it and is signed after packing.
+5. **Checks** run `BeforeTargets="PrepareForPublish"`, as SPAR140 does: after the build, before NativeAOT. SPAR141 (a
+   format Spar does not build, one not built yet, or for another OS or runtime identifier), SPAR142 (packages or
+   signing outside Production), SPAR143 (MSIX facts, `SparSignCommand`, the restored tools), SPAR144 (signing), SPAR145
+   (`exe` on a publication that is not one file). `SparPackages` is split with `.Split(';')`, since an escaped
+   `-p:SparPackages=exe%3Bmsix` otherwise stays one item (pitfall).
+6. **Tools:** `Microsoft.Windows.SDK.BuildTools` 10.0.28000.3231 is pinned in `Directory.Packages.props`, written into
+   `Spar.Sdk.Version.props` at pack time, and referenced (`ExcludeAssets="all"`, `GeneratePathProperty`) only when the
+   app asks for `msix` on Windows, so other apps download nothing; makeappx is the one under `bin\*\<host
+   architecture>\`. The `.sha256` file is written by a small task, `SparChecksum`, so it has one LF on every OS
+   (MSBuild's `WriteLinesToFile` writes CRLF on Windows).
+7. **The guide** (`docs/guide/packages.md`) documents signing with a certificate file, a certificate in the store, and
+   Azure Artifact Signing (Trusted Signing's current name) through SignTool's client library and `metadata.json`, as
+   Microsoft's integration page shows. Decision 6 named `dotnet sign`; Microsoft's page does not document it, so the
+   guide does not either, pending the user's view. Its facts block is the one `Spar.PackageTests` adds to a new app.
+8. **Tests:** `Spar.Sdk.Tasks.Tests` for the tasks; `Spar.PackageTests`' `AppPackagesTests` publishes a new app with
+   both packages, signed by signtool from the restored package with a test certificate written under the run's
+   folder (outside the repository, as every package-test file is, rather than under `obj/`). The MSIX's install was
+   checked once in Windows Sandbox through the packaging spike's session, with the same data-root result as the
+   spike; the installed-app checks as tests come with the exit's proof (step 9).

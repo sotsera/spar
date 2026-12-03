@@ -199,6 +199,8 @@ Only a Release publish is a build you ship. A Debug build carries development co
 
 The app can publish differently, each a choice in its own project file: on CoreCLR (framework-dependent, or as a self-contained single file), with NativeAOT while accepting a library's AOT warnings, or with culture data. [Publishing choices](publishing-choices.md) shows each, with Microsoft.Data.SqlClient as a worked example.
 
+To ship it, the same publish can sign the executable and make packages: the executable alone with its SHA-256, or an MSIX package for Windows 11. [Packages and signing](packages.md) shows the project's facts (name, icon, publisher) and the signing command.
+
 ## 8. Check and wire with the spar tool
 
 A new app's local tool manifest, `.config/dotnet-tools.json`, names the `spar` tool (the `Spar.Tool` package) at the app's own Spar version. Restore it once, from the solution's folder ([`dotnet tool restore`](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-restore)):

@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Collections;
 using System.IO.Compression;
 using Microsoft.Build.Framework;
 using Spar.Sdk.Tasks.Icons;
@@ -418,35 +417,6 @@ public sealed class AppIconTests : IDisposable
             }
 
             return crc ^ 0xFFFFFFFFu;
-        }
-    }
-
-    private sealed class RecordingEngine : IBuildEngine
-    {
-        public List<BuildErrorEventArgs> Errors { get; } = [];
-
-        public bool ContinueOnError => false;
-
-        public int LineNumberOfTaskNode => 0;
-
-        public int ColumnNumberOfTaskNode => 0;
-
-        public string ProjectFileOfTaskNode => "";
-
-        public bool BuildProjectFile(string projectFileName, string[] targetNames, IDictionary globalProperties, IDictionary targetOutputs) => false;
-
-        public void LogCustomEvent(CustomBuildEventArgs e)
-        {
-        }
-
-        public void LogErrorEvent(BuildErrorEventArgs e) => Errors.Add(e);
-
-        public void LogMessageEvent(BuildMessageEventArgs e)
-        {
-        }
-
-        public void LogWarningEvent(BuildWarningEventArgs e)
-        {
         }
     }
 }
