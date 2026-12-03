@@ -322,7 +322,7 @@ The biggest risks, each with what retires it. Update the table when a risk is re
 
 #### M1c: the Linux host
 
-**Decide first** (settled 2026-12-03: the user accepted all ten recommendations; decision "M4a's decide-first questions"):
+**Decide first:**
 - how the host detects a software GPU, and the name of the C# option that turns acceleration back on (section 3, "Software GPUs");
 - the `connect-src` value for `spar://app` (section 3b);
 - whether Spar publishes the Linux test image or only its Dockerfile, and whether Windows machines may use WSLg for window tests (section 5, issue D).
@@ -345,7 +345,7 @@ The biggest risks, each with what retires it. Update the table when a risk is re
 
 #### M1d: the development loop, loopback, the template and the tools
 
-**Decide first** (settled 2026-12-03: the user accepted all ten recommendations; decision "M4a's decide-first questions"):
+**Decide first:**
 - where page tests run (section 5, issue B): settled 2026-11-16, in Node with Vitest (decision "Page tests: @spar/app/testing");
 - whether typed page-side mocks generated from the contracts land here or in M2 (RR): built in M1a, `fakeSpar()` keyed by the generated commands (same decision);
 - whether the build identity (a publish receipt, or an identity embedded in the executable) lands here or in M2 (RR): a minimal embedded identity here, the publish receipt in M2 (decision "M1d's decide-first questions").
