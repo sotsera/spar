@@ -1,0 +1,675 @@
+Updating and loading repositories:
+ Fedora 43 openh264 (From Cisco) - x86_ 100% | 702.0   B/s |   5.8 KiB |  00m08s
+ Fedora 43 - x86_64 - Updates           100% | 516.2 KiB/s |  11.8 MiB |  00m23s
+ Fedora 43 - x86_64                     100% |   1.4 MiB/s |  36.7 MiB |  00m26s
+Repositories loaded.
+Total size of inbound packages is 185 MiB. Need to download 185 MiB.
+After this operation, 676 MiB extra will be used (install 678 MiB, remove 2 MiB).
+[  1/254] flatpak-session-helper-0:1.16 100% | 119.4 KiB/s |  42.4 KiB |  00m00s
+[  2/254] gpgme2-0:2.0.1-5.fc43.x86_64  100% | 324.9 KiB/s | 223.8 KiB |  00m01s
+[  3/254] dconf-0:0.49.0-1.fc43.x86_64  100% | 265.5 KiB/s | 110.2 KiB |  00m00s
+[  4/254] libXau-0:1.0.12-3.fc43.x86_64 100% | 105.5 KiB/s |  33.4 KiB |  00m00s
+[  5/254] debugedit-0:5.2-3.fc43.x86_64 100% | 325.4 KiB/s |  85.6 KiB |  00m00s
+[  6/254] flatpak-0:1.16.6-2.fc43.x86_6 100% |   1.3 MiB/s |   1.8 MiB |  00m01s
+[  7/254] dwz-0:0.16-2.fc43.x86_64      100% | 586.5 KiB/s | 135.5 KiB |  00m00s
+[  8/254] flatpak-builder-0:1.4.12-1.fc 100% | 267.2 KiB/s | 239.7 KiB |  00m01s
+[  9/254] jansson-0:2.14-3.fc43.x86_64  100% | 148.0 KiB/s |  45.3 KiB |  00m00s
+[ 10/254] binutils-0:2.45.1-5.fc43.x86_ 100% | 830.1 KiB/s |   5.9 MiB |  00m07s
+[ 11/254] elfutils-debuginfod-client-0: 100% |   6.6 KiB/s |  46.3 KiB |  00m07s
+[ 12/254] dbus-1:1.16.2-1.fc43.x86_64   100% |  37.1 KiB/s |   7.2 KiB |  00m00s
+[ 13/254] elfutils-0:0.197-1.fc43.x86_6 100% |  80.9 KiB/s | 655.7 KiB |  00m08s
+[ 14/254] dbus-broker-0:37-2.fc43.x86_6 100% | 170.6 KiB/s | 173.8 KiB |  00m01s
+[ 15/254] systemd-0:258.11-1.fc43.x86_6 100% | 857.9 KiB/s |   4.2 MiB |  00m05s
+[ 16/254] systemd-pam-0:258.11-1.fc43.x 100% |  97.1 KiB/s | 424.7 KiB |  00m04s
+[ 17/254] appstream-compose-0:1.1.3-1.f 100% | 203.6 KiB/s | 130.7 KiB |  00m01s
+[ 18/254] blake3-0:1.8.2-3.fc43.x86_64  100% | 105.6 KiB/s |  38.9 KiB |  00m00s
+[ 19/254] libfyaml-0:0.8-8.fc43.x86_64  100% | 441.4 KiB/s | 230.0 KiB |  00m01s
+[ 20/254] libstemmer-0:3.0.1-8.fc43.x86 100% | 434.9 KiB/s | 155.3 KiB |  00m00s
+[ 21/254] appstream-0:1.1.3-1.fc43.x86_ 100% | 598.0 KiB/s | 952.5 KiB |  00m02s
+[ 22/254] systemd-shared-0:258.11-1.fc4 100% | 317.5 KiB/s |   1.8 MiB |  00m06s
+[ 23/254] tbb-0:2022.2.0-2.fc43.x86_64  100% | 461.0 KiB/s | 159.0 KiB |  00m00s
+[ 24/254] json-glib-0:1.10.8-4.fc43.x86 100% | 521.7 KiB/s | 172.7 KiB |  00m00s
+[ 25/254] composefs-libs-0:1.0.8-3.fc43 100% | 299.0 KiB/s |  55.9 KiB |  00m00s
+[ 26/254] ostree-0:2026.2-1.fc43.x86_64 100% | 469.2 KiB/s | 286.2 KiB |  00m01s
+[ 27/254] dracut-0:107-8.fc43.x86_64    100% | 403.2 KiB/s | 629.4 KiB |  00m02s
+[ 28/254] ostree-libs-0:2026.2-1.fc43.x 100% | 268.9 KiB/s | 487.0 KiB |  00m02s
+[ 29/254] cpio-0:2.15-6.fc43.x86_64     100% | 504.6 KiB/s | 293.1 KiB |  00m01s
+[ 30/254] gpgme-0:1.24.3-6.fc43.x86_64  100% | 109.2 KiB/s | 218.5 KiB |  00m02s
+[ 31/254] kmod-0:34.2-2.fc43.x86_64     100% | 430.8 KiB/s | 132.7 KiB |  00m00s
+[ 32/254] libkcapi-hmaccalc-0:1.5.0-6.f 100% |  55.8 KiB/s |   8.9 KiB |  00m00s
+[ 33/254] kmod-libs-0:34.2-2.fc43.x86_6 100% | 166.0 KiB/s |  68.1 KiB |  00m00s
+[ 34/254] libkcapi-hasher-0:1.5.0-6.fc4 100% | 167.8 KiB/s |  26.0 KiB |  00m00s
+[ 35/254] libkcapi-0:1.5.0-6.fc43.x86_6 100% | 195.8 KiB/s |  46.2 KiB |  00m00s
+[ 36/254] systemd-udev-0:258.11-1.fc43. 100% | 917.7 KiB/s |   2.6 MiB |  00m03s
+[ 37/254] fuse3-0:3.16.2-6.fc43.x86_64  100% |  32.4 KiB/s |  55.7 KiB |  00m02s
+[ 38/254] bubblewrap-0:0.12.0-1.fc43.x8 100% |  36.2 KiB/s |  66.5 KiB |  00m02s
+[ 39/254] fuse3-libs-0:3.16.2-6.fc43.x8 100% | 302.5 KiB/s |  93.2 KiB |  00m00s
+[ 40/254] gdk-pixbuf2-0:2.44.6^really2. 100% | 311.1 KiB/s | 485.1 KiB |  00m02s
+[ 41/254] shared-mime-info-0:2.4-2.fc43 100% | 219.1 KiB/s | 399.7 KiB |  00m02s
+[ 42/254] librsvg2-0:2.61.5-1.fc43.x86_ 100% | 608.6 KiB/s |   1.9 MiB |  00m03s
+[ 43/254] libwayland-client-0:1.26.0-1. 100% |  23.7 KiB/s |  35.0 KiB |  00m01s
+[ 44/254] malcontent-libs-0:0.13.1-1.fc 100% | 466.0 KiB/s |  46.6 KiB |  00m00s
+[ 45/254] libseccomp-0:2.6.1-2.fc43.x86 100% |  39.7 KiB/s |  75.1 KiB |  00m02s
+[ 46/254] python3-0:3.14.10-2.fc43.x86_ 100% | 385.5 KiB/s |  29.7 KiB |  00m00s
+[ 47/254] polkit-libs-0:126-6.fc43.2.x8 100% | 346.7 KiB/s |  66.9 KiB |  00m00s
+[ 48/254] mpdecimal-0:4.0.1-2.fc43.x86_ 100% | 183.9 KiB/s |  97.1 KiB |  00m01s
+[ 49/254] python3-libs-0:3.14.10-2.fc43 100% |   1.6 MiB/s |   9.9 MiB |  00m06s
+[ 50/254] expat-0:2.9.0-1.fc43.x86_64   100% |  20.5 KiB/s | 131.1 KiB |  00m06s
+[ 51/254] xdg-dbus-proxy-0:0.1.9-1.fc43 100% |   8.0 KiB/s |  47.1 KiB |  00m06s
+[ 52/254] libpfm-0:4.14.1-2.fc43.x86_64 100% | 962.6 KiB/s | 275.3 KiB |  00m00s
+[ 53/254] libXext-0:1.3.6-4.fc43.x86_64 100% | 107.0 KiB/s |  39.1 KiB |  00m00s
+[ 54/254] libXrender-0:0.9.12-3.fc43.x8 100% |  98.4 KiB/s |  26.9 KiB |  00m00s
+[ 55/254] cairo-0:1.18.6-1.fc43.x86_64  100% | 975.6 KiB/s | 729.7 KiB |  00m01s
+[ 56/254] libxcb-0:1.17.0-6.fc43.x86_64 100% | 539.0 KiB/s | 237.7 KiB |  00m00s
+[ 57/254] lzo-0:2.10-15.fc43.x86_64     100% | 214.9 KiB/s |  69.4 KiB |  00m00s
+[ 58/254] cairo-gobject-0:1.18.6-1.fc43 100% | 245.0 KiB/s |  16.9 KiB |  00m00s
+[ 59/254] default-fonts-core-sans-0:4.2 100% | 164.3 KiB/s |  29.9 KiB |  00m00s
+[ 60/254] fontconfig-0:2.17.0-5.fc43.x8 100% |   1.1 MiB/s | 271.2 KiB |  00m00s
+[ 61/254] fonts-filesystem-1:2.0.5-23.f 100% | 144.6 KiB/s |   8.7 KiB |  00m00s
+[ 62/254] pixman-0:0.46.2-2.fc43.x86_64 100% | 454.2 KiB/s | 292.5 KiB |  00m01s
+[ 63/254] xml-common-0:0.6.3-67.fc43.no 100% | 102.1 KiB/s |  31.0 KiB |  00m00s
+[ 64/254] abattis-cantarell-vf-fonts-0: 100% | 405.9 KiB/s | 120.1 KiB |  00m00s
+[ 65/254] libXft-0:2.3.8-9.fc43.x86_64  100% | 342.4 KiB/s |  72.2 KiB |  00m00s
+[ 66/254] freetype-0:2.13.3-4.fc43.x86_ 100% | 821.7 KiB/s | 411.7 KiB |  00m01s
+[ 67/254] libthai-0:0.1.29-11.fc43.x86_ 100% | 421.4 KiB/s | 210.3 KiB |  00m00s
+[ 68/254] pango-0:1.57.1-1.fc43.x86_64  100% | 398.2 KiB/s | 358.0 KiB |  00m01s
+[ 69/254] libdatrie-0:0.2.13-12.fc43.x8 100% |  67.5 KiB/s |  32.0 KiB |  00m00s
+[ 70/254] libxmlb-0:0.3.29-1.fc43.x86_6 100% | 408.3 KiB/s | 118.8 KiB |  00m00s
+[ 71/254] pkgconf-pkg-config-0:2.3.0-3. 100% |  83.6 KiB/s |   9.6 KiB |  00m00s
+[ 72/254] pkgconf-0:2.3.0-3.fc43.x86_64 100% | 194.6 KiB/s |  44.6 KiB |  00m00s
+[ 73/254] pkgconf-m4-0:2.3.0-3.fc43.noa 100% | 124.2 KiB/s |  13.9 KiB |  00m00s
+[ 74/254] libX11-0:1.8.13-1.fc43.x86_64 100% | 949.6 KiB/s | 655.2 KiB |  00m01s
+[ 75/254] libpkgconf-0:2.3.0-3.fc43.x86 100% | 233.9 KiB/s |  37.9 KiB |  00m00s
+[ 76/254] libX11-common-0:1.8.13-1.fc43 100% | 243.5 KiB/s | 175.6 KiB |  00m01s
+[ 77/254] procps-ng-0:4.0.4-7.fc43.1.x8 100% | 661.3 KiB/s | 364.4 KiB |  00m01s
+[ 78/254] util-linux-0:2.41.6-1.fc43.x8 100% | 841.4 KiB/s |   1.2 MiB |  00m01s
+[ 79/254] google-noto-sans-vf-fonts-0:2 100% | 339.9 KiB/s | 614.5 KiB |  00m02s
+[ 80/254] google-noto-fonts-common-0:20 100% |  12.7 KiB/s |  17.3 KiB |  00m01s
+[ 81/254] dbus-common-1:1.16.2-1.fc43.n 100% |  34.0 KiB/s |  13.9 KiB |  00m00s
+[ 82/254] liblastlog2-0:2.41.6-1.fc43.x 100% | 266.7 KiB/s |  24.3 KiB |  00m00s
+[ 83/254] libfdisk-0:2.41.6-1.fc43.x86_ 100% | 836.7 KiB/s | 162.3 KiB |  00m00s
+[ 84/254] cryptsetup-libs-0:2.8.7-1.fc4 100% | 859.6 KiB/s | 599.2 KiB |  00m01s
+[ 85/254] device-mapper-libs-0:1.02.208 100% | 251.7 KiB/s | 179.9 KiB |  00m01s
+[ 86/254] device-mapper-0:1.02.208-2.fc 100% | 167.3 KiB/s | 138.7 KiB |  00m01s
+[ 87/254] kbd-0:2.8.0-4.fc43.x86_64     100% | 992.6 KiB/s | 384.1 KiB |  00m00s
+[ 88/254] kbd-legacy-0:2.8.0-4.fc43.noa 100% | 590.1 KiB/s | 577.7 KiB |  00m01s
+[ 89/254] kbd-misc-0:2.8.0-4.fc43.noarc 100% | 757.6 KiB/s |   1.7 MiB |  00m02s
+[ 90/254] python-pip-wheel-0:25.1.1-19. 100% | 421.7 KiB/s |   1.2 MiB |  00m03s
+[ 91/254] fribidi-0:1.0.18-1.fc43.x86_6 100% |  44.6 KiB/s | 104.3 KiB |  00m02s
+[ 92/254] graphite2-0:1.3.14-19.fc43.x8 100% | 214.8 KiB/s |  95.6 KiB |  00m00s
+[ 93/254] composefs-0:1.0.8-3.fc43.x86_ 100% | 146.4 KiB/s |  63.5 KiB |  00m00s
+[ 94/254] harfbuzz-0:11.5.1-2.fc43.x86_ 100% | 747.4 KiB/s |   1.1 MiB |  00m01s
+[ 95/254] libdav1d-0:1.5.4-1.fc43.x86_6 100% | 940.0 KiB/s | 661.8 KiB |  00m01s
+[ 96/254] lcms2-0:2.16-6.fc43.x86_64    100% | 431.0 KiB/s | 182.8 KiB |  00m00s
+[ 97/254] glycin-libs-0:2.0.8-1.fc43.x8 100% |   1.1 MiB/s |   1.5 MiB |  00m01s
+[ 98/254] glycin-loaders-0:2.0.8-1.fc43 100% |   1.1 MiB/s |   2.8 MiB |  00m02s
+[ 99/254] fuse-common-0:3.16.2-6.fc43.x 100% |   4.5 KiB/s |   7.3 KiB |  00m02s
+[100/254] libpng-2:1.6.59-1.fc43.x86_64 100% |  92.6 KiB/s | 125.7 KiB |  00m01s
+[101/254] libopenjph-0:0.22.0-2.fc43.x8 100% | 482.4 KiB/s | 154.4 KiB |  00m00s
+[102/254] libheif-0:1.23.7-1.fc43.x86_6 100% |   1.6 MiB/s | 842.8 KiB |  00m01s
+[103/254] openjpeg-0:2.5.4-1.fc43.x86_6 100% |   1.0 MiB/s | 192.2 KiB |  00m00s
+[104/254] libwebp-0:1.6.0-2.fc43.x86_64 100% | 483.9 KiB/s | 324.2 KiB |  00m01s
+[105/254] libjxl-1:0.11.2-1.fc43.x86_64 100% |   1.5 MiB/s |   1.2 MiB |  00m01s
+[106/254] highway-0:1.3.0-1.fc43.x86_64 100% | 658.9 KiB/s | 694.5 KiB |  00m01s
+[107/254] openh264-0:2.6.0-2.fc43.x86_6 100% | 416.2 KiB/s | 422.8 KiB |  00m01s
+[108/254] libvmaf-0:3.0.0-4.fc43.x86_64 100% | 433.0 KiB/s | 196.6 KiB |  00m00s
+[109/254] svt-av1-libs-0:3.1.2-1.fc43.x 100% | 810.8 KiB/s |   2.0 MiB |  00m03s
+[110/254] libaom-0:3.15.3-1.fc43.x86_64 100% |   1.2 MiB/s |   1.9 MiB |  00m02s
+[111/254] libjpeg-turbo-0:3.1.3-1.fc43. 100% | 366.0 KiB/s | 236.8 KiB |  00m01s
+[112/254] rav1e-libs-0:0.8.1-2.fc43.x86 100% |   1.2 MiB/s |   1.1 MiB |  00m01s
+[113/254] gdb-minimal-0:18.1-1.fc43.x86 100% |   1.3 MiB/s |   4.5 MiB |  00m03s
+[114/254] xxhash-libs-0:0.8.4-2.fc43.x8 100% |  11.5 KiB/s |  38.6 KiB |  00m03s
+[115/254] libgudev-0:238-8.fc43.x86_64  100% | 182.2 KiB/s |  34.6 KiB |  00m00s
+[116/254] xdg-desktop-portal-0:1.20.4-1 100% | 160.7 KiB/s | 516.7 KiB |  00m03s
+[117/254] bsdunzip-0:3.8.4-1.fc43.x86_6 100% | 137.0 KiB/s |  41.2 KiB |  00m00s
+[118/254] patch-0:2.8-2.fc43.x86_64     100% | 280.3 KiB/s | 113.8 KiB |  00m00s
+[119/254] ed-0:1.22.2-1.fc43.x86_64     100% | 298.9 KiB/s |  83.7 KiB |  00m00s
+[120/254] ccache-0:4.11.3-2.fc43.x86_64 100% |   1.5 MiB/s | 691.4 KiB |  00m00s
+[121/254] hiredis-0:1.2.0-7.fc43.x86_64 100% | 361.8 KiB/s |  50.3 KiB |  00m00s
+[122/254] libxkbcommon-0:1.11.0-1.fc43. 100% | 898.6 KiB/s | 174.3 KiB |  00m00s
+[123/254] git-core-0:2.56.1-1.fc43.x86_ 100% |   1.2 MiB/s |   5.7 MiB |  00m05s
+[124/254] diffutils-0:3.12-3.fc43.x86_6 100% | 682.2 KiB/s | 392.3 KiB |  00m01s
+[125/254] qrencode-libs-0:4.1.1-11.fc43 100% | 399.6 KiB/s |  62.3 KiB |  00m00s
+[126/254] git-lfs-0:3.7.1-6.fc43.x86_64 100% | 676.5 KiB/s |   4.4 MiB |  00m07s
+[127/254] libbpf-2:1.6.1-4.fc43.x86_64  100% |  36.0 KiB/s | 190.7 KiB |  00m05s
+[128/254] kpartx-0:0.11.1-2.fc43.x86_64 100% | 208.6 KiB/s |  47.8 KiB |  00m00s
+[129/254] systemd-networkd-0:258.11-1.f 100% | 376.2 KiB/s | 777.3 KiB |  00m02s
+[130/254] memstrack-0:0.2.5-7.fc43.x86_ 100% | 255.8 KiB/s |  48.8 KiB |  00m00s
+[131/254] systemd-resolved-0:258.11-1.f 100% | 418.5 KiB/s | 322.2 KiB |  00m01s
+[132/254] tpm2-tss-fapi-0:4.1.3-8.fc43. 100% |   1.2 MiB/s | 337.8 KiB |  00m00s
+[133/254] libcbor-0:0.12.0-6.fc43.x86_6 100% | 418.9 KiB/s |  33.5 KiB |  00m00s
+[134/254] libfido2-0:1.16.0-3.fc43.x86_ 100% | 299.3 KiB/s |  98.5 KiB |  00m00s
+[135/254] python-unversioned-command-0: 100% | 104.6 KiB/s |  11.8 KiB |  00m00s
+[136/254] libheif-ffmpeg-0:1.23.7-1.fc4 100% | 382.7 KiB/s |  27.9 KiB |  00m00s
+[137/254] xkeyboard-config-0:2.46-1.fc4 100% | 946.3 KiB/s | 993.6 KiB |  00m01s
+[138/254] tpm2-tools-0:5.7-4.fc43.x86_6 100% | 487.1 KiB/s | 811.0 KiB |  00m02s
+[139/254] avahi-glib-0:0.9~rc2-6.fc43.x 100% | 138.0 KiB/s |  15.2 KiB |  00m00s
+[140/254] geoclue2-0:2.8.2-1.fc43.x86_6 100% | 125.9 KiB/s | 147.8 KiB |  00m01s
+[141/254] avahi-libs-0:0.9~rc2-6.fc43.x 100% | 298.8 KiB/s |  69.0 KiB |  00m00s
+[142/254] ModemManager-glib-0:1.24.2-1. 100% | 604.5 KiB/s | 334.9 KiB |  00m01s
+[143/254] gstreamer1-0:1.26.11-1.fc43.x 100% |   1.0 MiB/s |   1.7 MiB |  00m02s
+[144/254] libwayland-cursor-0:1.26.0-1. 100% |  14.4 KiB/s |  18.9 KiB |  00m01s
+[145/254] cdparanoia-libs-0:10.2-48.fc4 100% | 139.3 KiB/s |  53.9 KiB |  00m00s
+[146/254] graphene-0:1.10.8-2.fc43.x86_ 100% | 113.5 KiB/s |  61.3 KiB |  00m01s
+[147/254] libXi-0:1.8.2-3.fc43.x86_64   100% | 117.7 KiB/s |  40.3 KiB |  00m00s
+[148/254] libXv-0:1.0.13-3.fc43.x86_64  100% |  72.8 KiB/s |  18.6 KiB |  00m00s
+[149/254] libglvnd-egl-1:1.7.0-8.fc43.x 100% |  43.6 KiB/s |  36.0 KiB |  00m01s
+[150/254] libglvnd-glx-1:1.7.0-8.fc43.x 100% | 110.9 KiB/s | 132.1 KiB |  00m01s
+[151/254] iso-codes-0:4.18.0-2.fc43.noa 100% |   1.2 MiB/s |   3.7 MiB |  00m03s
+[152/254] libtheora-1:1.1.1-40.fc43.x86 100% | 251.5 KiB/s | 170.3 KiB |  00m01s
+[153/254] libvisual-1:0.4.2-3.fc43.x86_ 100% | 539.4 KiB/s | 153.2 KiB |  00m00s
+[154/254] libvorbis-1:1.3.7-13.fc43.x86 100% | 665.7 KiB/s | 188.4 KiB |  00m00s
+[155/254] opus-0:1.5.2-3.fc43.x86_64    100% | 362.0 KiB/s | 237.1 KiB |  00m01s
+[156/254] orc-0:0.4.41-2.fc43.x86_64    100% | 527.5 KiB/s | 221.5 KiB |  00m00s
+[157/254] libglvnd-1:1.7.0-8.fc43.x86_6 100% | 315.8 KiB/s | 114.0 KiB |  00m00s
+[158/254] fdk-aac-free-0:2.0.0-16.fc43. 100% | 983.1 KiB/s | 341.1 KiB |  00m00s
+[159/254] gstreamer1-plugins-base-0:1.2 100% | 327.0 KiB/s |   2.3 MiB |  00m07s
+[160/254] libebur128-0:1.2.6-14.fc43.x8 100% |  43.2 KiB/s |  24.9 KiB |  00m01s
+[161/254] fftw-libs-single-0:3.3.10-16. 100% |   1.0 MiB/s |   1.2 MiB |  00m01s
+[162/254] libldac-0:2.0.2.3-18.fc43.x86 100% | 140.0 KiB/s |  42.5 KiB |  00m00s
+[163/254] liblc3-0:1.1.3-5.fc43.x86_64  100% | 168.5 KiB/s | 105.1 KiB |  00m01s
+[164/254] libsbc-0:2.0-7.fc43.x86_64    100% | 213.8 KiB/s |  49.0 KiB |  00m00s
+[165/254] webrtc-audio-processing-0:1.3 100% | 826.4 KiB/s | 533.9 KiB |  00m01s
+[166/254] libsndfile-0:1.2.2-10.fc43.x8 100% | 280.2 KiB/s | 220.8 KiB |  00m01s
+[167/254] gsm-0:1.0.23-1.fc43.x86_64    100% | 180.2 KiB/s |  36.0 KiB |  00m00s
+[168/254] mpg123-libs-0:1.32.10-2.fc43. 100% | 882.3 KiB/s | 355.6 KiB |  00m00s
+[169/254] lame-libs-0:3.100-20.fc43.x86 100% | 496.8 KiB/s | 338.9 KiB |  00m01s
+[170/254] pipewire-libs-0:1.4.11-1.fc43 100% | 515.7 KiB/s |   2.4 MiB |  00m05s
+[171/254] alsa-lib-0:1.2.16.1-1.fc43.x8 100% | 342.1 KiB/s | 544.6 KiB |  00m02s
+[172/254] bluez-libs-0:5.88-1.fc43.x86_ 100% |  57.8 KiB/s |  83.2 KiB |  00m01s
+[173/254] dbus-libs-1:1.16.2-1.fc43.x86 100% | 248.2 KiB/s | 147.9 KiB |  00m01s
+[174/254] libasyncns-0:0.8-31.fc43.x86_ 100% | 173.6 KiB/s |  30.0 KiB |  00m00s
+[175/254] pulseaudio-libs-0:17.0-9.fc43 100% |   1.2 MiB/s | 694.2 KiB |  00m01s
+[176/254] libavutil-free-0:7.1.5-1.fc43 100% | 533.0 KiB/s | 350.2 KiB |  00m01s
+[177/254] aribb24-0:1.0.3^20160216git5e 100% | 192.5 KiB/s |  39.8 KiB |  00m00s
+[178/254] codec2-0:1.2.0-7.fc43.x86_64  100% | 515.1 KiB/s | 642.9 KiB |  00m01s
+[179/254] ilbc-0:3.0.4-17.fc43.x86_64   100% | 101.7 KiB/s |  56.9 KiB |  00m01s
+[180/254] libaribcaption-0:1.1.1-3.fc43 100% |  83.9 KiB/s | 111.1 KiB |  00m01s
+[181/254] libva-0:2.22.0-6.fc43.x86_64  100% | 202.3 KiB/s | 115.9 KiB |  00m01s
+[182/254] libavcodec-free-0:7.1.5-1.fc4 100% | 887.5 KiB/s |   4.2 MiB |  00m05s
+[183/254] libswresample-free-0:7.1.5-1. 100% |  14.8 KiB/s |  66.7 KiB |  00m05s
+[184/254] libvpx-0:1.15.0-4.fc43.x86_64 100% |   1.5 MiB/s |   1.2 MiB |  00m01s
+[185/254] snappy-0:1.2.2-2.fc43.x86_64  100% |  68.8 KiB/s |  39.6 KiB |  00m01s
+[186/254] speex-0:1.2.0-20.fc43.x86_64  100% | 494.5 KiB/s |  70.2 KiB |  00m00s
+[187/254] vo-amrwbenc-0:0.1.3-23.fc43.x 100% | 608.9 KiB/s |  82.8 KiB |  00m00s
+[188/254] opencore-amr-0:0.1.6-9.fc43.x 100% | 228.4 KiB/s | 182.1 KiB |  00m01s
+[189/254] twolame-libs-0:0.4.0-8.fc43.x 100% | 307.7 KiB/s |  68.6 KiB |  00m00s
+[190/254] xevd-libs-0:0.5.0-5.fc43.x86_ 100% |   1.1 MiB/s | 165.2 KiB |  00m00s
+[191/254] libvdpau-0:1.5-10.fc43.x86_64 100% | 109.3 KiB/s |  16.5 KiB |  00m00s
+[192/254] xeve-libs-0:0.5.1-5.fc43.x86_ 100% | 924.4 KiB/s | 276.4 KiB |  00m00s
+[193/254] soxr-0:0.1.3-20.fc43.x86_64   100% | 741.8 KiB/s |  86.8 KiB |  00m00s
+[194/254] xvidcore-0:1.3.7-14.fc43.x86_ 100% | 718.6 KiB/s | 266.6 KiB |  00m00s
+[195/254] libXfixes-0:6.0.1-6.fc43.x86_ 100% | 130.6 KiB/s |  19.1 KiB |  00m00s
+[196/254] libpciaccess-0:0.16-16.fc43.x 100% | 126.5 KiB/s |  26.2 KiB |  00m00s
+[197/254] libdrm-0:2.4.134-1.fc43.x86_6 100% |  82.0 KiB/s | 163.3 KiB |  00m02s
+[198/254] libvpl-1:2.17.0-1.fc43.x86_64 100% |  75.6 KiB/s | 160.8 KiB |  00m02s
+[199/254] libX11-xcb-0:1.8.13-1.fc43.x8 100% |  26.4 KiB/s |  11.0 KiB |  00m00s
+[200/254] lpcnetfreedv-0:0.5-9.fc43.x86 100% |   1.8 MiB/s |   7.3 MiB |  00m04s
+[201/254] zvbi-0:0.2.46-1.fc43.x86_64   100% | 211.7 KiB/s | 432.9 KiB |  00m02s
+[202/254] libogg-2:1.3.6-2.fc43.x86_64  100% |  28.8 KiB/s |  33.5 KiB |  00m01s
+[203/254] libwayland-egl-0:1.26.0-1.fc4 100% | 138.2 KiB/s |  12.4 KiB |  00m00s
+[204/254] mesa-libgbm-0:25.3.6-3.fc43.x 100% |  92.6 KiB/s |  16.5 KiB |  00m00s
+[205/254] mesa-filesystem-0:25.3.6-3.fc 100% |  84.4 KiB/s |  10.5 KiB |  00m00s
+[206/254] mesa-libEGL-0:25.3.6-3.fc43.x 100% | 376.0 KiB/s | 120.7 KiB |  00m00s
+[207/254] lm_sensors-libs-0:3.6.0-23.fc 100% | 292.2 KiB/s |  40.6 KiB |  00m00s
+[208/254] libxshmfence-0:1.3.2-7.fc43.x 100% |  71.8 KiB/s |  13.3 KiB |  00m00s
+[209/254] libXxf86vm-0:1.1.6-3.fc43.x86 100% | 124.1 KiB/s |  17.7 KiB |  00m00s
+[210/254] mesa-dri-drivers-0:25.3.6-3.f 100% |   1.7 MiB/s |  12.8 MiB |  00m08s
+[211/254] mesa-libGL-0:25.3.6-3.fc43.x8 100% |  16.2 KiB/s | 119.0 KiB |  00m07s
+[212/254] libunwind-0:1.8.3-4.fc43.x86_ 100% |  10.6 KiB/s |  76.5 KiB |  00m07s
+[213/254] less-0:710-2.fc43.x86_64      100% | 781.5 KiB/s | 225.9 KiB |  00m00s
+[214/254] openssh-clients-0:10.0p1-14.f 100% |   1.3 MiB/s | 746.4 KiB |  00m01s
+[215/254] openssh-0:10.0p1-14.fc43.x86_ 100% | 469.0 KiB/s | 338.1 KiB |  00m01s
+[216/254] libnotify-0:0.8.9-1.fc43.x86_ 100% |  95.4 KiB/s |  55.8 KiB |  00m01s
+[217/254] libsoup3-0:3.6.6-6.fc43.x86_6 100% | 739.4 KiB/s | 453.3 KiB |  00m01s
+[218/254] flac-libs-0:1.5.0-5.fc43.x86_ 100% | 418.3 KiB/s | 217.1 KiB |  00m01s
+[219/254] hwdata-0:0.413-1.fc43.noarch  100% |   1.2 MiB/s |   1.7 MiB |  00m01s
+[220/254] llvm-filesystem-0:21.1.8-6.fc 100% | 162.8 KiB/s |  13.8 KiB |  00m00s
+[221/254] libedit-0:3.1-58.20260512cvs. 100% | 100.7 KiB/s | 105.2 KiB |  00m01s
+[222/254] low-memory-monitor-0:2.1-13.f 100% | 140.0 KiB/s |  34.2 KiB |  00m00s
+[223/254] llvm-libs-0:21.1.8-6.fc43.x86 100% |   1.1 MiB/s |  34.9 MiB |  00m31s
+[224/254] rtkit-0:0.11-69.fc43.x86_64   100% |  86.5 KiB/s |  54.9 KiB |  00m01s
+[225/254] pipewire-0:1.4.11-1.fc43.x86_ 100% |   4.4 KiB/s | 133.9 KiB |  00m31s
+>>> Curl error (28): Timeout was reached for https://ftp-stud.hs-esslingen.de/pu
+[226/254] duktape-0:2.7.0-10.fc43.x86_6 100% | 273.9 KiB/s | 168.7 KiB |  00m01s
+[227/254] spirv-tools-libs-0:2026.1-2.f 100% |  54.4 KiB/s |   1.7 MiB |  00m32s
+>>> Curl error (28): Timeout was reached for https://ftp-stud.hs-esslingen.de/pu
+[228/254] intel-mediasdk-0:23.2.2-8.fc4 100% |   2.2 MiB/s |   2.7 MiB |  00m01s
+[229/254] mesa-va-drivers-0:25.3.6-3.fc 100% | 140.0 KiB/s |   9.2 KiB |  00m00s
+[230/254] unzip-0:6.0-67.fc43.x86_64    100% | 987.4 KiB/s | 183.7 KiB |  00m00s
+[231/254] 7zip-0:26.06-1.fc43.x86_64    100% |   1.3 MiB/s |   1.2 MiB |  00m01s
+[232/254] python3-html2text-0:2025.4.15 100% | 735.1 KiB/s |  81.6 KiB |  00m00s
+[233/254] polkit-0:126-6.fc43.2.x86_64  100% |  49.1 KiB/s | 160.1 KiB |  00m03s
+[234/254] glib-networking-0:2.80.1-4.fc 100% |   1.9 MiB/s | 199.7 KiB |  00m00s
+[235/254] libproxy-0:0.5.12-1.fc43.x86_ 100% | 496.2 KiB/s |  45.2 KiB |  00m00s
+[236/254] wireplumber-0:0.5.14-1.fc43.x 100% |   1.2 MiB/s | 122.9 KiB |  00m00s
+[237/254] wireplumber-libs-0:0.5.14-1.f 100% | 974.0 KiB/s | 431.5 KiB |  00m00s
+[238/254] pipewire-alsa-0:1.4.11-1.fc43 100% | 378.2 KiB/s |  59.0 KiB |  00m00s
+[239/254] gsettings-desktop-schemas-0:4 100% | 944.7 KiB/s | 822.9 KiB |  00m01s
+[240/254] pipewire-jack-audio-connectio 100% | 168.1 KiB/s |  10.9 KiB |  00m00s
+[241/254] pipewire-jack-audio-connectio 100% |   1.2 MiB/s | 144.9 KiB |  00m00s
+[242/254] pipewire-pulseaudio-0:1.4.11- 100% |   1.3 MiB/s | 209.7 KiB |  00m00s
+[243/254] pipewire-plugin-libcamera-0:1 100% | 539.0 KiB/s |  73.8 KiB |  00m00s
+[244/254] polkit-pkla-compat-0:0.1-31.f 100% | 330.0 KiB/s |  43.9 KiB |  00m00s
+[245/254] adwaita-sans-fonts-0:49.0-2.f 100% |   1.1 MiB/s | 764.3 KiB |  00m01s
+[246/254] adwaita-mono-fonts-0:49.0-2.f 100% |   1.0 MiB/s |   1.4 MiB |  00m01s
+[247/254] libcamera-0:0.5.2-5.fc43.x86_ 100% | 990.2 KiB/s | 682.2 KiB |  00m01s
+[248/254] libyuv-0:0-0.57.20240704git96 100% | 771.4 KiB/s | 202.1 KiB |  00m00s
+[249/254] intel-vpl-gpu-rt-0:26.3.4-1.f 100% | 702.9 KiB/s |   3.8 MiB |  00m06s
+[250/254] numactl-libs-0:2.0.19-3.fc43. 100% | 181.7 KiB/s |  31.1 KiB |  00m00s
+[251/254] lttng-ust-0:2.14.0-4.fc43.x86 100% |   1.0 MiB/s | 366.3 KiB |  00m00s
+[252/254] libcamera-ipa-0:0.5.2-5.fc43. 100% | 581.6 KiB/s | 179.1 KiB |  00m00s
+[253/254] elfutils-libelf-0:0.197-1.fc4 100% | 663.2 KiB/s | 262.6 KiB |  00m00s
+[254/254] elfutils-libs-0:0.197-1.fc43. 100% | 533.2 KiB/s | 273.0 KiB |  00m01s
+--------------------------------------------------------------------------------
+[254/254] Total                         100% |   1.4 MiB/s | 184.6 MiB |  02m09s
+Running transaction
+[  1/258] Verify package files          100% | 593.0   B/s | 254.0   B |  00m00s
+[  2/258] Prepare transaction           100% |   4.8 KiB/s | 256.0   B |  00m00s
+[  3/258] Upgrading elfutils-libelf-0:0 100% | 180.9 MiB/s |   1.6 MiB |  00m00s
+[  4/258] Installing expat-0:2.9.0-1.fc 100% |  30.2 MiB/s | 339.6 KiB |  00m00s
+[  5/258] Upgrading elfutils-libs-0:0.1 100% | 136.2 MiB/s | 697.2 KiB |  00m00s
+[  6/258] Installing libogg-2:1.3.6-2.f 100% |  11.5 MiB/s |  47.1 KiB |  00m00s
+[  7/258] Installing libX11-xcb-0:1.8.1 100% |   3.8 MiB/s |  11.8 KiB |  00m00s
+[  8/258] Installing dbus-libs-1:1.16.2 100% |  84.6 MiB/s | 346.5 KiB |  00m00s
+[  9/258] Installing libpng-2:1.6.59-1. 100% |  60.3 MiB/s | 246.9 KiB |  00m00s
+[ 10/258] Installing fonts-filesystem-1 100% | 256.5 KiB/s | 788.0   B |  00m00s
+[ 11/258] Installing libwayland-client- 100% |  16.4 MiB/s |  67.2 KiB |  00m00s
+[ 12/258] Installing avahi-libs-0:0.9~r 100% |  42.5 MiB/s | 174.0 KiB |  00m00s
+[ 13/258] Installing opus-0:1.5.2-3.fc4 100% | 104.7 MiB/s | 428.7 KiB |  00m00s
+[ 14/258] Installing libseccomp-0:2.6.1 100% |  53.7 MiB/s | 220.0 KiB |  00m00s
+[ 15/258] Installing systemd-shared-0:2 100% | 355.5 MiB/s |   5.0 MiB |  00m00s
+[ 16/258] Installing fuse3-libs-0:3.16. 100% |  54.4 MiB/s | 278.6 KiB |  00m00s
+[ 17/258] Installing json-glib-0:1.10.8 100% | 118.0 MiB/s | 604.4 KiB |  00m00s
+[ 18/258] Installing libvorbis-1:1.3.7- 100% | 163.3 MiB/s | 835.9 KiB |  00m00s
+[ 19/258] Installing elfutils-debuginfo 100% |   6.5 MiB/s |  86.0 KiB |  00m00s
+[ 20/258] Installing mesa-filesystem-0: 100% |   1.0 MiB/s |   4.3 KiB |  00m00s
+[ 21/258] Installing libvpl-1:2.17.0-1. 100% |  70.5 MiB/s | 433.0 KiB |  00m00s
+[ 22/258] Installing alsa-lib-0:1.2.16. 100% |  86.7 MiB/s |   1.5 MiB |  00m00s
+[ 23/258] Installing libjpeg-turbo-0:3. 100% | 112.7 MiB/s | 808.0 KiB |  00m00s
+[ 24/258] Installing libdav1d-0:1.5.4-1 100% | 195.5 MiB/s |   1.8 MiB |  00m00s
+[ 25/258] Installing libfdisk-0:2.41.6- 100% |  74.5 MiB/s | 381.4 KiB |  00m00s
+[ 26/258] Installing polkit-libs-0:126- 100% |  39.4 MiB/s | 201.6 KiB |  00m00s
+[ 27/258] Installing shared-mime-info-0 100% | 117.7 MiB/s |   2.6 MiB |  00m00s
+[ 28/258] Installing bubblewrap-0:0.12. 100% |  11.6 MiB/s | 142.1 KiB |  00m00s
+[ 29/258] Installing composefs-libs-0:1 100% |  35.2 MiB/s | 144.0 KiB |  00m00s
+[ 30/258] Installing libtheora-1:1.1.1- 100% | 117.1 MiB/s | 479.7 KiB |  00m00s
+[ 31/258] Installing duktape-0:2.7.0-10 100% | 150.8 MiB/s | 617.8 KiB |  00m00s
+[ 32/258] Installing libedit-0:3.1-58.2 100% |  59.1 MiB/s | 242.0 KiB |  00m00s
+[ 33/258] Installing libunwind-0:1.8.3- 100% |  48.2 MiB/s | 197.3 KiB |  00m00s
+[ 34/258] Installing lame-libs-0:3.100- 100% | 299.7 MiB/s |   1.2 MiB |  00m00s
+[ 35/258] Installing gsm-0:1.0.23-1.fc4 100% |  21.8 MiB/s |  66.9 KiB |  00m00s
+[ 36/258] Installing liblc3-0:1.1.3-5.f 100% |  41.9 MiB/s | 171.8 KiB |  00m00s
+[ 37/258] Installing fdk-aac-free-0:2.0 100% | 149.7 MiB/s | 613.3 KiB |  00m00s
+[ 38/258] Installing libglvnd-1:1.7.0-8 100% | 128.8 MiB/s | 527.5 KiB |  00m00s
+[ 39/258] Installing libgudev-0:238-8.f 100% |  27.8 MiB/s |  85.3 KiB |  00m00s
+[ 40/258] Installing xxhash-libs-0:0.8. 100% |  29.7 MiB/s |  91.4 KiB |  00m00s
+[ 41/258] Installing rav1e-libs-0:0.8.1 100% | 342.6 MiB/s |   3.1 MiB |  00m00s
+[ 42/258] Installing openh264-0:2.6.0-2 100% | 219.2 MiB/s |   1.1 MiB |  00m00s
+[ 43/258] Installing svt-av1-libs-0:3.1 100% | 428.4 MiB/s |   5.6 MiB |  00m00s
+[ 44/258] Installing openjpeg-0:2.5.4-1 100% | 111.9 MiB/s | 458.2 KiB |  00m00s
+[ 45/258] Installing libwebp-0:1.6.0-2. 100% | 187.6 MiB/s | 960.7 KiB |  00m00s
+[ 46/258] Installing lcms2-0:2.16-6.fc4 100% |  53.1 MiB/s | 435.3 KiB |  00m00s
+[ 47/258] Installing xml-common-0:0.6.3 100% |  19.8 MiB/s |  81.1 KiB |  00m00s
+[ 48/258] Installing kmod-libs-0:34.2-2 100% |  33.3 MiB/s | 136.2 KiB |  00m00s
+[ 49/258] Installing libfyaml-0:0.8-8.f 100% |  41.0 MiB/s | 545.4 KiB |  00m00s
+[ 50/258] Installing libXau-0:1.0.12-3. 100% |  18.2 MiB/s |  74.5 KiB |  00m00s
+[ 51/258] Installing libxcb-0:1.17.0-6. 100% | 120.0 MiB/s |   1.1 MiB |  00m00s
+[ 52/258] Installing iso-codes-0:4.18.0 100% | 772.6 MiB/s |  21.6 MiB |  00m00s
+[ 53/258] Installing gdb-minimal-0:18.1 100% | 445.9 MiB/s |  13.8 MiB |  00m00s
+[ 54/258] Installing libproxy-0:0.5.12- 100% |  25.5 MiB/s | 104.6 KiB |  00m00s
+[ 55/258] Installing composefs-0:1.0.8- 100% |  14.0 MiB/s | 171.6 KiB |  00m00s
+[ 56/258] Installing libxmlb-0:0.3.29-1 100% |  23.6 MiB/s | 290.4 KiB |  00m00s
+[ 57/258] Installing libyuv-0:0-0.57.20 100% | 133.1 MiB/s | 681.3 KiB |  00m00s
+[ 58/258] Installing avahi-glib-0:0.9~r 100% |   6.7 MiB/s |  20.4 KiB |  00m00s
+[ 59/258] Installing libwayland-cursor- 100% |   9.4 MiB/s |  38.3 KiB |  00m00s
+[ 60/258] Installing abattis-cantarell- 100% |  47.5 MiB/s | 194.4 KiB |  00m00s
+[ 61/258] Installing aribb24-0:1.0.3^20 100% |  20.6 MiB/s |  84.5 KiB |  00m00s
+[ 62/258] Installing zvbi-0:0.2.46-1.fc 100% |  66.1 MiB/s |   1.2 MiB |  00m00s
+[ 63/258] Installing flac-libs-0:1.5.0- 100% | 120.0 MiB/s | 614.2 KiB |  00m00s
+[ 64/258] Installing dwz-0:0.16-2.fc43. 100% |  23.5 MiB/s | 288.5 KiB |  00m00s
+[ 65/258] Installing libbpf-2:1.6.1-4.f 100% | 103.4 MiB/s | 423.5 KiB |  00m00s
+[ 66/258] Installing numactl-libs-0:2.0 100% |  14.1 MiB/s |  57.8 KiB |  00m00s
+[ 67/258] Installing lttng-ust-0:2.14.0 100% | 188.0 MiB/s |   1.3 MiB |  00m00s
+[ 68/258] Installing libcamera-0:0.5.2- 100% | 316.5 MiB/s |   2.2 MiB |  00m00s
+[ 69/258] Installing gsettings-desktop- 100% | 717.8 MiB/s |   5.7 MiB |  00m00s
+[ 70/258] Installing spirv-tools-libs-0 100% | 457.8 MiB/s |   6.0 MiB |  00m00s
+[ 71/258] Installing llvm-filesystem-0: 100% | 265.6 KiB/s |   1.1 KiB |  00m00s
+[ 72/258] Installing llvm-libs-0:21.1.8 100% | 707.3 MiB/s | 138.6 MiB |  00m00s
+[ 73/258] Installing hwdata-0:0.413-1.f 100% | 635.0 MiB/s |  10.2 MiB |  00m00s
+[ 74/258] Installing libpciaccess-0:0.1 100% |  11.2 MiB/s |  45.9 KiB |  00m00s
+[ 75/258] Installing libdrm-0:2.4.134-1 100% |  80.0 MiB/s | 409.6 KiB |  00m00s
+[ 76/258] Installing libsoup3-0:3.6.6-6 100% | 255.0 MiB/s |   1.8 MiB |  00m00s
+[ 77/258] Installing less-0:710-2.fc43. 100% |  39.4 MiB/s | 484.0 KiB |  00m00s
+[ 78/258] Installing lm_sensors-libs-0: 100% |  21.2 MiB/s |  86.9 KiB |  00m00s
+[ 79/258] Installing libxshmfence-0:1.3 100% |   3.3 MiB/s |  13.6 KiB |  00m00s
+[ 80/258] Installing mesa-dri-drivers-0 100% | 707.5 MiB/s |  48.8 MiB |  00m00s
+[ 81/258] Installing mesa-libgbm-0:25.3 100% |   6.7 MiB/s |  20.5 KiB |  00m00s
+[ 82/258] Installing libwayland-egl-0:1 100% |   4.4 MiB/s |  13.4 KiB |  00m00s
+[ 83/258] Installing lpcnetfreedv-0:0.5 100% | 780.1 MiB/s |  14.8 MiB |  00m00s
+[ 84/258] Installing codec2-0:1.2.0-7.f 100% | 227.5 MiB/s |   1.4 MiB |  00m00s
+[ 85/258] Installing soxr-0:0.1.3-20.fc 100% |  47.3 MiB/s | 193.6 KiB |  00m00s
+[ 86/258] Installing xvidcore-0:1.3.7-1 100% | 214.9 MiB/s | 880.0 KiB |  00m00s
+[ 87/258] Installing xeve-libs-0:0.5.1- 100% | 174.5 MiB/s | 893.7 KiB |  00m00s
+[ 88/258] Installing xevd-libs-0:0.5.0- 100% |  72.1 MiB/s | 369.0 KiB |  00m00s
+[ 89/258] Installing vo-amrwbenc-0:0.1. 100% |  37.9 MiB/s | 155.4 KiB |  00m00s
+[ 90/258] Installing twolame-libs-0:0.4 100% |  40.7 MiB/s | 166.6 KiB |  00m00s
+[ 91/258] Installing speex-0:1.2.0-20.f 100% |  31.8 MiB/s | 130.4 KiB |  00m00s
+[ 92/258] Installing snappy-0:1.2.2-2.f 100% |  17.9 MiB/s |  73.5 KiB |  00m00s
+[ 93/258] Installing opencore-amr-0:0.1 100% |  86.7 MiB/s | 355.1 KiB |  00m00s
+[ 94/258] Installing libvpx-0:1.15.0-4. 100% | 407.0 MiB/s |   3.3 MiB |  00m00s
+[ 95/258] Installing ilbc-0:3.0.4-17.fc 100% |  22.7 MiB/s |  92.9 KiB |  00m00s
+[ 96/258] Installing libasyncns-0:0.8-3 100% |  18.5 MiB/s |  56.8 KiB |  00m00s
+[ 97/258] Installing bluez-libs-0:5.88- 100% |  49.6 MiB/s | 203.3 KiB |  00m00s
+[ 98/258] Installing mpg123-libs-0:1.32 100% | 159.5 MiB/s | 816.6 KiB |  00m00s
+[ 99/258] Installing libsndfile-0:1.2.2 100% | 107.7 MiB/s | 551.6 KiB |  00m00s
+[100/258] Installing pulseaudio-libs-0: 100% | 422.4 MiB/s |   3.4 MiB |  00m00s
+[101/258] Installing webrtc-audio-proce 100% | 227.7 MiB/s |   1.4 MiB |  00m00s
+[102/258] Installing libsbc-0:2.0-7.fc4 100% |  23.1 MiB/s |  94.5 KiB |  00m00s
+[103/258] Installing libldac-0:2.0.2.3- 100% |  18.6 MiB/s |  76.2 KiB |  00m00s
+[104/258] Installing libebur128-0:1.2.6 100% |   9.9 MiB/s |  40.7 KiB |  00m00s
+[105/258] Installing fftw-libs-single-0 100% | 400.0 MiB/s |   3.6 MiB |  00m00s
+[106/258] Installing pipewire-libs-0:1. 100% | 310.2 MiB/s |   8.7 MiB |  00m00s
+[107/258] Installing wireplumber-libs-0 100% | 150.6 MiB/s |   1.4 MiB |  00m00s
+[108/258] Installing pipewire-jack-audi 100% |  40.6 MiB/s | 499.3 KiB |  00m00s
+[109/258] Installing pipewire-jack-audi 100% | 101.6 KiB/s | 312.0   B |  00m00s
+[110/258] Installing orc-0:0.4.41-2.fc4 100% |  59.3 MiB/s | 728.9 KiB |  00m00s
+[111/258] Installing libvisual-1:0.4.2- 100% | 111.1 MiB/s | 455.1 KiB |  00m00s
+[112/258] Installing graphene-0:1.10.8- 100% |  39.1 MiB/s | 160.1 KiB |  00m00s
+[113/258] Installing cdparanoia-libs-0: 100% |  28.1 MiB/s | 115.0 KiB |  00m00s
+[114/258] Installing ModemManager-glib- 100% | 251.8 MiB/s |   1.5 MiB |  00m00s
+[115/258] Installing xkeyboard-config-0 100% | 572.6 MiB/s |  10.3 MiB |  00m00s
+[116/258] Installing libcbor-0:0.12.0-6 100% |  19.3 MiB/s |  79.2 KiB |  00m00s
+[117/258] Installing libfido2-0:1.16.0- 100% |  58.6 MiB/s | 240.0 KiB |  00m00s
+[118/258] Installing tpm2-tss-fapi-0:4. 100% | 171.7 MiB/s | 879.0 KiB |  00m00s
+[119/258] Installing hiredis-0:1.2.0-7. 100% |  26.3 MiB/s | 107.6 KiB |  00m00s
+[120/258] Installing ed-0:1.22.2-1.fc43 100% |  13.3 MiB/s | 150.4 KiB |  00m00s
+[121/258] Installing libvmaf-0:3.0.0-4. 100% | 161.8 MiB/s | 828.4 KiB |  00m00s
+[122/258] Installing libaom-0:3.15.3-1. 100% | 441.4 MiB/s |   5.3 MiB |  00m00s
+[123/258] Installing highway-0:1.3.0-1. 100% | 553.5 MiB/s |   5.5 MiB |  00m00s
+[124/258] Installing libjxl-1:0.11.2-1. 100% | 411.0 MiB/s |   4.1 MiB |  00m00s
+[125/258] Installing libopenjph-0:0.22. 100% | 114.1 MiB/s | 467.3 KiB |  00m00s
+[126/258] Installing libheif-0:1.23.7-1 100% | 289.6 MiB/s |   2.3 MiB |  00m00s
+[127/258] Installing fuse-common-0:3.16 100% |  95.1 KiB/s | 292.0   B |  00m00s
+[128/258] Installing fuse3-0:3.16.2-6.f 100% |  11.0 MiB/s | 124.1 KiB |  00m00s
+[129/258] Installing graphite2-0:1.3.14 100% |  17.2 MiB/s | 193.9 KiB |  00m00s
+[130/258] Installing freetype-0:2.13.3- 100% | 166.4 MiB/s | 851.8 KiB |  00m00s
+[131/258] Installing harfbuzz-0:11.5.1- 100% | 314.2 MiB/s |   2.8 MiB |  00m00s
+[132/258] Installing fribidi-0:1.0.18-1 100% |  33.0 MiB/s | 405.9 KiB |  00m00s
+[133/258] Installing python-pip-wheel-0 100% | 207.7 MiB/s |   1.2 MiB |  00m00s
+[134/258] Installing kbd-misc-0:2.8.0-4 100% | 124.6 MiB/s |   2.6 MiB |  00m00s
+[135/258] Installing kbd-legacy-0:2.8.0 100% |  43.3 MiB/s | 621.4 KiB |  00m00s
+[136/258] Installing kbd-0:2.8.0-4.fc43 100% | 104.0 MiB/s |   1.5 MiB |  00m00s
+[137/258] Installing liblastlog2-0:2.41 100% |   4.3 MiB/s |  39.8 KiB |  00m00s
+[138/258] Installing util-linux-0:2.41. 100% | 115.0 MiB/s |   3.6 MiB |  00m00s
+[139/258] Installing openssh-0:10.0p1-1 100% |  99.4 MiB/s |   1.4 MiB |  00m00s
+[140/258] Installing openssh-clients-0: 100% | 113.5 MiB/s |   2.6 MiB |  00m00s
+[141/258] Installing git-core-0:2.56.1- 100% | 213.1 MiB/s |  27.3 MiB |  00m00s
+>>> Running sysusers scriptlet: dbus-common-1:1.16.2-1.fc43.noarch              
+>>> Finished sysusers scriptlet: dbus-common-1:1.16.2-1.fc43.noarch             
+>>> Scriptlet output:                                                           
+>>> Creating group 'dbus' with GID 81.                                          
+>>> Creating user 'dbus' (System Message Bus) with UID 81 and GID 81.           
+>>>                                                                             
+[142/258] Installing dbus-common-1:1.16 100% | 967.9 KiB/s |  13.6 KiB |  00m00s
+[143/258] Installing dbus-broker-0:37-2 100% |  20.0 MiB/s | 389.8 KiB |  00m00s
+[144/258] Installing dbus-1:1.16.2-1.fc 100% |   2.4 KiB/s | 124.0   B |  00m00s
+>>> Running sysusers scriptlet: systemd-0:258.11-1.fc43.x86_64                  
+>>> Finished sysusers scriptlet: systemd-0:258.11-1.fc43.x86_64                 
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-journal' with GID 190.                              
+>>>                                                                             
+>>> Running sysusers scriptlet: systemd-0:258.11-1.fc43.x86_64                  
+>>> Finished sysusers scriptlet: systemd-0:258.11-1.fc43.x86_64                 
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-oom' with GID 999.                                  
+>>> Creating user 'systemd-oom' (systemd Userspace OOM Killer) with UID 999 and 
+>>>                                                                             
+[145/258] Installing systemd-0:258.11-1 100% | 106.5 MiB/s |  12.9 MiB |  00m00s
+[146/258] Installing systemd-pam-0:258. 100% |  68.8 MiB/s |   1.2 MiB |  00m00s
+[147/258] Installing device-mapper-0:1. 100% |  26.3 MiB/s | 350.2 KiB |  00m00s
+[148/258] Installing device-mapper-libs 100% | 136.5 MiB/s | 419.4 KiB |  00m00s
+[149/258] Installing cryptsetup-libs-0: 100% |  73.6 MiB/s |   2.8 MiB |  00m00s
+>>> Running sysusers scriptlet: polkit-0:126-6.fc43.2.x86_64                    
+>>> Finished sysusers scriptlet: polkit-0:126-6.fc43.2.x86_64                   
+>>> Scriptlet output:                                                           
+>>> Creating group 'polkitd' with GID 114.                                      
+>>> Creating user 'polkitd' (User for polkitd) with UID 114 and GID 114.        
+>>>                                                                             
+[150/258] Installing polkit-0:126-6.fc4 100% |   8.8 MiB/s | 470.0 KiB |  00m00s
+>>> Running sysusers scriptlet: rtkit-0:0.11-69.fc43.x86_64                     
+>>> Finished sysusers scriptlet: rtkit-0:0.11-69.fc43.x86_64                    
+>>> Scriptlet output:                                                           
+>>> Creating group 'rtkit' with GID 998.                                        
+>>> Creating user 'rtkit' (RealtimeKit) with UID 998 and GID 998.               
+>>>                                                                             
+[151/258] Installing rtkit-0:0.11-69.fc 100% |   7.3 MiB/s | 141.2 KiB |  00m00s
+>>> Running %post scriptlet: rtkit-0:0.11-69.fc43.x86_64                        
+>>> Finished %post scriptlet: rtkit-0:0.11-69.fc43.x86_64                       
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/system/graphical.target.wants/rtkit-daemon.ser
+>>>                                                                             
+[152/258] Installing flatpak-session-he 100% |  32.7 MiB/s | 100.5 KiB |  00m00s
+[153/258] Installing libkcapi-0:1.5.0-6 100% |  47.4 MiB/s |  97.1 KiB |  00m00s
+[154/258] Installing libkcapi-hasher-0: 100% |   3.6 MiB/s |  36.8 KiB |  00m00s
+[155/258] Installing libkcapi-hmaccalc- 100% | 133.8 KiB/s |   1.1 KiB |  00m00s
+[156/258] Installing wireplumber-0:0.5. 100% |  33.4 MiB/s | 444.2 KiB |  00m00s
+[157/258] Installing dconf-0:0.49.0-1.f 100% |  16.9 MiB/s | 312.1 KiB |  00m00s
+[158/258] Installing xdg-dbus-proxy-0:0 100% |   9.5 MiB/s |  97.0 KiB |  00m00s
+[159/258] Installing google-noto-fonts- 100% |  18.1 MiB/s |  18.5 KiB |  00m00s
+[160/258] Installing google-noto-sans-v 100% | 278.3 MiB/s |   1.4 MiB |  00m00s
+[161/258] Installing default-fonts-core 100% |   8.9 MiB/s |  18.2 KiB |  00m00s
+[162/258] Installing fontconfig-0:2.17. 100% | 758.7 KiB/s | 783.7 KiB |  00m01s
+[163/258] Installing libaribcaption-0:1 100% |  34.3 MiB/s | 245.9 KiB |  00m00s
+[164/258] Installing procps-ng-0:4.0.4- 100% |  63.2 MiB/s |   1.0 MiB |  00m00s
+[165/258] Installing libpkgconf-0:2.3.0 100% |  38.7 MiB/s |  79.2 KiB |  00m00s
+[166/258] Installing pkgconf-0:2.3.0-3. 100% |   8.9 MiB/s |  91.0 KiB |  00m00s
+[167/258] Installing pkgconf-m4-0:2.3.0 100% |  14.5 MiB/s |  14.8 KiB |  00m00s
+[168/258] Installing pkgconf-pkg-config 100% | 197.0 KiB/s |   1.8 KiB |  00m00s
+[169/258] Installing kmod-0:34.2-2.fc43 100% |   3.4 MiB/s | 253.1 KiB |  00m00s
+>>> Running sysusers scriptlet: systemd-udev-0:258.11-1.fc43.x86_64             
+>>> Finished sysusers scriptlet: systemd-udev-0:258.11-1.fc43.x86_64            
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-coredump' with GID 997.                             
+>>> Creating user 'systemd-coredump' (systemd Core Dumper) with UID 997 and GID 
+>>>                                                                             
+>>> Running sysusers scriptlet: systemd-udev-0:258.11-1.fc43.x86_64             
+>>> Finished sysusers scriptlet: systemd-udev-0:258.11-1.fc43.x86_64            
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-timesync' with GID 996.                             
+>>> Creating user 'systemd-timesync' (systemd Time Synchronization) with UID 996
+>>>                                                                             
+[170/258] Installing systemd-udev-0:258 100% |  49.0 MiB/s |  13.2 MiB |  00m00s
+>>> Running %post scriptlet: systemd-udev-0:258.11-1.fc43.x86_64                
+>>> Finished %post scriptlet: systemd-udev-0:258.11-1.fc43.x86_64               
+>>> Scriptlet output:                                                           
+>>> Failed to preset unit: Unit system-systemdx2dcryptsetup.slice does not exist
+>>>                                                                             
+[171/258] Installing libX11-common-0:1. 100% |  91.3 MiB/s |   1.2 MiB |  00m00s
+[172/258] Installing libX11-0:1.8.13-1. 100% | 320.4 MiB/s |   1.3 MiB |  00m00s
+[173/258] Installing libXext-0:1.3.6-4. 100% |  44.5 MiB/s |  91.2 KiB |  00m00s
+[174/258] Installing libXrender-0:0.9.1 100% |  23.1 MiB/s |  47.3 KiB |  00m00s
+[175/258] Installing libXft-0:2.3.8-9.f 100% |  81.0 MiB/s | 165.9 KiB |  00m00s
+[176/258] Installing libXi-0:1.8.2-3.fc 100% |  39.9 MiB/s |  81.7 KiB |  00m00s
+[177/258] Installing libXv-0:1.0.13-3.f 100% |  26.6 MiB/s |  27.2 KiB |  00m00s
+[178/258] Installing libvdpau-0:1.5-10. 100% |  10.9 MiB/s |  22.4 KiB |  00m00s
+[179/258] Installing libXxf86vm-0:1.1.6 100% |  25.9 MiB/s |  26.5 KiB |  00m00s
+[180/258] Installing mesa-libGL-0:25.3. 100% |  93.4 MiB/s | 286.9 KiB |  00m00s
+[181/258] Installing libglvnd-glx-1:1.7 100% | 294.2 MiB/s | 602.6 KiB |  00m00s
+[182/258] Installing libXfixes-0:6.0.1- 100% |  13.5 MiB/s |  27.6 KiB |  00m00s
+[183/258] Installing libva-0:2.22.0-6.f 100% | 108.5 MiB/s | 333.4 KiB |  00m00s
+[184/258] Installing libavutil-free-0:7 100% | 307.2 MiB/s | 943.7 KiB |  00m00s
+[185/258] Installing libswresample-free 100% |  72.5 MiB/s | 148.5 KiB |  00m00s
+[186/258] Installing mesa-libEGL-0:25.3 100% | 101.3 MiB/s | 311.3 KiB |  00m00s
+[187/258] Installing libglvnd-egl-1:1.7 100% |  32.4 MiB/s |  66.3 KiB |  00m00s
+[188/258] Installing libdatrie-0:0.2.13 100% |  26.8 MiB/s |  54.9 KiB |  00m00s
+[189/258] Installing libthai-0:0.1.29-1 100% | 255.6 MiB/s | 785.2 KiB |  00m00s
+[190/258] Installing pixman-0:0.46.2-2. 100% | 231.6 MiB/s | 711.4 KiB |  00m00s
+[191/258] Installing lzo-0:2.10-15.fc43 100% |  88.1 MiB/s | 180.5 KiB |  00m00s
+[192/258] Installing cairo-0:1.18.6-1.f 100% | 355.3 MiB/s |   1.8 MiB |  00m00s
+[193/258] Installing pango-0:1.57.1-1.f 100% |  91.3 MiB/s |   1.0 MiB |  00m00s
+[194/258] Installing cairo-gobject-0:1. 100% |  15.5 MiB/s |  31.8 KiB |  00m00s
+[195/258] Installing librsvg2-0:2.61.5- 100% | 498.9 MiB/s |   5.0 MiB |  00m00s
+[196/258] Installing glycin-loaders-0:2 100% | 606.5 MiB/s |  12.7 MiB |  00m00s
+[197/258] Installing glycin-libs-0:2.0. 100% | 529.9 MiB/s |   4.2 MiB |  00m00s
+[198/258] Installing gdk-pixbuf2-0:2.44 100% | 194.2 MiB/s |   2.5 MiB |  00m00s
+[199/258] Installing libnotify-0:0.8.9- 100% |   2.6 MiB/s | 130.0 KiB |  00m00s
+>>> Running sysusers scriptlet: geoclue2-0:2.8.2-1.fc43.x86_64                  
+>>> Finished sysusers scriptlet: geoclue2-0:2.8.2-1.fc43.x86_64                 
+>>> Scriptlet output:                                                           
+>>> Creating group 'geoclue' with GID 995.                                      
+>>> Creating user 'geoclue' (n/a) with UID 995 and GID 995.                     
+>>>                                                                             
+[200/258] Installing geoclue2-0:2.8.2-1 100% |  36.7 MiB/s | 413.2 KiB |  00m00s
+[201/258] Installing libavcodec-free-0: 100% | 491.1 MiB/s |   9.8 MiB |  00m00s
+[202/258] Installing libpfm-0:4.14.1-2. 100% | 473.7 MiB/s |   2.4 MiB |  00m00s
+[203/258] Installing elfutils-0:0.197-1 100% | 208.2 MiB/s |   3.1 MiB |  00m00s
+[204/258] Installing mpdecimal-0:4.0.1- 100% |  35.6 MiB/s | 218.8 KiB |  00m00s
+[205/258] Installing python3-libs-0:3.1 100% | 363.7 MiB/s |  44.0 MiB |  00m00s
+[206/258] Installing python3-0:3.14.10- 100% |   3.0 MiB/s |  30.4 KiB |  00m00s
+[207/258] Installing gstreamer1-0:1.26. 100% | 269.1 MiB/s |   5.4 MiB |  00m00s
+[208/258] Installing gstreamer1-plugins 100% | 410.6 MiB/s |   7.4 MiB |  00m00s
+[209/258] Installing malcontent-libs-0: 100% |  55.8 MiB/s | 114.2 KiB |  00m00s
+[210/258] Installing cpio-0:2.15-6.fc43 100% | 100.0 MiB/s |   1.1 MiB |  00m00s
+[211/258] Installing dracut-0:107-8.fc4 100% |  58.1 MiB/s |   1.6 MiB |  00m00s
+[212/258] Installing gpgme-0:1.24.3-6.f 100% |  52.4 MiB/s | 590.4 KiB |  00m00s
+[213/258] Installing ostree-libs-0:2026 100% | 294.3 MiB/s |   1.2 MiB |  00m00s
+[214/258] Installing ostree-0:2026.2-1. 100% |  30.0 MiB/s | 644.8 KiB |  00m00s
+>>> Running %post scriptlet: ostree-0:2026.2-1.fc43.x86_64                      
+>>> Finished %post scriptlet: ostree-0:2026.2-1.fc43.x86_64                     
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/system/local-fs.target.wants/ostree-remount.se
+>>>                                                                             
+[215/258] Installing tbb-0:2022.2.0-2.f 100% | 135.6 MiB/s | 416.6 KiB |  00m00s
+[216/258] Installing blake3-0:1.8.2-3.f 100% |  58.5 MiB/s | 119.9 KiB |  00m00s
+[217/258] Installing libstemmer-0:3.0.1 100% | 215.8 MiB/s | 662.9 KiB |  00m00s
+[218/258] Installing appstream-0:1.1.3- 100% | 325.5 MiB/s |   4.9 MiB |  00m00s
+[219/258] Installing appstream-compose- 100% | 184.1 MiB/s | 376.9 KiB |  00m00s
+[220/258] Installing jansson-0:2.14-3.f 100% |  44.2 MiB/s |  90.5 KiB |  00m00s
+[221/258] Installing binutils-0:2.45.1- 100% | 622.2 MiB/s |  27.4 MiB |  00m00s
+[222/258] Installing debugedit-0:5.2-3. 100% |  19.3 MiB/s | 217.3 KiB |  00m00s
+[223/258] Installing gpgme2-0:2.0.1-5.f 100% |  13.2 MiB/s | 608.8 KiB |  00m00s
+>>> Running sysusers scriptlet: flatpak-0:1.16.6-2.fc43.x86_64                  
+>>> Finished sysusers scriptlet: flatpak-0:1.16.6-2.fc43.x86_64                 
+>>> Scriptlet output:                                                           
+>>> Creating group 'flatpak' with GID 994.                                      
+>>> Creating user 'flatpak' (Flatpak system helper) with UID 994 and GID 994.   
+>>>                                                                             
+[224/258] Installing flatpak-0:1.16.6-2 100% | 238.4 MiB/s |   7.4 MiB |  00m00s
+>>> Running %post scriptlet: flatpak-0:1.16.6-2.fc43.x86_64                     
+>>> Finished %post scriptlet: flatpak-0:1.16.6-2.fc43.x86_64                    
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/system/multi-user.target.wants/flatpak-add-fed
+>>>                                                                             
+[225/258] Installing flatpak-builder-0: 100% |  54.3 MiB/s | 612.2 KiB |  00m00s
+[226/258] Installing xdg-desktop-portal 100% |  94.1 MiB/s |   1.9 MiB |  00m00s
+[227/258] Installing python-unversioned 100% |  41.4 KiB/s | 424.0   B |  00m00s
+[228/258] Installing python3-html2text- 100% |  24.2 MiB/s | 297.5 KiB |  00m00s
+[229/258] Installing libheif-ffmpeg-0:1 100% |  16.0 MiB/s |  32.7 KiB |  00m00s
+[230/258] Installing intel-vpl-gpu-rt-0 100% | 532.4 MiB/s |  11.7 MiB |  00m00s
+[231/258] Installing intel-mediasdk-0:2 100% | 374.0 MiB/s |  22.4 MiB |  00m00s
+>>> Running sysusers scriptlet: pipewire-0:1.4.11-1.fc43.x86_64                 
+>>> Finished sysusers scriptlet: pipewire-0:1.4.11-1.fc43.x86_64                
+>>> Scriptlet output:                                                           
+>>> Creating group 'pipewire' with GID 993.                                     
+>>> Creating user 'pipewire' (PipeWire System Daemon) with UID 993 and GID 993. 
+>>>                                                                             
+[232/258] Installing pipewire-0:1.4.11- 100% |  17.9 MiB/s | 439.9 KiB |  00m00s
+>>> Running %post scriptlet: pipewire-0:1.4.11-1.fc43.x86_64                    
+>>> Finished %post scriptlet: pipewire-0:1.4.11-1.fc43.x86_64                   
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/user/sockets.target.wants/pipewire.socket' 
+>>>                                                                             
+[233/258] Installing polkit-pkla-compat 100% |   8.3 MiB/s |  94.0 KiB |  00m00s
+[234/258] Installing kpartx-0:0.11.1-2. 100% |   2.1 MiB/s |  89.1 KiB |  00m00s
+>>> Running sysusers scriptlet: systemd-networkd-0:258.11-1.fc43.x86_64         
+>>> Finished sysusers scriptlet: systemd-networkd-0:258.11-1.fc43.x86_64        
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-network' with GID 192.                              
+>>> Creating user 'systemd-network' (systemd Network Management) with UID 192 an
+>>>                                                                             
+[235/258] Installing systemd-networkd-0 100% |  41.2 MiB/s |   2.3 MiB |  00m00s
+>>> Running %post scriptlet: systemd-networkd-0:258.11-1.fc43.x86_64            
+>>> Finished %post scriptlet: systemd-networkd-0:258.11-1.fc43.x86_64           
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-network-ge
+>>>                                                                             
+>>> Running sysusers scriptlet: systemd-resolved-0:258.11-1.fc43.x86_64         
+>>> Finished sysusers scriptlet: systemd-resolved-0:258.11-1.fc43.x86_64        
+>>> Scriptlet output:                                                           
+>>> Creating group 'systemd-resolve' with GID 193.                              
+>>> Creating user 'systemd-resolve' (systemd Resolver) with UID 193 and GID 193.
+>>>                                                                             
+[236/258] Installing systemd-resolved-0 100% |  32.9 MiB/s | 741.4 KiB |  00m00s
+>>> Running %post scriptlet: systemd-resolved-0:258.11-1.fc43.x86_64            
+>>> Finished %post scriptlet: systemd-resolved-0:258.11-1.fc43.x86_64           
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/system/dbus-org.freedesktop.resolve1.service' 
+>>> Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-resolved.s
+>>> Created symlink '/etc/systemd/system/sockets.target.wants/systemd-resolved-v
+>>> Created symlink '/etc/systemd/system/sockets.target.wants/systemd-resolved-m
+>>>                                                                             
+[237/258] Installing git-lfs-0:3.7.1-6. 100% | 236.8 MiB/s |  13.3 MiB |  00m00s
+>>> Running %post scriptlet: git-lfs-0:3.7.1-6.fc43.x86_64                      
+>>> Finished %post scriptlet: git-lfs-0:3.7.1-6.fc43.x86_64                     
+>>> Scriptlet output:                                                           
+>>> Git LFS initialized.                                                        
+>>>                                                                             
+[238/258] Installing patch-0:2.8-2.fc43 100% |   6.8 MiB/s | 224.3 KiB |  00m00s
+>>> Running sysusers scriptlet: ccache-0:4.11.3-2.fc43.x86_64                   
+>>> Finished sysusers scriptlet: ccache-0:4.11.3-2.fc43.x86_64                  
+>>> Scriptlet output:                                                           
+>>> Creating group 'ccache' with GID 992.                                       
+>>>                                                                             
+[239/258] Installing ccache-0:4.11.3-2. 100% | 105.9 MiB/s |   1.6 MiB |  00m00s
+[240/258] Installing tpm2-tools-0:5.7-4 100% |  96.4 MiB/s |   1.5 MiB |  00m00s
+[241/258] Installing libxkbcommon-0:1.1 100% | 133.4 MiB/s | 409.9 KiB |  00m00s
+[242/258] Installing pipewire-alsa-0:1. 100% |  52.0 MiB/s | 159.6 KiB |  00m00s
+[243/258] Installing pipewire-pulseaudi 100% |  19.7 MiB/s | 444.2 KiB |  00m00s
+>>> Running %post scriptlet: pipewire-pulseaudio-0:1.4.11-1.fc43.x86_64         
+>>> Finished %post scriptlet: pipewire-pulseaudio-0:1.4.11-1.fc43.x86_64        
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/user/sockets.target.wants/pipewire-pulse.socke
+>>>                                                                             
+[244/258] Installing pipewire-plugin-li 100% |  72.0 MiB/s | 147.4 KiB |  00m00s
+[245/258] Installing glib-networking-0: 100% | 184.9 MiB/s | 757.4 KiB |  00m00s
+[246/258] Installing libcamera-ipa-0:0. 100% | 168.1 MiB/s | 688.4 KiB |  00m00s
+[247/258] Installing mesa-va-drivers-0: 100% | 480.5 KiB/s | 984.0   B |  00m00s
+[248/258] Installing adwaita-mono-fonts 100% | 501.7 MiB/s |   5.5 MiB |  00m00s
+[249/258] Installing adwaita-sans-fonts 100% | 343.9 MiB/s |   1.7 MiB |  00m00s
+[250/258] Installing 7zip-0:26.06-1.fc4 100% | 217.2 MiB/s |   3.3 MiB |  00m00s
+[251/258] Installing unzip-0:6.0-67.fc4 100% |  38.1 MiB/s | 389.8 KiB |  00m00s
+[252/258] Installing low-memory-monitor 100% |   6.6 MiB/s |  67.7 KiB |  00m00s
+[253/258] Installing memstrack-0:0.2.5- 100% |  10.8 MiB/s | 121.2 KiB |  00m00s
+[254/258] Installing qrencode-libs-0:4. 100% |  81.4 MiB/s | 166.6 KiB |  00m00s
+[255/258] Installing diffutils-0:3.12-3 100% | 130.1 MiB/s |   1.6 MiB |  00m00s
+[256/258] Installing bsdunzip-0:3.8.4-1 100% |   8.9 MiB/s |  81.9 KiB |  00m00s
+[257/258] Removing elfutils-libs-0:0.19 100% |   5.9 KiB/s |  12.0   B |  00m00s
+[258/258] Removing elfutils-libelf-0:0. 100% |   4.0   B/s |  16.0   B |  00m04s
+>>> Running %posttrans scriptlet: wireplumber-0:0.5.14-1.fc43.x86_64            
+>>> Finished %posttrans scriptlet: wireplumber-0:0.5.14-1.fc43.x86_64           
+>>> Scriptlet output:                                                           
+>>> Created symlink '/etc/systemd/user/pipewire-session-manager.service' 
+>>> Created symlink '/etc/systemd/user/pipewire.service.wants/wireplumber.servic
+>>>                                                                             
+Complete!
+TIME 1116 ms exit 0: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+GNOME runtime: 51
+Dependency Sdk: org.gnome.Sdk 51
+Installing org.gnome.Sdk/x86_64/51 from flathub
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08-extra
+Installing runtime/org.freedesktop.Platform.codecs-extra/x86_64/26.08-extra
+Installing runtime/org.gnome.Sdk.Locale/x86_64/51
+Warning: Failed to install org.gnome.Sdk.Locale: While pulling runtime/org.gnome.Sdk.Locale/x86_64/51 from remote flathub: While fetching https://dl.flathub.org/repo/objects/5b/7e7c830df95daea5e3ec6e3ec3522a8d1420df7d44fe03289bd944571b75f7.filez: [55] Failed sending data to the peer
+Installing runtime/org.gnome.Sdk/x86_64/51
+Dependency Runtime: org.gnome.Platform 51
+Installing org.gnome.Platform/x86_64/51 from flathub
+TIME 3269 ms exit 0: flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo /tmp/flatpak/repo /out/com.example.Notebook.flatpak com.example.Notebook
+-rw-r--r-- 1 root root 4945104 Dec  2 09:24 /out/com.example.Notebook.flatpak
+runtime 51:
+1.1G	/root/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/51
+/root/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/51/8aba85f0de529e165481ae5e7162643aae8b85ef3522e09680b7fb7fa277dcac/files/lib/x86_64-linux-gnu/libwebkitgtk-6.0.so.4
+/root/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/51/8aba85f0de529e165481ae5e7162643aae8b85ef3522e09680b7fb7fa277dcac/files/lib/x86_64-linux-gnu/libwebkitgtk-6.0.so.4.19.6
+/root/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/51/8aba85f0de529e165481ae5e7162643aae8b85ef3522e09680b7fb7fa277dcac/files/libexec/webkit2gtk-4.1/WebKitWebProcess
+/root/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/51/8aba85f0de529e165481ae5e7162643aae8b85ef3522e09680b7fb7fa277dcac/files/libexec/webkitgtk-6.0/WebKitWebProcess

@@ -1,0 +1,22 @@
+09:54:25.632 exit 0 {   "Id": "95e0fcb2-ad14-401f-a057-0dd603f034ee" } 
+09:54:25.964 ready as System after 331 ms
+09:54:26.331 exit 0 {   "ExitCode": 0 } 
+09:54:29.233 ready as ExistingLogin after 2881 ms
+09:54:34.534 exit 0 {   "ExitCode": 0 } 
+09:54:40.732 step snapshot 00-clean: 6197 ms exit 0 {   "ExitCode": 0 } 
+09:54:45.799 step toast 01-toast-unregistered: 5067 ms exit 0 {   "ExitCode": 0 } 
+09:54:46.115 trust the certificate (guest root): 315 ms exit 0 {   "ExitCode": 0 } 
+09:56:47.285 install perMachine 1.0.0: 121169 ms exit 0 {   "ExitCode": 0 } 
+09:56:51.811 step snapshot 10-installed: 4526 ms exit 0 {   "ExitCode": 0 } 
+09:56:56.846 step toast 11-toast-installed: 5035 ms exit 0 {   "ExitCode": 0 } 
+09:57:03.704 step open 12-protocol: 6858 ms exit 0 {   "ExitCode": 0 } 
+09:57:10.803 step open 13-file: 7098 ms exit 0 {   "ExitCode": 0 } 
+09:57:11.083 exit 0 {   "ExitCode": 0 } 
+09:57:16.829 exit 0 {   "ExitCode": 0 } 
+09:59:18.860 upgrade perMachine to 2.0.0 while running: 122030 ms exit 0 {   "ExitCode": 0 } 
+09:59:23.578 step snapshot 14-upgraded: 4717 ms exit 0 {   "ExitCode": 0 } 
+09:59:30.689 step open 15-protocol-after-upgrade: 7111 ms exit 0 {   "ExitCode": 0 } 
+10:01:31.310 downgrade perMachine to 1.0.0: 120620 ms exit 0 {   "ExitCode": 1603 } 
+10:01:31.929 uninstall perMachine: 618 ms exit 0 {   "ExitCode": 0 } 
+10:01:36.611 step snapshot 16-uninstalled: 4682 ms exit 0 {   "ExitCode": 0 } 
+10:01:37.438 exit 0  

@@ -1,0 +1,26 @@
+﻿{
+    "hkcu":  [
+
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+
+                  ],
+    "packages":  [
+
+                 ],
+    "folders":  [
+                    {
+                        "folder":  "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\DistProbe",
+                        "files":  [
+                                      "DistProbe.exe 2133504",
+                                      "DistProbe.old.exe 2133504"
+                                  ]
+                    }
+                ]
+}

@@ -1,0 +1,4 @@
+{"time":"09:47:45.199","pid":3300,"event":"start","args":"sparprobe:hello?from=link","version":"1.0.0","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\DistProbe\\DistProbe.exe","package":"","aumid":""}
+{"time":"09:47:52.116","pid":1960,"event":"start","args":"C:\\spar\\work\\a.sparnote","version":"1.0.0","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\DistProbe\\DistProbe.exe","package":"","aumid":""}
+{"time":"09:47:56.885","pid":6380,"event":"start","args":"wait | 300","version":"1.0.0","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\DistProbe\\DistProbe.exe","package":"","aumid":""}
+{"time":"09:50:12.624","pid":5636,"event":"start","args":"sparprobe:after-upgrade","version":"2.0.0","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\DistProbe\\DistProbe.exe","package":"","aumid":""}

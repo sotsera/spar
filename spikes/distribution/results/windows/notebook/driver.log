@@ -1,0 +1,22 @@
+10:01:38.515 exit 0 {   "Id": "d9971335-9f24-4d19-bdb7-5856c98478c3" } 
+10:01:38.826 ready as System after 311 ms
+10:01:39.137 exit 0 {   "ExitCode": 0 } 
+10:01:42.042 ready as ExistingLogin after 2886 ms
+10:01:47.344 exit 0 {   "ExitCode": 0 } 
+10:01:53.325 step snapshot 00-clean: 5980 ms exit 0 {   "ExitCode": 0 } 
+10:01:58.383 step toast 01-toast-unregistered: 5057 ms exit 0 {   "ExitCode": 0 } 
+10:01:58.703 trust the certificate (guest): 319 ms exit 0 {   "ExitCode": 0 } 
+10:02:02.761 install Notebook.msix: 4057 ms exit 0 {   "ExitCode": 0 } 
+10:02:03.057 exit 0 {   "ExitCode": 0 } 
+10:02:20.795 step screenshot 10-notebook-packaged: 2727 ms exit 0 {   "ExitCode": 0 } 
+10:02:23.520 exit 0 {   "ExitCode": 0 } 
+10:02:26.051 exit 0 {   "ExitCode": 0 } 
+10:02:26.368 exit 0 {   "ExitCode": 0 } 
+10:02:29.710 exit 0 {   "ExitCode": 0 } 
+10:02:30.119 exit 0 {   "ExitCode": 0 } 
+10:02:47.807 step screenshot 11-notebook-unpackaged: 2672 ms exit 0 {   "ExitCode": 0 } 
+10:02:50.410 exit 0 {   "ExitCode": 0 } 
+10:02:50.714 exit 0 {   "ExitCode": 0 } 
+10:02:54.386 remove Notebook.msix: 3672 ms exit 0 {   "ExitCode": 0 } 
+10:02:57.013 exit 0 {   "ExitCode": 0 } 
+10:02:57.799 exit 0  

@@ -1,0 +1,20 @@
+09:30:18.889 exit 0 {   "Id": "c22fc3b4-b2c3-447b-b2f9-1b7cf8c492aa" } 
+09:30:19.196 ready as System after 305 ms
+09:30:19.521 exit 0 {   "ExitCode": 0 } 
+09:30:22.337 ready as ExistingLogin after 2797 ms
+09:30:27.687 exit 0 {   "ExitCode": 0 } 
+09:30:36.338 step snapshot 00-clean: 8650 ms exit 0 {   "ExitCode": 0 } 
+09:30:41.477 step toast 01-toast-unregistered: 5138 ms exit 0 {   "ExitCode": 0 } 
+09:32:42.915 install perUser 1.0.0: 121437 ms exit 0 {   "ExitCode": 0 } 
+09:32:47.670 step snapshot 10-installed: 4755 ms exit 0 {   "ExitCode": 0 } 
+09:32:52.923 step toast 11-toast-installed: 5253 ms exit 0 {   "ExitCode": 0 } 
+09:32:59.833 step open 12-protocol: 6909 ms exit 0 {   "ExitCode": 0 } 
+09:33:06.886 step open 13-file: 7053 ms exit 0 {   "ExitCode": 0 } 
+09:33:07.175 exit 0 {   "ExitCode": 0 } 
+09:35:12.039 upgrade perUser to 2.0.0 while running: 121860 ms exit 0 {   "ExitCode": 0 } 
+09:35:16.973 step snapshot 14-upgraded: 4933 ms exit 0 {   "ExitCode": 0 } 
+09:35:24.006 step open 15-protocol-after-upgrade: 7032 ms exit 0 {   "ExitCode": 0 } 
+09:37:24.674 downgrade perUser to 1.0.0: 120668 ms exit 0 {   "ExitCode": 1603 } 
+09:37:25.686 uninstall perUser: 1011 ms exit 0 {   "ExitCode": 0 } 
+09:37:30.183 step snapshot 16-uninstalled: 4496 ms exit 0 {   "ExitCode": 0 } 
+09:37:31.020 exit 0  

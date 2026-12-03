@@ -1,0 +1,68 @@
+﻿{
+    "hkcu":  [
+
+             ],
+    "hklm":  [
+                 {
+                     "key":  "HKEY_LOCAL_MACHINE\\Software\\Classes\\sparprobe",
+                     "values":  {
+                                    "(default)":  "URL:DistProbe",
+                                    "URL Protocol":  ""
+                                }
+                 },
+                 {
+                     "key":  "HKEY_LOCAL_MACHINE\\Software\\Classes\\.sparnote",
+                     "values":  {
+                                    "(default)":  "com.example.DistProbe.sparnote"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_LOCAL_MACHINE\\Software\\Classes\\com.example.DistProbe.sparnote",
+                     "values":  {
+                                    "(default)":  "DistProbe note",
+                                    "AppUserModelID":  "com.example.DistProbe"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_LOCAL_MACHINE\\Software\\Classes\\AppUserModelId\\com.example.DistProbe",
+                     "values":  {
+                                    "DisplayName":  "DistProbe"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{32E2C5AB-6099-43BD-B369-401A8FD57A53}",
+                     "values":  {
+                                    "DisplayName":  "DistProbe",
+                                    "DisplayVersion":  "2.0.0",
+                                    "Publisher":  "Spar spike",
+                                    "InstallLocation":  "",
+                                    "UninstallString":  "MsiExec.exe /I{32E2C5AB-6099-43BD-B369-401A8FD57A53}",
+                                    "EstimatedSize":  2069,
+                                    "SystemComponent":  null,
+                                    "WindowsInstaller":  1
+                                }
+                 }
+             ],
+    "shortcuts":  [
+                      {
+                          "path":  "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\DistProbe.lnk",
+                          "aumid":  "com.example.DistProbe",
+                          "target":  "C:\\Program Files\\DistProbe\\DistProbe.exe"
+                      }
+                  ],
+    "startApps":  [
+                      {
+                          "Name":  "DistProbe",
+                          "AppID":  "com.example.DistProbe"
+                      }
+                  ],
+    "packages":  [
+
+                 ],
+    "folders":  [
+                    {
+                        "folder":  "C:\\Program Files\\DistProbe",
+                        "files":  "DistProbe.exe 2132480"
+                    }
+                ]
+}

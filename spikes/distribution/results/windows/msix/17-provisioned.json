@@ -1,0 +1,41 @@
+﻿{
+    "hkcu":  [
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\sparprobe-msix",
+                     "values":  {
+                                    "URL Protocol":  "",
+                                    "(default)":  "URL:sparprobe-msix"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\.sparnote",
+                     "values":  {
+
+                                }
+                 }
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+                      {
+                          "Name":  "DistProbe",
+                          "AppID":  "com.example.DistProbe_vgm383gq5ayrp!App"
+                      }
+                  ],
+    "packages":  [
+                     {
+                         "Name":  "com.example.DistProbe",
+                         "Version":  "1.0.0.0",
+                         "PackageFamilyName":  "com.example.DistProbe_vgm383gq5ayrp",
+                         "InstallLocation":  "C:\\Program Files\\WindowsApps\\com.example.distprobe_1.0.0.0_x64__vgm383gq5ayrp",
+                         "SignatureKind":  1
+                     }
+                 ],
+    "folders":  [
+
+                ]
+}

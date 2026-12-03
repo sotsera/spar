@@ -1,0 +1,5 @@
+{"time":"09:28:28.025","pid":7564,"event":"start","args":"wait | 20","version":"1.0.0","exe":"C:\\Program Files\\WindowsApps\\com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp\\DistProbe.exe","package":"com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp","aumid":""}
+{"time":"09:28:48.041","pid":7564,"event":"waited","version":"1.0.0"}
+{"time":"09:29:05.038","pid":4896,"event":"start","args":"sparprobe-msix:after-deferred","version":"2.0.0","exe":"C:\\Program Files\\WindowsApps\\com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\\DistProbe.exe","package":"com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp","aumid":""}
+{"time":"09:29:18.407","pid":8980,"event":"start","args":"","version":"1.0.0","exe":"C:\\Program Files\\WindowsApps\\com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp\\DistProbe.exe","package":"com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp","aumid":""}
+{"time":"09:29:48.359","pid":7320,"event":"start","args":"","version":"2.0.0","exe":"C:\\Program Files\\WindowsApps\\com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\\DistProbe.exe","package":"com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp","aumid":""}

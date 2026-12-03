@@ -1,0 +1,10 @@
+﻿{
+    "target":  "sparprobe:hello?from=link",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:32:55.269\",\"pid\":6900,\"event\":\"start\",\"args\":\"sparprobe:hello?from=link\",\"version\":\"1.0.0\",\"exe\":\"C:\\\\Users\\\\WDAGUtilityAccount\\\\AppData\\\\Local\\\\Programs\\\\DistProbe\\\\DistProbe.exe\",\"package\":\"\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

@@ -237,6 +237,10 @@ The entries below come from earlier Spar versions. They have not been rechecked 
 
 ## Windows host (WebView2)
 
+- **A signed MSI on an offline machine waits 120 s before installing:** every `msiexec` in an offline Windows Sandbox spent 120 s between "Verifying package … against software restriction policy" and "has a digital signature", with the self-made certificate untrusted and again with it in the guest's trusted roots; MSIX packages signed by the same certificate installed in 3–4 s. Expect it in offline tests of signed MSIs. (`spikes/distribution`)
+- **`CoInitializeEx` for an STA fails on a NativeAOT app's main thread:** the thread is already in the MTA, so it returns `RPC_E_CHANGED_MODE`; the shell link object works from the MTA without it. (`spikes/distribution`)
+- **A toast for an AppUserModelID that nothing registered is accepted and never shown:** `CreateToastNotifier(id).Show` raised no error and the history counted it; with only `HKCU\Software\Classes\AppUserModelId\<id>` it showed titled with the raw id; with a Start menu shortcut carrying the id it showed the app's name and icon. (`spikes/distribution`)
+
 See also "Bridge and loopback" for WebView2 web messages, the loopback transport and the heartbeat, and "Page security (CSP, headers, permissions)" for WebSockets and CSP, local network access, cancelled navigations, the clipboard and the camera on WebView2.
 
 - **`WebResourceRequested` cannot stream.** `IStream::Read` runs on the UI thread (8,664 of 8,664 calls), the whole response is read before the page sees it, `E_PENDING` ends it, and there is no back-pressure. WebView2 also calls `Seek(0, STREAM_SEEK_SET)`, and never `Stat`. (`react`)
@@ -546,6 +550,8 @@ The entries below come from earlier Spar versions and other frameworks (`docs/re
 
 ## Linux host (WebKitGTK)
 
+- **Spar's bwrap trial fails inside a Flatpak:** the start-up check runs `bwrap` before WebKit starts, and Flatpak's sandbox refuses a new namespace ("No permissions to create a new namespace", 1.1 ms), so the Notebook stopped with "Broken: Web content sandbox". Inside a Flatpak WebKitGTK sandboxes its web processes through the Flatpak portal (`flatpak-spawn --sandbox`), not bwrap. A Flatpak needs the check to recognise `/.flatpak-info`. (`spikes/distribution`)
+- **A desktop file's `MimeType` is found only through `mimeinfo.cache`:** GIO on stock Ubuntu 24.04, Debian 13 and Fedora 43 (GLib 2.86) found no handler for a package's scheme or file type until `update-desktop-database` (`desktop-file-utils`) had written the cache; the package's file trigger writes it only when `desktop-file-utils` is already installed, and installing it later does not index the apps already there. A package that registers handlers depends on `desktop-file-utils` and `shared-mime-info`. (`spikes/distribution`)
 - **A GLib bus connection taken and released for each signal can lose the signal:** `g_bus_get_sync` hands out the shared connection, which GLib keeps only while someone holds it; the launcher entry took it, emitted `Update` and released it, and of a pause's three updates only the first reached the dock in CI. Keep the connection for as long as signals are sent on it. (M3's CI runs)
 - **A test's own GNOME Keyring daemon is not necessarily the one answering:** in the full Linux window run the session bus had already started a daemon for `org.freedesktop.secrets` itself (D-Bus activation, `--start`, locked and without the login collection; traced with strace), so stores failed with "Object does not exist at path /org/freedesktop/secrets/collection/login" while the test's daemon ran. Start the test's daemon with `--replace` and wait until the name's owner is that daemon's process (`GetConnectionUnixProcessID`, which activates nothing). (M3's CI runs)
 

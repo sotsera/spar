@@ -1,0 +1,79 @@
+== Ubuntu 24.04.5 LTS, 6.18.58.1-microsoft-standard-WSL2
+TIME 168921 ms exit 0: apt-get update -qq
+== before: shared-mime-info no; desktop-file-utils no
+== install 1.0.0 (deb; weak dependencies and recommends as the manager defaults)
+debconf: delaying package configuration, since apt-utils is not installed
+3 upgraded, 283 newly installed, 0 to remove and 2 not upgraded.
+Need to get 173 MB/178 MB of archives.
+After this operation, 739 MB of additional disk space will be used.
+Unpacking com.example.notebook (1.0.0) ...
+Setting up com.example.notebook (1.0.0) ...
+com.example.notebook 1.0.0
+libgtk-4-1 4.14.5+ds-0ubuntu0.10
+libwebkitgtk-6.0-4 2.52.6-0ubuntu0.24.04.2
+== registration
+-rwxr-xr-x 1 root root 277 Dec  2 08:45 /usr/share/applications/com.example.Notebook.desktop
+no mimeinfo.cache entry
+/usr/share/mime/application/x-sparnote.xml
+== tools for the checks (not the app's dependencies)
+debconf: delaying package configuration, since apt-utils is not installed
+== handlers
+No default applications for ?x-scheme-handler/sparnotebook?
+No default applications for ?application/x-sparnote?
+com.example.Notebook.desktop
+== open a link and a file (the launcher only records)
+gio: sparnotebook:hello?from=link: Operation not supported
+gio: file:///tmp/a.sparnote: Failed to find default application for content type ?application/x-sparnote?
+/usr/bin/xdg-open: 882: www-browser: not found
+/usr/bin/xdg-open: 882: links2: not found
+/usr/bin/xdg-open: 882: elinks: not found
+/usr/bin/xdg-open: 882: links: not found
+/usr/bin/xdg-open: 882: lynx: not found
+/usr/bin/xdg-open: 882: w3m: not found
+xdg-open: no method available for opening 'sparnotebook:via-xdg-open'
+cat: /home/spike/.local/state/distprobe/launches.log: No such file or directory
+== the Notebook under Xvfb, 25 s
+   5285 189676 Notebook
+   5381 51968 WebKitNetworkPr
+   5383  2136 bwrap
+   5384  1372 bwrap
+   5388  2116 bwrap
+   5389  1396 bwrap
+   5390 189316 WebKitWebProces
+== upgrade to 2.0.0 while it runs
+debconf: delaying package configuration, since apt-utils is not installed
+1 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+Need to get 0 B/4944 kB of archives.
+After this operation, 0 B of additional disk space will be used.
+Unpacking com.example.notebook (2.0.0) over (1.0.0) ...
+Setting up com.example.notebook (2.0.0) ...
+running Notebook after the upgrade: 5285 lrwxrwxrwx 1 spike spike 0 Dec  2 09:12 /proc/5285/exe
+run ended: exit 124 (124 = still running at the timeout)
+spar info +389.6 ms: [ae5f90ea] Bridge: document aee203c0708c33ba reported ui-ready.
+spar info +24996.3 ms: [ae5f90ea] SIGTERM: the session ends at 24996.2 ms
+spar info +24996.4 ms: [ae5f90ea] SIGTERM again: exit 143 at once at 24996.4 ms
+spar info +24996.9 ms: [ae5f90ea] session ending at 24996.9 ms
+spar info +24998.0 ms: [ae5f90ea] close request 1 sent to the page (sessionEnd) at 24998 ms
+== data and logs
+/home/spike/.local
+/home/spike/.local/share
+/home/spike/.local/share/com.example.Notebook
+/home/spike/.local/share/com.example.Notebook/logs
+/home/spike/.local/share/com.example.Notebook/instance.lock
+/home/spike/.local/share/com.example.Notebook/WebKit
+/home/spike/.local/share/com.example.Notebook/cache
+/home/spike/.local/share/com.example.Notebook/crashes
+/home/spike/.local/state
+-- /home/spike/.local/share/com.example.Notebook/logs/app.log
+2026-12-02T09:12:39.197Z INFO  Spar.Host  [ae5f90ea] Host started 15 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 0b0c82af02a5fc48.
+2026-12-02T09:12:39.260Z INFO  Spar.Host  [ae5f90ea] gtk ready at 65.1 ms
+2026-12-02T09:12:39.281Z INFO  Spar.Host  [ae5f90ea] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+2026-12-02T09:12:39.296Z WARN  Spar.Host  [ae5f90ea] System events: no system bus (Could not connect: No such file or directory); no sleep, wake, lock or unlock.
+2026-12-02T09:12:39.583Z INFO  Spar.Host  [ae5f90ea] ui-ready at 389.1 ms
+2026-12-02T09:12:39.584Z INFO  Spar.Host  [ae5f90ea] Bridge: document aee203c0708c33ba reported ui-ready.
+gio: sparnotebook:after-upgrade: Operation not supported
+09:12:39.191807849 pid=5285 format=deb-1.0.0 args=
+== remove
+ls: cannot access '/usr/lib/com.example.Notebook': No such file or directory
+ls: cannot access '/usr/share/applications/com.example.Notebook.desktop': No such file or directory
+96K	/home/spike/.local/share/com.example.Notebook

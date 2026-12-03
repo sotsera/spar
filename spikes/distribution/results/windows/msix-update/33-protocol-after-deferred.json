@@ -1,0 +1,10 @@
+﻿{
+    "target":  "sparprobe-msix:after-deferred",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:29:05.038\",\"pid\":4896,\"event\":\"start\",\"args\":\"sparprobe-msix:after-deferred\",\"version\":\"2.0.0\",\"exe\":\"C:\\\\Program Files\\\\WindowsApps\\\\com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\\\\DistProbe.exe\",\"package\":\"com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

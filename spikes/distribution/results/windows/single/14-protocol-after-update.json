@@ -1,0 +1,10 @@
+﻿{
+    "target":  "sparprobe:after-update",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:21:01.930\",\"pid\":8880,\"event\":\"start\",\"args\":\"sparprobe:after-update\",\"version\":\"2.0.0\",\"exe\":\"C:\\\\Users\\\\WDAGUtilityAccount\\\\AppData\\\\Local\\\\Programs\\\\DistProbe\\\\DistProbe.exe\",\"package\":\"\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

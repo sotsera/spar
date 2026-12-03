@@ -1,0 +1,169 @@
+spar info +2.5 ms: [e9694c22] Host started 8 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 0b0c82af02a5fc48.
+spar info +3.5 ms: [e9694c22] App id com.example.Notebook, folder /home/spike/.local/share/com.example.Notebook
+spar info +4.1 ms: [e9694c22] single instance at 4.1 ms
+spar info +26.6 ms: [e9694c22] GTK 4.18.6, WebKitGTK 2.54.3.
+spar info +29.9 ms: [e9694c22] Sandbox trial: bwrap exit 0 in 2.3 ms.
+spar info +30.3 ms: [e9694c22] prerequisites checked at 30.3 ms
+spar info +30.6 ms: [e9694c22] WebAssembly off: JSC_useWasm=false.
+spar info +40.4 ms: [e9694c22] Hardware acceleration Auto: off, GPU software (no /dev/dri), checked in 0.0 ms with 6 threads; WEBKIT_DISABLE_DMABUF_RENDERER=1, GSK_RENDERER=cairo.
+spar info +40.9 ms: [e9694c22] gpu checked at 40.9 ms
+spar info +42.5 ms: [e9694c22] theme read at 42.5 ms
+spar info +44.0 ms: [e9694c22] services built at 44 ms
+spar info +74.9 ms: [e9694c22] gtk ready at 74.9 ms
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.1' (uid=1000 pid=8899 comm="/usr/lib/com.example.Notebook/Notebook" label="kernel")
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Successfully activated service 'org.a11y.Bus'
+spar info +98.0 ms: [e9694c22] Theme light, #ffffff, from no Settings portal (GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist; GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.portal.Desktop" does not exist); GTK's settings (prefer-dark False, theme Default).
+spar info +98.7 ms: [e9694c22] Title bar drawn by the page; no frame, the view's own resize edges (no compositor).
+spar info +100.6 ms: [e9694c22] Browser data folder /home/spike/.local/share/com.example.Notebook/WebKit, cache /home/spike/.local/share/com.example.Notebook/cache/WebKit
+spar info +102.6 ms: [e9694c22] Browser settings set (0.00 ms): devtools off, GTK inspector keys off, script clipboard off, script windows off, file access off, universal file access off, data: navigation off; menu cut down, downloads denied, picker cancelled, history cancelled.
+spar info +103.3 ms: [e9694c22] web view created at 103.3 ms
+spar info +103.6 ms: [e9694c22] Heartbeat every 5000 ms.
+spar info +114.5 ms: [e9694c22] window shown at 114.5 ms
+spar warn +115.1 ms: [e9694c22] System events: no system bus (Could not connect: No such file or directory); no sleep, wake, lock or unlock.
+spar info +116.5 ms: [e9694c22] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-UIGBXymyK84DOqftSkTQob3VtHkIFfZ/CfkPY3hVTn4='; style-src 'self' 'sha256-sExYwaGgTOLvUk7eidrPE/RQA6eRYt2O66YMj8SjGyw=' 'sha256-/q0T58iYLAwoZzVktXZDWLFCioNww7bZdHqH98bGEE8='; img-src 'self'; font-src 'self'; connect-src spar://app; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; report-uri /_spar/csp-report
+spar info +117.5 ms: [e9694c22] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+spar info +118.2 ms: [e9694c22] Network: available.
+dbus-daemon[8990]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=8899 comm="/usr/lib/com.example.Notebook/Notebook" label="kernel")
+dbus-daemon[8990]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.6' (uid=1000 pid=8999 comm="/usr/bin/xdg-dbus-proxy --args=23" label="kernel")
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.portal.Documents' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Successfully activated service 'org.freedesktop.portal.Documents'
+fuse: device not found, try 'modprobe fuse' first
+error: fuse init failed: Can't mount path /tmp/spike-run/doc
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.955: Document portal fuse mount point unknown: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name :1.9 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.956: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9054): Gtk-WARNING **: 09:11:44.962: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.970: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.971: Choosing gtk.portal for org.freedesktop.impl.portal.Settings as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9058): Gtk-WARNING **: 09:11:44.977: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.980: Failed to create settings proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.980: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.981: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9060): Gtk-WARNING **: 09:11:44.987: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.989: Failed to create file chooser proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.990: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.990: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9062): Gtk-WARNING **: 09:11:44.997: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.998: Failed to create app chooser proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.999: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:44.999: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9064): Gtk-WARNING **: 09:11:45.006: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.008: Failed to create print proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.008: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.009: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9066): Gtk-WARNING **: 09:11:45.015: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.017: Failed to create notification proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.018: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.018: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9068): Gtk-WARNING **: 09:11:45.025: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.027: Failed to create inhibit proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.028: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.028: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9070): Gtk-WARNING **: 09:11:45.035: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.037: Failed to create access proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.038: No skeleton to export
+[W][09:11:45.039033] pw.conf      | [          conf.c: 1182 try_load_conf()] can't load config client.conf: No such file or directory
+[E][09:11:45.039279] pw.conf      | [          conf.c: 1215 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.039: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9072): Gtk-WARNING **: 09:11:45.045: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.048: Failed to create access proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.049: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.049: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9074): Gtk-WARNING **: 09:11:45.055: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.057: Failed to create account proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.058: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.058: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9076): Gtk-WARNING **: 09:11:45.065: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.067: Failed to create email proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.068: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.068: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.7' (uid=1000 pid=9035 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+
+(xdg-desktop-portal-gtk:9078): Gtk-WARNING **: 09:11:45.075: cannot open display: 
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Activated service 'org.freedesktop.impl.portal.desktop.gtk' failed: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.077: Failed to create dynamic_launcher proxy: Error calling StartServiceByName for org.freedesktop.impl.portal.desktop.gtk: Process org.freedesktop.impl.portal.desktop.gtk exited with status 1
+
+(/usr/libexec/xdg-desktop-portal:9035): xdg-desktop-portal-WARNING **: 09:11:45.078: No skeleton to export
+dbus-daemon[8884]: [session uid=1000 pid=8884 pidfd=5] Successfully activated service 'org.freedesktop.portal.Desktop'
+spar info +296.5 ms: [e9694c22] page committed at 296.5 ms
+spar info +297.1 ms: [e9694c22] Bridge: document 152093f32789b83c opened.
+spar info +297.4 ms: [e9694c22] Heartbeat armed for the new document.
+spar info +328.6 ms: [e9694c22] first bridge message at 328.6 ms
+spar info +329.6 ms: [e9694c22] first bridge reply at 329.6 ms
+spar info +360.7 ms: [e9694c22] ui-ready at 360.7 ms
+spar info +361.2 ms: [e9694c22] Bridge: document 152093f32789b83c reported ui-ready.
+spar info +24996.5 ms: [e9694c22] SIGTERM: the session ends at 24996.5 ms
+spar info +24996.6 ms: [e9694c22] SIGTERM again: exit 143 at once at 24996.6 ms
+spar info +24997.1 ms: [e9694c22] session ending at 24997.1 ms
+spar info +24998.2 ms: [e9694c22] close request 1 sent to the page (sessionEnd) at 24998.2 ms

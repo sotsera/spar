@@ -1,0 +1,13 @@
+glibc floor: GLIBC_2.34
+needed:
+  libm.so.6
+  libc.so.6
+  ld-linux-x86-64.so.2
+loaded at run time (dlopen):
+  libgio-2.0.so.0
+  libglib-2.0.so.0
+  libgobject-2.0.so.0
+  libgtk-4.so.1
+  libjavascriptcoregtk-6.0.so.1
+  libsoup-3.0.so.0
+  libwebkitgtk-6.0.so.4
