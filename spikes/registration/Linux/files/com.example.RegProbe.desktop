@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=RegProbe
-Comment=The registration spike's probe
-Exec=regprobe %u
-Icon=com.example.RegProbe
-Terminal=false
-MimeType=x-scheme-handler/sparreg;application/x-sparreg;
-DBusActivatable=true

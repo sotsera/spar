@@ -1,6 +1,8 @@
 # Spike: registration, links, file types and notifications
 
-Run 2026-12-04 (decision "M4b's decide-first questions", item 2). Questions:
+Run 2026-12-04 (decision "M4b's decide-first questions", item 2). Moved here from `spikes/registration/` when its
+proposals were accepted (decision "The registration spike's proposals"); the probe and the drivers (`Probe/`,
+`Windows/`, `Linux/`) are in git history at commit 90287e1 under `spikes/registration/`. Questions:
 - What does a bare executable's per-user registration cost a standard user (no administrator rights), what does it
   leave, and does its removal work through the installed-apps entry, also with that Settings page hidden by policy?
 - Can a NativeAOT app show a toast through hand-written WinRT COM, at what size, and how does a click on the toast or on

@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=com.example.RegProbe
-Exec=/app/bin/regprobe --gapplication-service

@@ -1321,7 +1321,7 @@ Known:
     not, and a notification shows and its click reaches the app, through its black-box tests. GNOME's and KDE's
     notifications and the Flatpak's exports on a real desktop are checks that need the user.
 
-**Step 1, the spike:** run 2026-12-04 (`spikes/registration/RESULTS.md`): every link, file type and toast click reached
+**Step 1, the spike:** run 2026-12-04 (`docs/evidence/registration/RESULTS.md`): every link, file type and toast click reached
 the app as a standard user on the bare executable, the MSIX and the MSI, and the Flatpak got links, files and
 notification clicks, running and not. The user accepted its ten proposals (decision "The registration spike's
 proposals"): toast clicks through a COM activator, the bare executable's notification keys written on start, the portal

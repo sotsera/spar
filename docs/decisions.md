@@ -6895,3 +6895,6 @@ The user accepted all ten proposals:
 
 The spike stays in `spikes/registration/` until it is committed; its `RESULTS.md` and `results/` then move to
 `docs/evidence/registration/`, with the commit that holds its code named there.
+
+Moved the same day: the spike's `RESULTS.md` and `results/` are in `docs/evidence/registration/`, and its probe and
+drivers are in git history at commit 90287e1 under `spikes/registration/`.
