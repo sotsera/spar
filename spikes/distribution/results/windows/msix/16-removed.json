@@ -1,0 +1,25 @@
+﻿{
+    "hkcu":  [
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\.sparnote",
+                     "values":  {
+
+                                }
+                 }
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+
+                  ],
+    "packages":  [
+
+                 ],
+    "folders":  [
+
+                ]
+}

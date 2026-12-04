@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Spar.Hosting;
 using Spar.Logging;
 using Spar.Runtime;
+using Spar.Upgrades;
 
 namespace Spar;
 
@@ -91,8 +92,21 @@ internal sealed class SparTestSession
             // The test's overrides run last, after the app's registrations and Spar's defaults.
             ConfigureServices?.Invoke(services);
             SparExternalGuard.Apply(services, AllowedExternals);
-            app = SparRunningApp.Build(services, catalog, folders, CreateLog);
+
+            // The version check of every host, on the test's data root: a refusal and a failed upgrade reach the test.
+            var upgrade = AppUpgrade.Check(builder, catalog.AppVersion, folders.DataRoot, _ => { }, _ => { });
+            if (upgrade.Refusal is { } newerData)
+            {
+                throw new StartupProblemException(newerData);
+            }
+
+            app = upgrade.Build(() => SparRunningApp.Build(services, catalog, folders, CreateLog));
             Built?.Invoke(app);
+        }
+        catch (StartupProblemException problem)
+        {
+            _started.TrySetException(problem);
+            return problem.Problem.ExitCode;
         }
         catch (Exception exception)
         {

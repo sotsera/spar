@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The probe as an MSIX package (RESULTS.md): a full-trust desktop app with a protocol and a file type. The driver
+     replaces VERSION and APP. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="com.example.DistProbe" Publisher="CN=Spar Spike" Version="VERSION" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>DistProbe</DisplayName>
+    <PublisherDisplayName>Spar spike</PublisherDisplayName>
+    <Logo>Assets\Logo50.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19045.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="APP" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="DistProbe" Description="The distribution spike's probe" BackgroundColor="transparent"
+        Square150x150Logo="Assets\Logo150.png" Square44x44Logo="Assets\Logo44.png" />
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="sparprobe-msix">
+            <uap:DisplayName>DistProbe link</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="sparnote">
+            <uap:DisplayName>DistProbe note</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.sparnote</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -1,0 +1,27 @@
+11:06:16.046 exit 0 {   "Id": "63e3475f-bbe9-40fb-9c83-695492ac2f12" } 
+11:06:16.453 ready as System after 407 ms
+11:06:16.904 exit 0 {   "ExitCode": 0 } 
+11:06:19.836 ready as ExistingLogin after 2907 ms
+11:06:25.242 exit 0 {   "ExitCode": 0 } 
+11:06:25.715 trust the certificate (guest): 472 ms exit 0 {   "ExitCode": 0 } 
+11:06:31.686 00-install: 5970 ms exit 0 {   "ExitCode": 0 } 
+11:06:32.105 exit 0 {   "ExitCode": 0 } 
+11:06:55.265 exit 0 {   "ExitCode": 0 } 
+11:06:58.690 data 10-packaged: 3425 ms exit 0 {   "ExitCode": 0 } 
+11:07:02.093 exit 0 {   "ExitCode": 0 } 
+11:07:02.572 exit 0 {   "ExitCode": 0 } 
+11:07:11.504 exit 0 {   "ExitCode": 0 } 
+11:07:11.937 exit 0 {   "ExitCode": 0 } 
+11:07:12.512 exit 0 {   "ExitCode": 0 } 
+11:07:36.001 data 11-bare: 3481 ms exit 0 {   "ExitCode": 0 } 
+11:07:39.266 exit 0 {   "ExitCode": 0 } 
+11:07:39.724 exit 0 {   "ExitCode": 0 } 
+11:07:48.621 exit 0 {   "ExitCode": 0 } 
+11:07:49.064 exit 0 {   "ExitCode": 0 } 
+11:08:12.235 exit 0 {   "ExitCode": 0 } 
+11:08:15.740 data 12-packaged-again: 3504 ms exit 0 {   "ExitCode": 0 } 
+11:08:16.195 exit 0 {   "ExitCode": 0 } 
+11:08:25.062 exit 0 {   "ExitCode": 0 } 
+11:08:30.505 13-remove: 5443 ms exit 0 {   "ExitCode": 0 } 
+11:08:34.983 data 14-removed: 4477 ms exit 0 {   "ExitCode": 0 } 
+11:08:35.952 exit 0  

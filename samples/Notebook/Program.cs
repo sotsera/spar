@@ -44,6 +44,9 @@ var app = SparApplication.Create(args, spar =>
     // A file written before the theme came in has none, and takes the default's: the system's.
     spar.Settings(new NotebookSettings(ViewMode.Split, LastPage: null, Theme.System));
 
+    // Pages an older Notebook kept as plain Markdown files get 2.0's front matter, once, before any window (3.23).
+    spar.OnUpgrade(PageUpgrade.RunAsync);
+
     // Off unless OTEL_EXPORTER_OTLP_ENDPOINT is set, as when the Aspire dashboard starts the app.
     spar.Telemetry();
 });

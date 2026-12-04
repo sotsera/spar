@@ -1,0 +1,50 @@
+{
+  "label": "10-installed-1.2.0",
+  "folders": [
+    {
+      "folder": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\Spar Window Host",
+      "exists": true,
+      "files": [
+        "WindowHost.exe 6818304 1.2.0.0"
+      ]
+    },
+    {
+      "folder": "C:\\Program Files\\Spar Window Host",
+      "exists": false,
+      "files": []
+    }
+  ],
+  "shortcuts": [
+    {
+      "link": "C:\\Users\\WDAGUtilityAccount\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Spar Window Host.lnk",
+      "target": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\Spar Window Host\\WindowHost.exe"
+    }
+  ],
+  "startApps": [
+    "Spar Window Host | com.example.tests.WindowHost"
+  ],
+  "sparKeys": [
+    {
+      "key": "HKCU:\\Software\\Spar\\com.example.tests.WindowHost",
+      "installer": "msi"
+    },
+    {
+      "key": "HKLM:\\Software\\Spar\\com.example.tests.WindowHost",
+      "installer": null
+    }
+  ],
+  "uninstall": [
+    {
+      "root": "HKLM:",
+      "key": "{202E9AA7-7D8E-4C92-9352-844B369C694B}",
+      "version": "1.2.0",
+      "publisher": "Contoso",
+      "icon": null,
+      "comments": "Spar window tests",
+      "location": ""
+    }
+  ],
+  "processes": [],
+  "appVersion": null,
+  "dataRootExists": false
+}

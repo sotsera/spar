@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The distribution spike's app (RESULTS.md): every format installs this executable. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ProbeVersion Condition="'$(ProbeVersion)' == ''">1.0.0</ProbeVersion>
+    <Version>$(ProbeVersion)</Version>
+    <AssemblyVersion>$(ProbeVersion).0</AssemblyVersion>
+  </PropertyGroup>
+</Project>

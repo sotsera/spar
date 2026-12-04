@@ -1,0 +1,36 @@
+Emptying app dir '/home/spar/flatpak/build'
+Downloading sources
+Starting build of com.example.tests.WindowHost
+Cache miss, checking out last cache hit
+========================================================================
+Building module app in /home/spar/flatpak/state/build/app-1
+========================================================================
+Running: mkdir -p /app/lib/com.example.tests.WindowHost /app/bin
+Running: cp -a app/. /app/lib/com.example.tests.WindowHost/
+Running: ln -s ../lib/com.example.tests.WindowHost/WindowHost /app/bin/WindowHost
+Running: install -Dm644 com.example.tests.WindowHost.desktop /app/share/applications/com.example.tests.WindowHost.desktop
+Running: install -Dm644 com.example.tests.WindowHost.metainfo.xml /app/share/metainfo/com.example.tests.WindowHost.metainfo.xml
+Running: install -Dm644 com.example.tests.WindowHost.png /app/share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png
+Committing stage build-app to cache
+Cleaning up
+Running appstreamcli compose
+Only accepting components: com.example.tests.WindowHost, com.example.tests.WindowHost.desktop
+Processing directory: /home/spar/flatpak/build/files
+Composing metadata...
+Success!
+Committing stage cleanup to cache
+Finishing app
+Exporting share/applications/com.example.tests.WindowHost.desktop
+Exporting share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png
+Exporting share/metainfo/com.example.tests.WindowHost.metainfo.xml
+Please review the exported files and the metadata
+Committing stage finish to cache
+Exporting com.example.tests.WindowHost to repo
+Commit: 8f8b9a3156243acde33be60ef144b72520b7b76eaa93a4385648d5fa89f0a2d1
+Metadata Total: 53
+Metadata Written: 9
+Content Total: 13
+Content Written: 3
+Content Bytes Written: 2688 (2.7?kB)
+Pruning cache
+TIME 515 ms exit 0: flatpak-builder --user --disable-rofiles-fuse --force-clean --repo=/home/spar/flatpak/repo --state-dir=/home/spar/flatpak/state /home/spar/flatpak/build com.example.tests.WindowHost.yml

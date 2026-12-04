@@ -328,6 +328,9 @@ Spar.Testing | Spar.Testing.TestDataRoots.Run | readonly | The run's folder name
 Spar.Testing | Spar.Testing.TestDataRoots.s_next | writable | A counter changed only with Interlocked.Increment, so each app instance gets a data root of its own.
 Spar.Testing | Spar.Testing.SparTestCleanup.Watched | readonly | A ConcurrentDictionary keyed by each test's own id: a test's stop failures and its Surface trait are kept under its id and removed by its hook, so no two tests share an entry.
 Spar.Testing | Spar.Testing.SparTestCleanup.s_currentTest | writable | How the test framework names the current test, set once with Interlocked.CompareExchange by the teardown hook; one framework runs a test process, so the same function serves every app in it.
+Spar.Testing | Spar.Testing.WindowTurns.Gate | readonly | The lock that guards the turns below; never replaced.
+Spar.Testing | Spar.Testing.WindowTurns.Waiting | readonly | The Linux tests waiting for their turn on the test process's one display, each under its own id, changed only under Gate; the display is the process's, so its queue is too, and each test's hook takes its entries out.
+Spar.Testing | Spar.Testing.WindowTurns.s_holder | writable | The id of the test whose windows the Linux test display shows, changed only under Gate and passed on by that test's hook; one display per test process, by design.
 Spar.Testing | Spar.Testing.TestDataRoots.ProfilesBase | readonly | A Lazy of the window tests' profiles folder under artifacts/, computed once, thread-safe; the same for every app in the run by design (each test process takes a root of its own under it).
 Spar.Testing | Spar.Testing.TestDataRoots.HomesBase | readonly | A Lazy of the Linux window tests' homes folder under artifacts/, computed once, thread-safe; the same for every app in the run by design (each test process takes a root of its own under it).
 Spar.Testing | Spar.Testing.KeyboardLayout.Named | readonly | A FrozenDictionary of the named keys, filled once, read only.
@@ -404,11 +407,34 @@ Spar.Generator | Spar.Generator.WindowColorsModel.<Default>k__BackingField | rea
 Spar.Sdk.Tasks | Spar.Hosting.SparContentTypes.ByExtension | readonly | The runtime's content-type table, linked in: filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ClientDocs.KeyFormat | readonly | An immutable SymbolDisplayFormat.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ContractSource.ReferenceCache | readonly | A ConcurrentDictionary of metadata references keyed by file path, time and size (decision "Client step"): thread-safe, and a key names one file's bytes, so projects may share entries.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.Crc32.Table | readonly | PNG's CRC table, filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.IconFile.Sizes | readonly | The icon file's sizes, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.ImageScaler.ToLinear | readonly | The sRGB-to-linear table, filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.PngReader.Passes | readonly | Adam7's seven passes, an array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.FileLease.Timeout | readonly | A TimeSpan constant.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.FlatpakPackage.DefaultPermissions | readonly | The Flatpak sandbox's default permissions, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.LinuxPackage.IconSizes | readonly | The hicolor icon sizes, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.LinuxPackage.MainCategories | readonly | The menu's main categories, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.LinuxTree.SymbolExtensions | readonly | An array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.MsiSource.UpgradeNamespace | readonly | The namespace GUID of MSI upgrade codes, a value set once.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.MsixManifest.Logos | readonly | The MSIX logos' files and sizes, an array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.SparMsiSource.SymbolExtensions | readonly | An array filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.SparMsixLayout.SymbolExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Pack.FrontendPack.SecretExtensions | readonly | An array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Pack.FrontendPack.SecretNames | readonly | An array filled once, read only.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__BranchName_2.Instance | readonly | The regex generator's singleton for FlatpakPackage's runtime-branch pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__CategoryName_4.Instance | readonly | The regex generator's singleton for LinuxPackage's menu-category pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__DebianName_3.Instance | readonly | The regex generator's singleton for LinuxPackage's package-name pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__FinishArgument_1.Instance | readonly | The regex generator's singleton for FlatpakPackage's permission pattern: immutable, thread-safe.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Identifier_0.Instance | readonly | The regex generator's singleton for ModuleEmitter's identifier pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__PackageVersionPattern_5.Instance | readonly | The regex generator's singleton for LinuxPackage's version pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__SubjectPattern_6.Instance | readonly | The regex generator's singleton for MsixManifest's certificate-subject pattern: immutable, thread-safe.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_asciiLettersAndDigitsAndDash | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_asciiLettersAndDigitsAndDashDotUnderscore | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_20000000000000FEFFFF07 | readonly | The regex generator's character-class data: immutable.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_1000FF03FEFFFF87FEFFFF07 | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_48FF03FEFFFF07FEFFFF47 | readonly | The regex generator's character-class data: immutable.
+Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_ascii_68FF0300000000FEFFFF07 | readonly | The regex generator's character-class data: immutable.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_defaultTimeout | readonly | The regex generator's timeout, read once from AppContext.
 Spar.Sdk.Tasks | System.Text.RegularExpressions.Generated.<RegexGenerator_g>F{file}__Utilities.s_hasTimeout | readonly | The regex generator's timeout flag, as above.
 

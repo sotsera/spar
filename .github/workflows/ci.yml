@@ -190,11 +190,79 @@ jobs:
         if: matrix.lane == 'build-tests'
         run: dotnet test --project tests/Spar.BuildTests
 
+      - name: rpmbuild for the rpm package (Linux)
+        # The deb's dpkg-deb comes with Ubuntu; the rpm's rpmbuild is in Ubuntu's rpm package.
+        if: matrix.lane == 'package-tests' && runner.os == 'Linux'
+        run: command -v rpmbuild || { sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm; }
+
+      - name: flatpak-builder and the GNOME runtime for the Flatpak (Linux)
+        # The Flatpak test is skipped without them. The runtime and its SDK, about 4 GB on disk, from Flathub, go to the runner
+        # user's own installation, as the packages guide installs them; Spar never installs them itself.
+        if: matrix.lane == 'package-tests' && runner.os == 'Linux'
+        run: |
+          command -v flatpak-builder || { sudo apt-get update && sudo apt-get install -y --no-install-recommends flatpak flatpak-builder; }
+          # Flathub's CDN failed once with "Number of redirects hit maximum amount": three tries, 30 s apart.
+          retry() { for try in 1 2 3; do "$@" && return 0; [ "$try" = 3 ] || sleep 30; done; return 1; }
+          retry flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          retry flatpak install --user --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
+
       - name: Package tests (Spar from its own packages, in a consumer outside the repository)
         # Listed in Spar.slnx but not built or run with it: it packs Spar into a feed of its own and builds an app from it
         # in a temporary folder.
         if: matrix.lane == 'package-tests'
         run: dotnet test --project tests/Spar.PackageTests
+
+      - name: The Notebook in every Windows format (exe, msix, msi)
+        # The exit's proof of M4a: the sample published by the SDK into each format. The MSIX must be signed, so a test
+        # certificate is made here for this run only (its subject the sample's SparMsixPublisher), trusted nowhere; the
+        # installs themselves run in Windows Sandbox (tests/Spar.SandboxTests, job notebook/Install).
+        if: matrix.lane == 'package-tests' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $key = [Security.Cryptography.RSA]::Create(3072)
+          $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Spar Samples', $key,
+            [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          $usage = [Security.Cryptography.OidCollection]::new()
+          $usage.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3')) | Out-Null
+          $request.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($usage, $false))
+          $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(2))
+          $Env:SPAR_NOTEBOOK_SIGNING_PASSWORD = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(16))
+          Write-Output "::add-mask::$Env:SPAR_NOTEBOOK_SIGNING_PASSWORD"
+          $pfx = Join-Path $Env:RUNNER_TEMP 'notebook.pfx'
+          [IO.File]::WriteAllBytes($pfx, $certificate.Export('Pfx', $Env:SPAR_NOTEBOOK_SIGNING_PASSWORD))
+
+          # signtool from the build tools the MSIX publish restores, at the version Directory.Packages.props pins.
+          dotnet restore samples/Notebook -p:SparPackages=msix
+          $version = ([xml](Get-Content Directory.Packages.props)).Project.ItemGroup.PackageVersion |
+            Where-Object Include -eq 'Microsoft.Windows.SDK.BuildTools' | ForEach-Object Version
+          $packages = if ($Env:NUGET_PACKAGES) { $Env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget\packages' }
+          $sdk = (($version -split '\.')[0..2] -join '.') + '.0'
+          $signtool = Join-Path $packages "microsoft.windows.sdk.buildtools\$version\bin\$sdk\x64\signtool.exe"
+
+          $Env:SparPackages = 'exe;msix;msi'
+          $Env:SparSignCommand = "`"$signtool`" sign /fd SHA256 /f `"$pfx`" /p %SPAR_NOTEBOOK_SIGNING_PASSWORD% {file}"
+          dotnet publish samples/Notebook -c Release -nologo
+          $published = $LASTEXITCODE
+          Remove-Item $pfx
+          if ($published -ne 0) { exit $published }
+          Get-ChildItem samples/Notebook/bin/Production/packages | Format-Table Name, Length
+
+      - name: The Notebook in every Linux format (deb, rpm, flatpak)
+        # The tools are the package tests' (rpmbuild, flatpak-builder and the GNOME runtime, installed above); the installs
+        # run in stock containers and the CI image (eng/notebook-packages/).
+        if: matrix.lane == 'package-tests' && runner.os == 'Linux'
+        run: |
+          dotnet publish samples/Notebook -c Release -r linux-x64 -p:SparPackages=deb%3Brpm%3Bflatpak -nologo
+          ls -l samples/Notebook/bin/Production/packages
+
+      - name: The Notebook's packages
+        if: matrix.lane == 'package-tests'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notebook-packages-${{ matrix.os }}
+          path: samples/Notebook/bin/Production/packages/
+          if-no-files-found: error
+          retention-days: 14
 
       # No Windows Sandbox step: tests/Spar.SandboxTests needs Windows Sandbox, a feature of Windows 11 Pro, Enterprise
       # and Education that hosted runners (Windows Server) do not have. It is a local or self-hosted lane, listed in

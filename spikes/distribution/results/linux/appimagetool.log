@@ -1,0 +1,46 @@
+appimagetool, continuous build (git version 11d54c9), build 370 built on 2026-11-06 00:47:16 UTC
+WARNING: gpg2 or gpg command is missing, please install it if you want to create digital signatures
+
+Using architecture x86_64
+/tmp/Notebook.AppDir should be packaged as /out/Notebook-x86_64.AppImage
+Creating .DirIcon symlink based on information from desktop file
+Generating squashfs...
+Downloading runtime file from https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+Downloaded runtime binary of size 944632
+Parallel mksquashfs: Using 32 processors
+Creating 4.0 filesystem on /out/Notebook-x86_64.AppImage, block size 131072.
+[===============================================================|] 107/107 100%
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 5624.06 Kbytes (5.49 Mbytes)
+	44.34% of uncompressed filesystem size (12684.12 Kbytes)
+Inode table size 551 bytes (0.54 Kbytes)
+	49.11% of uncompressed inode table size (1122 bytes)
+Directory table size 275 bytes (0.27 Kbytes)
+	47.66% of uncompressed directory table size (577 bytes)
+Number of duplicate files found 2
+Number of inodes 22
+Number of files 8
+Number of fragments 1
+Number of symbolic links 1
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 13
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+Embedding ELF...
+Marking the AppImage as executable...
+Embedding MD5 digest
+Success
+
+Please consider submitting your AppImage to appimage.github.io, the crowd-sourced
+central directory of available AppImages, by opening a pull request
+at https://github.com/AppImage/appimage.github.io

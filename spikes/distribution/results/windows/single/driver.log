@@ -1,0 +1,20 @@
+09:20:10.654 exit 0 {   "Id": "5e14d652-3e42-43fd-827d-76030094fea7" } 
+09:20:10.973 ready as System after 317 ms
+09:20:11.279 exit 0 {   "ExitCode": 0 } 
+09:20:14.182 ready as ExistingLogin after 2882 ms
+09:20:19.477 exit 0 {   "ExitCode": 0 } 
+09:20:26.708 step snapshot 00-clean: 7230 ms exit 0 {   "ExitCode": 0 } 
+09:20:31.630 step toast 01-toast-unregistered: 4922 ms exit 0 {   "ExitCode": 0 } 
+09:20:31.929 copy: 299 ms exit 0 {   "ExitCode": 0 } 
+09:20:32.286 register: 357 ms exit 0 {   "ExitCode": 0 } 
+09:20:36.798 step snapshot 10-registered: 4511 ms exit 0 {   "ExitCode": 0 } 
+09:20:41.739 step toast 11-toast-registered: 4940 ms exit 0 {   "ExitCode": 0 } 
+09:20:48.651 step open 12-protocol: 6912 ms exit 0 {   "ExitCode": 0 } 
+09:20:55.518 step open 13-file: 6867 ms exit 0 {   "ExitCode": 0 } 
+09:20:55.812 exit 0 {   "ExitCode": 0 } 
+09:20:59.097 overwrite while running: 278 ms exit 0 {   "ExitCode": 1 } 
+09:20:59.444 rename while running, then copy: 346 ms exit 0 {   "ExitCode": 0 } 
+09:21:06.401 step open 14-protocol-after-update: 6957 ms exit 0 {   "ExitCode": 0 } 
+09:21:06.696 unregister: 295 ms exit 0 {   "ExitCode": 0 } 
+09:21:11.541 step snapshot 15-unregistered: 4844 ms exit 0 {   "ExitCode": 0 } 
+09:21:12.313 exit 0  

@@ -73,6 +73,17 @@ var app = SparApplication.Create(args, spar =>
 
     spar.Services.AddSingleton<Activity>();
 
+    // The upgrade hook (docs/app-model.md 3.23), noted for the tests; --fail-upgrade makes it fail, for exit code 11.
+    spar.OnUpgrade((from, to, services) =>
+    {
+        if (args.Contains("--fail-upgrade"))
+        {
+            throw new InvalidOperationException("The test asked the upgrade to fail.");
+        }
+
+        services.GetRequiredService<Activity>().Noted($"upgrade {from} to {to}");
+    });
+
     // --crash-on-request ends the process when a test writes crash-request in its data folder: "exception" throws on a
     // thread of its own (a crash record), "failfast" calls Environment.FailFast (nothing written; the next start records
     // the unexpected end). Only on request: a crash on the developer's desktop leaves a Windows Error Reporting report.

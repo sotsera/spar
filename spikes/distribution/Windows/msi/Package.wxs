@@ -1,0 +1,54 @@
+<!-- The probe as an MSI (RESULTS.md), built with WiX 6: -d Scope=perUser|perMachine -d Version=x.y.z -d Payload=<folder>.
+     HKMU is HKCU for a per-user install and HKLM for a per-machine one. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="DistProbe" Manufacturer="Spar spike" Version="$(Version)" Scope="$(Scope)"
+    UpgradeCode="6F4B8F2E-6A43-4D0E-9A8C-2A7E2B8E1F01">
+    <MajorUpgrade DowngradeErrorMessage="A newer DistProbe is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Feature Id="Main">
+      <ComponentGroupRef Id="Probe" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <?if $(Scope) = perUser ?>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="DistProbe" />
+      </Directory>
+    </StandardDirectory>
+    <?else?>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="DistProbe" />
+    </StandardDirectory>
+    <?endif?>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="Probe" Directory="INSTALLFOLDER">
+      <Component Id="ProbeExe" Guid="7A0C4E1B-3F5D-4C2A-9B8E-1D6F0A2C3B4D">
+        <File Id="DistProbeExe" Source="$(Payload)\DistProbe.exe" KeyPath="yes">
+          <Shortcut Id="StartMenu" Name="DistProbe" Directory="ProgramMenuFolder" Advertise="no" WorkingDirectory="INSTALLFOLDER">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="com.example.DistProbe" />
+          </Shortcut>
+        </File>
+        <RegistryKey Root="HKMU" Key="Software\Classes\sparprobe">
+          <RegistryValue Value="URL:DistProbe" Type="string" />
+          <RegistryValue Name="URL Protocol" Value="" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#DistProbeExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\.sparnote">
+          <RegistryValue Value="com.example.DistProbe.sparnote" Type="string" />
+          <RegistryValue Key="OpenWithProgids" Name="com.example.DistProbe.sparnote" Value="" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\com.example.DistProbe.sparnote">
+          <RegistryValue Value="DistProbe note" Type="string" />
+          <RegistryValue Name="AppUserModelID" Value="com.example.DistProbe" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#DistProbeExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\AppUserModelId\com.example.DistProbe">
+          <RegistryValue Name="DisplayName" Value="DistProbe" Type="string" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

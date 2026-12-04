@@ -8,7 +8,7 @@ namespace Spar.PackageTests;
 /// <c>csharp</c> block after <c>&lt;!-- code-snippet: name --&gt;</c>, comments the documentation site does not show. The
 /// tests add the project blocks to new apps' project files as a guide tells an author to, before <c>&lt;/Project&gt;</c>.
 /// The publishing-choices guide (<c>docs/guide/publishing-choices.md</c>) has project blocks; the telemetry guide
-/// (<c>docs/guide/telemetry.md</c>) has both.
+/// (<c>docs/guide/telemetry.md</c>) has both. The packages guide (<c>docs/guide/packages.md</c>) has project blocks.
 /// </summary>
 internal static class GuideSnippets
 {
@@ -21,12 +21,17 @@ internal static class GuideSnippets
     public const string TelemetryPackage = "telemetry-package";
     public const string TelemetryProgram = "telemetry-program";
     public const string AspireAppHost = "aspire-apphost";
+    public const string PackageFacts = "package-facts";
+    public const string MsiWix = "msi-wix";
 
     /// <summary>The guide's path in the repository.</summary>
     public static string Page(string repository) => Path.Combine(repository, "docs", "guide", "publishing-choices.md");
 
     /// <summary>The telemetry guide's path in the repository.</summary>
     public static string TelemetryPage(string repository) => Path.Combine(repository, "docs", "guide", "telemetry.md");
+
+    /// <summary>The packages guide's path in the repository.</summary>
+    public static string PackagesPage(string repository) => Path.Combine(repository, "docs", "guide", "packages.md");
 
     /// <summary>Every block of the publishing-choices guide, by name.</summary>
     public static IReadOnlyDictionary<string, string> Read(string repository) => ReadPage(Page(repository));
@@ -130,6 +135,10 @@ public sealed class GuideSnippetTests(Consumer consumer) : IDisposable
 
         Assert.Equal(tested.Order(StringComparer.Ordinal), GuideSnippets.ReadPage(GuideSnippets.TelemetryPage(consumer.Repository)).Keys.Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public void Every_block_of_the_packages_guide_is_built_by_a_test() =>
+        Assert.Equal([GuideSnippets.MsiWix, GuideSnippets.PackageFacts], GuideSnippets.ReadPage(GuideSnippets.PackagesPage(consumer.Repository)).Keys.Order(StringComparer.Ordinal));
 
     public void Dispose() => consumer.Report(TestContext.Current.TestState?.Result == TestResult.Passed);
 }

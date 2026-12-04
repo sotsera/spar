@@ -127,6 +127,8 @@ Agents run nothing here unattended: each check needs the user present, real hard
 | M3f's printing on Windows: `print.show()` and `window.print()` with a real printer or "Microsoft Print to PDF", the answer after printing and after Cancel, and the printed page against the screen (the Notebook's Ctrl+P prints the page's preview alone) | A printer and the user's own choice in the dialog; the Sandbox has no printer | decision "M3f: the system-services spike's proposals" |
 | On a real Linux desktop: M3f's print dialog through the portal (accepted and cancelled), which idle inhibitor (logind's `idle` or the portal's `Inhibit`) GNOME and KDE honour for `KeepAwake`, real sleep and lock through logind, and a dock's badge and progress (the Unity `LauncherEntry` signal) | A desktop session with a portal, logind and a dock, not reachable from the CI image or WSL | decision "M3f: the system-services spike's proposals" |
 | M3f's drawn taskbar badge at 125 %, 150 % and 200 %, and a metered connection reported as metered | Needs the user's display scaling and a connection the user marks metered | decision "M3f: the system-services spike's proposals" |
+| The M4a Flatpak on a real GNOME or KDE desktop (installed from the bundle with `flatpak install --user`, then removed): the menu entry and its icon, the window under Wayland, the tray icon through the sandbox's `StatusNotifierItem-2-1` name, "show in folder" through the file manager, open and save dialogs through the portal, the Settings portal's theme, logind's sleep and lock signals, a software centre's page from the metainfo | Desktops, portals and a tray host not reachable from a container; the container run had no portal, no tray and no system bus for the app | `docs/evidence/m4a-flatpak.md` |
+| The M4a exit's signing with the user's own code-signing certificate or Trusted Signing account: `SparSignCommand` with `signtool` or `dotnet sign`, the Notebook's `exe`, `msix` and `msi` signed, the signature and its timestamp checked (`Get-AuthenticodeSignature`), and the MSIX installed where the certificate's root is trusted without adding it by hand | The certificate or the account and its credentials are the user's; the runs so far used a certificate made for the run | `docs/evidence/m4a-exit.md` |
 
 ### Definition of done
 
@@ -1109,6 +1111,122 @@ Known:
     migrates its data, a notification, a deep link and a file association opening it; the SQL Server tool built from
     Spar's published packages; the checks that need the user at the PC listed with M4's own (a real update on your
     machine, signing with your certificate, Windows 10).
+
+#### M4a: distribution and upgrades
+
+The formats chosen from the distribution spike (decisions "Windows distribution: MSIX, the single executable and an
+MSI", "The bare executable registers itself only when the app opts in" and "The distribution spike's other proposals"),
+built by Spar's SDK; upgrades and data migration (decision "M4's decide-first questions", item 4); the signing hook
+(item 6); Spar's own packages published (item 6). The registration features themselves (notifications, deep links,
+file types, the bare executable's self-registration, the Linux desktop file's use) are M4b's.
+
+Known:
+- **Built already:** NativeAOT single executables on both OSes; `SparAppId` (SPAR130) and `SparAppName` (the
+  assembly's name by default) as project properties the generator sees; the exit codes 0 and 2–10 (plan section 3,
+  "Missing prerequisites"); settings files with a schema version and migration per record (M3b); the installation file
+  beside the executable (M3b); the tray's icon, a PNG the build embeds, identified in Production by a GUID made from the
+  app id (M3e). No app icon: the executable carries none, and nothing makes the icons a package needs.
+- **Measured** (`spikes/distribution/RESULTS.md`): each format's install, registration, update of a running app and
+  removal on Windows Sandbox and stock Ubuntu 24.04, Debian 13 and Fedora 43 containers; sizes and signing times; MSIX
+  moving the data root into the package; the signed MSI's 120 s offline; `desktop-file-utils` needed for GIO handlers;
+  Spar's `bwrap` trial failing inside Flatpak; the Linux publish carrying `Spar.Windows.pdb`. The spike called
+  makeappx and signtool from an installed Windows SDK and WiX 6.0.2 as a local .NET tool.
+- **Not measured:** the MSIX manifest's opt-out of the data-root redirection; makeappx, signtool and WiX taken from
+  NuGet packages in an app's build, with no Windows SDK installed; a moved bare executable's tray icon (Windows ties a
+  tray GUID to the executable's path, pitfall "notification-area icon"); a standard user (M4b's check).
+- **Names on nuget.org** (2026-12-03): `Spar`, `Spar.Sdk`, `Spar.Tool`, `Spar.Testing`, `Spar.Client` and
+  `Spar.Windows` do not exist there; whether the `Spar.` prefix is reserved by someone was not checked. The client ships
+  inside `Spar.Sdk`, so npm is not needed.
+
+**Decide first** (settled 2026-12-03: the user accepted all ten recommendations; decision "M4a's decide-first questions"):
+1. **A spike first: packaging.** Recommended: `spikes/packaging`, in Windows Sandbox:
+   - the MSIX data root: the manifest's opt-out of file-system redirection for `%LOCALAPPDATA%\<app id>` (decided by
+     the user, "The distribution spike's other proposals", item 1): where the data goes, whether the bare executable
+     and the MSI then see the same data, and whether it survives the package's removal;
+   - the tools from NuGet: makeappx and signtool from `Microsoft.Windows.SDK.BuildTools`, and WiX from
+     `WixToolset.Sdk`, in a build with no Windows SDK installed (the guest has none), their sizes and times;
+   - the bare executable's tray icon after the file is moved or copied to another folder, and what Spar does when
+     `Shell_NotifyIcon` refuses the GUID.
+
+   Not taken: building the formats on the spike's tools as they were (an installed SDK, a global WiX tool).
+2. **Where a package's facts come from.** Recommended: the app's project, next to `SparAppId`: `SparAppName` (the name
+   people see), the standard `Version`, `Company` (the publisher's name people see) and `Description`, and one new
+   `SparAppIcon`, a square PNG of at least 256 px from which the build makes the executable's icon, MSIX's logos and
+   the Linux icons. MSIX's `Publisher`, which must equal the signing certificate's subject, is `SparMsixPublisher`,
+   needed only for MSIX. A missing or invalid fact a format needs is a build error naming the property. Not taken: a
+   manifest file per format written by the app (an escape hatch can come later); facts declared in `Program.cs`.
+3. **How the build makes the packages.** Recommended:
+   - `dotnet publish -c Release -p:SparPackages=msix;msi` (Windows: `exe`, `msix`, `msi`; Linux: `deb`, `rpm`,
+     `flatpak`), each package written to `bin/Production/packages/`, the executable signed first (decision 6) and each
+     package after it; publishing for one OS only on that OS (NativeAOT does not cross-compile);
+   - Windows' tools from NuGet packages Spar pins (makeappx and signtool from `Microsoft.Windows.SDK.BuildTools`, WiX
+     through `WixToolset.Sdk` in a project Spar writes under `obj/` and builds in-process), if the spike shows they
+     work without an installed SDK;
+   - deb with `dpkg-deb` and rpm with `rpmbuild`, found on the build machine's path and reported by `spar doctor`
+     (Spar's CI image gets `rpm`);
+   - Flatpak: Spar writes the manifest, the desktop file and the metainfo file under `obj/`, and runs
+     `flatpak-builder` when it is installed; a missing `flatpak-builder` is an error naming the package to install;
+   - `exe` is the executable alone, signed, with its SHA-256 next to it.
+
+   Not taken: Spar writing the MSIX, MSI, deb and rpm formats itself; a separate packaging command outside the build.
+4. **WiX's version.** WiX 7 asks to accept its Open Source Maintenance Fee EULA before it builds; 6.0.2 asked nothing in
+   the spike. Recommended: WiX 6.0.2 pinned by Spar, with a property `SparWixVersion` for an app that has accepted
+   WiX 7's EULA itself; accepting it is never Spar's. Not taken: WiX 7 by default.
+   **Replaced** (decision "The MSI needs the app's own WiX"): 6.0.2's package carries the same EULA, binding by use, so
+   Spar brings in no WiX; `msi` needs the app's own `WixToolset.Sdk` reference and a property saying its owner
+   accepted WiX's licence.
+5. **The MSI's scope.** Recommended: one dual-purpose MSI (`HKMU`, as in the spike): per machine by default, which is
+   what IT deploys, and per user with `msiexec /i … MSIINSTALLPERUSER=1` with no administrator rights; its upgrade
+   code a name-based GUID of the app id, so every version upgrades the last; a major upgrade on every version, with
+   the Restart Manager closing a running app as measured. Not taken: two MSIs; per user by default.
+   **Changed** (decision "The MSI installs per user by default"): WiX's dual-purpose scope writes `MSIINSTALLPERUSER=1`,
+   and only that scope marks the package as needing no elevation, so the MSI installs per user by default and per
+   machine with `ALLUSERS=1`.
+6. **Signing.** Recommended (shape of decision "M4's decide-first questions", item 6): `SparSignCommand`, the app's own
+   command line with `{file}` in it, run for the executable before it is packed and for each package after, in
+   Production publications only; a failure fails the publish. The guide documents it with Azure Trusted Signing
+   (`dotnet sign`) and with a certificate file. Spar's own tests sign with a test certificate made under `obj/` and
+   trusted only inside Windows Sandbox. An unsigned MSIX cannot be installed, so `msix` without `SparSignCommand` is a
+   build error. Not taken: Spar holding certificates; signing Debug builds.
+7. **Upgrades.** Recommended, as decided in "M4's decide-first questions", item 4, with these details:
+   - the data root holds `app-version.json` with the version that last ran, written after a successful start;
+   - a newer version runs `spar.OnUpgrade((from, to, services) => …)` once, before any window, after the settings
+     records have migrated; on success the file is rewritten;
+   - a failed upgrade is a start-up problem with exit code 11 and the data left as it was (the hook gets the services
+     but no window, and its own failure is the app's to undo);
+   - data newer than the app (a downgrade) refuses to start with exit code 12 and the start-up message, unless the app
+     calls `spar.AllowDowngrade()`;
+   - the WebView2 and WebKitGTK profiles are kept across versions untouched;
+   - both codes are added to the table in plan section 3, like the others, the same on both OSes.
+
+   Not taken: migrating the web profile; a version per settings file only.
+8. **Spar's own packages.** Recommended (shape of decision "M4's decide-first questions", item 6): a release workflow
+   on GitHub Actions that packs every package with SourceLink and deterministic builds and pushes them to nuget.org
+   with trusted publishing when a tag `v0.x.y[-preview.n]` is pushed; the first version `0.1.0-preview.1`. You create
+   the nuget.org account and its trusted-publishing policy, request the `Spar.` prefix's reservation and push the
+   first tag: each is yours (an account, a publication). Until then the SQL Server tool uses the local feed. Not taken:
+   publishing from a developer's machine; a private feed.
+9. **One slice, built in steps, with one exit.** Recommended, in this order:
+   1. the spike (decision 1);
+   2. the package facts and the app icon (decision 2), the executable's icon on Windows; **built** (design, section 1, "The app's facts and icon"): `SparAppName` and `SparAppIcon`, the `.ico` and the window's icons, SPAR131; `Company`, `Description` and `SparMsixPublisher` are checked by the formats that need them (steps 4–7);
+   3. upgrades and data migration (decision 7); **built** (`docs/app-model.md` 3.23; decision "Upgrades: the implementation's choices"): `app-version.json`, `spar.OnUpgrade`, `spar.AllowDowngrade()`, exit codes 11 and 12, `SparTestOptions.DataVersion`;
+   4. signing and the `exe` and `msix` packages (decisions 3 and 6), with the data root as the spike decides; **built** (design, section 1, "The app's packages and signing"; guide `docs/guide/packages.md`; decision "Packages and signing: the implementation's choices"): `SparPackages`, `SparSignCommand`, SPAR141–SPAR145, the MSIX installed in Windows Sandbox with the data root kept (`docs/evidence/m4a-packages.md`);
+   5. the MSI (decisions 4 and 5); **built** (design, section 1, "The app's MSI"; guide `docs/guide/packages.md`; decision "The MSI: the implementation's choices"): `msi` from the app's own `WixToolset.Sdk` and `SparWixLicenseAccepted`, SPAR146, installed in Windows Sandbox per user and per machine, upgraded while running and removed (`docs/evidence/m4a-msi.md`);
+   6. deb and rpm, with the Linux publication without `Spar.Windows.pdb`; **built** (design, section 1, "The app's deb and rpm"; guide `docs/guide/packages.md`; decision "The deb and the rpm: the implementation's choices"): `deb` and `rpm` from `dpkg-deb` and `rpmbuild` on the build machine, SPAR147, installed from the file on Ubuntu 24.04, Debian 13 and Fedora 43 in stock containers, started from the menu entry, upgraded while running and removed with the data kept (`docs/evidence/m4a-linux-packages.md`);
+   7. Flatpak: the start-up check's Flatpak path and the `flatpak` package; **built** (design, section 1, "The app's Flatpak"; guide `docs/guide/packages.md`; decisions "Flatpak: the user's choices" and "Flatpak: the implementation's choices"): `flatpak` from `flatpak-builder` and the GNOME 51 runtime on the build machine, `SparAppCategories`, `SparFlatpakRuntimeVersion`, `SparFlatpakPermissions`, SPAR148, the host's Flatpak path (no bwrap trial, `C.UTF-8` under the C locale), installed per user in a container, started, upgraded while running, downgraded and removed with the data kept (`docs/evidence/m4a-flatpak.md`); the real desktop is a check that needs the user;
+   8. Spar's own packages and the release workflow (decision 8); **built** (design, section 1, "Spar's own packages on nuget.org"; decisions "Spar's own packages: the user's choices" and "the implementation's choices"): `LICENSE` (MIT), the packages' metadata, readme and symbols, `.github/workflows/release.yml` and `eng/check-packages.cs`, packed and checked locally (`docs/evidence/m4a-release.md`); the dry run on GitHub runs with the pull request; the nuget.org account, the trusted-publishing policy, the `release` environment, the `Spar.` prefix reservation and the first tag are yours;
+   9. the Notebook and the exit's proof; **built** (decisions "The Notebook and the exit's proof: the user's choices" and "the implementation's choices"; `docs/evidence/m4a-exit.md`): the Notebook 2.0 with its icon, its facts and `OnUpgrade` giving 1.0's plain pages a front matter, `SPAR_BLACKBOX_EXECUTABLE_<NAME>` for the black box against an installed app, the Sandbox job `notebook/Install` (bare executable, MSIX, MSI per user and per machine), `eng/notebook-packages/` (deb and rpm on Ubuntu 24.04, Debian 13 and Fedora 43, the Flatpak in the CI image), and every format published in CI; the black-box fixture assigns its job after a suspended creation, since Windows refuses a job at creation for a packaged app while another of its processes runs (`spikes/msix-relaunch`), so the MSIX's black box runs all seven tests and its kill on close is checked.
+
+   Each step lands with its tests. Not taken: one slice per format.
+10. **The exit's proof.** Recommended: the Notebook published into every format by the SDK in CI (Windows formats on
+    the Windows runner, Linux formats in the Linux image); in Windows Sandbox the MSIX, the MSI per machine and per
+    user and the bare executable installed, started, upgraded from 1.0 to 2.0 with an `OnUpgrade` that migrates a page
+    file, refused on a downgrade, and removed, with the black-box tests run against each installed app; the same for
+    deb on Ubuntu 24.04 and Debian 13 and rpm on Fedora 43 in stock containers; the Flatpak built and started in a
+    container as far as a container allows, and on a real Linux desktop as a check that needs the user at the PC (or
+    a VM with a desktop session, if you set one up); Spar's packages packed by the release workflow in a dry run.
+    Signing with your own certificate or Trusted Signing account is a check that needs the user. Not taken: proof
+    through Spar's own tests only.
 
 ## Verification
 

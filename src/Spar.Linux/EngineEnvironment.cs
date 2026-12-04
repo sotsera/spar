@@ -144,6 +144,51 @@ internal static class EngineEnvironment
         return null;
     }
 
+    /// <summary>
+    /// Inside a Flatpak, a UTF-8 character type when the locale is C or POSIX, or none is set: WebKitGTK starts each web
+    /// process through <c>flatpak-spawn</c> with every variable of the environment as an argument, Flatpak's own
+    /// <c>PS1</c> holds a non-ASCII character, and <c>flatpak-spawn</c> refuses an argument it cannot convert from an
+    /// ASCII locale, so the app aborted at its first page (M4a step 7, <c>docs/evidence/m4a-flatpak.md</c>). Only the
+    /// character type changes: C.UTF-8 keeps the C locale's messages and formats. Logged; a problem when it could not be
+    /// set.
+    /// </summary>
+    public static string? ApplyFlatpakLocale(HostLog log)
+    {
+        if (FlatpakCharacterType(Libc.Variable) is not (var name, var value))
+        {
+            return null;
+        }
+
+        if (Libc.SetEnv(name, value, overwrite: 1) != 0 || Libc.Variable(name) != value)
+        {
+            return $"{name} could not be set to {value} in the environment, so WebKit could not start its web process in the Flatpak.";
+        }
+
+        Environment.SetEnvironmentVariable(name, value);
+        log.Info($"Inside a Flatpak with the C locale: {name}={value}, so WebKit's flatpak-spawn reads the sandbox's environment.");
+        return null;
+    }
+
+    /// <summary>
+    /// The variable to set and its value, or null when the character type is already a named locale. The character type
+    /// comes from the first of <c>LC_ALL</c>, <c>LC_CTYPE</c> and <c>LANG</c> that is set and not empty, as glibc reads it;
+    /// that one is replaced when it is <c>C</c> or <c>POSIX</c>, and <c>LC_CTYPE</c> is added when none is set.
+    /// </summary>
+    internal static (string Name, string Value)? FlatpakCharacterType(Func<string, string?> variable)
+    {
+        foreach (var name in (string[])["LC_ALL", "LC_CTYPE", "LANG"])
+        {
+            if (variable(name) is not { Length: > 0 } value)
+            {
+                continue;
+            }
+
+            return value is "C" or "POSIX" ? (name, "C.UTF-8") : null;
+        }
+
+        return ("LC_CTYPE", "C.UTF-8");
+    }
+
     /// <summary>The value of <c>JSC_useWasm</c> for the app's declaration.</summary>
     internal static string Value(bool allowWebAssembly) => allowWebAssembly ? "true" : "false";
 

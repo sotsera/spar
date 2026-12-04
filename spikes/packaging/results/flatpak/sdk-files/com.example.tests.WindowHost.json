@@ -1,0 +1,35 @@
+{
+  "id": "com.example.tests.WindowHost",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "command": "WindowHost",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=dri",
+    "--talk-name=org.kde.StatusNotifierWatcher",
+    "--own-name=org.kde.StatusNotifierItem-2-1",
+    "--talk-name=org.freedesktop.FileManager1",
+    "--system-talk-name=org.freedesktop.login1"
+  ],
+  "modules": [
+    {
+      "name": "app",
+      "buildsystem": "simple",
+      "build-commands": [
+        "cp -a files/. /app/",
+        "mkdir -p /app/bin",
+        "ln -s \u0027../lib/com.example.tests.WindowHost/WindowHost\u0027 \u0027/app/bin/WindowHost\u0027"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "files",
+          "dest": "files"
+        }
+      ]
+    }
+  ]
+}

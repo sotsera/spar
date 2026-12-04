@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Notebook
+Comment=The distribution spike's Spar app
+Exec=com.example.Notebook %u
+Icon=com.example.Notebook
+Terminal=false
+Categories=Office;
+MimeType=x-scheme-handler/sparnotebook;application/x-sparnote;
+StartupWMClass=com.example.Notebook

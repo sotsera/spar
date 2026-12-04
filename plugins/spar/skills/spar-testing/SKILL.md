@@ -224,7 +224,7 @@ pwsh MyApp.EndToEndTests/bin/Development/Debug/net11.0/win-x64/playwright.ps1 in
 
 ## Window tests
 
-A window test opens the app's real window in the test process, with its own packed page. On Windows the page is in WebView2, shown offscreen, never activated and with no taskbar button. On Linux it is in WebKitGTK, on a private Xvfb that the test process starts for itself. Drive the page with `app.Page`, which uses Playwright's method names on Spar's own types (`SparPage`, `SparLocator`, `SparRole`, and `Expect` from `SparAssertions`):
+A window test opens the app's real window in the test process, with its own packed page. On Windows the page is in WebView2, shown offscreen, never activated and with no taskbar button. On Linux it is in WebKitGTK, on a private Xvfb that the test process starts for itself; that display has one focus and one pointer, so the test host shows one test's windows at a time there, and a window test waits for the window tests started before it to end (the other tests still run in parallel; leave xUnit's parallelism on). Drive the page with `app.Page`, which uses Playwright's method names on Spar's own types (`SparPage`, `SparLocator`, `SparRole`, and `Expect` from `SparAssertions`):
 
 <!-- source: src/Spar.Templates/content/spar-app/MyApp.EndToEndTests/Window/GreetingWindowTests.cs -->
 ```csharp
@@ -359,6 +359,8 @@ public async Task A_second_launch_hands_over_to_the_running_instance_and_exits_0
 ```
 
 Keep black-box tests few: smoke checks and what spans processes. Everything else belongs to the faster levels.
+
+The same tests run against an installed copy of the app, as after its MSI, MSIX, deb or rpm is installed in Windows Sandbox or a container: set `SPAR_BLACKBOX_EXECUTABLE_<NAME>` (the app's name in upper case, other characters than letters and digits as `_`; `Projects.MyApp.InstalledVariable` gives it) to the installed executable's full path, and the fixture launches that one instead of the one beside the tests.
 
 ## Scenes
 

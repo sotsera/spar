@@ -53,6 +53,13 @@ public static class SparBlackBox
             throw new PlatformNotSupportedException(problem);
         }
 
+        if (project.Installed is { } installed && !File.Exists(installed))
+        {
+            throw new FileNotFoundException(
+                $"{project.InstalledVariable} names {installed}, which does not exist: set it to the installed app's executable, or unset it.",
+                installed);
+        }
+
         if (!File.Exists(project.ExecutablePath))
         {
             throw new FileNotFoundException(

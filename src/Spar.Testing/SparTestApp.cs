@@ -64,6 +64,14 @@ public sealed class SparTestOptions
     /// <summary>Keep the app's data root after the test (it is deleted by default).</summary>
     public bool KeepData { get; set; }
 
+    /// <summary>
+    /// The version of the app that last used the data (<c>docs/app-model.md</c> 3.23), which the test's data root
+    /// records before the app starts: an older one runs the app's <c>spar.OnUpgrade</c>, a newer one stops the start
+    /// with <see cref="SparStartupException"/> unless the app calls <c>spar.AllowDowngrade()</c>. Null, the default, is
+    /// new data.
+    /// </summary>
+    public string? DataVersion { get; set; }
+
     /// <summary>The command-line arguments <c>Program.cs</c> gets as <c>args</c>; none by default.</summary>
     public List<string> Arguments { get; } = [];
 
@@ -266,10 +274,17 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             throw new InvalidOperationException("The test host is off in this process: the test project must be built with Spar.Sdk.");
         }
 
-        var clock = Stopwatch.StartNew();
         var options = new SparTestOptions();
         configure?.Invoke(options);
         RequireSurfaceTrait(options.Surface);
+
+        // On Linux the windows of one test at a time share the display (WindowTurns); the wait is not start-up time.
+        if (options.Surface == SparTestSurface.Window)
+        {
+            await WindowTurns.EnterAsync(cancellationToken);
+        }
+
+        var clock = Stopwatch.StartNew();
 
         SparTestLog? log = null;
         SparTestApp? started = null;
@@ -308,6 +323,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             Built = options.Built,
         };
 
+        if (options.DataVersion is { } dataVersion)
+        {
+            var record = Path.Combine(session.DataRoot, Spar.Upgrades.AppUpgrade.FileName);
+            Spar.Upgrades.AppUpgrade.Write(record, AppVersion.Parse(dataVersion), problem => throw new IOException(problem));
+        }
+
         var exit = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         SparTestSession.Current = session;
         var arguments = options.Arguments.ToArray();
@@ -325,7 +346,16 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             throw new InvalidOperationException($"The app's Program.cs returned {await exit.Task} without calling Run.");
         }
 
-        var running = await session.Started;
+        SparRunningApp running;
+        try
+        {
+            running = await session.Started;
+        }
+        catch (Spar.Upgrades.StartupProblemException refused)
+        {
+            throw new SparStartupException(refused.Problem, refused);
+        }
+
         var testApp = new SparTestApp(session, exit.Task, running, options, log!, dialogs, messages, shell, tray)
         {
             Clipboard = clipboard,

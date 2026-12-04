@@ -1,0 +1,8 @@
+exe DistProbe.exe: 198 ms, 2.132.480 -> 2.134.216 bytes, signed
+msix 1.0.0 DistProbe-1.0.0.msix: 177 ms, 1.001.281 -> 1.005.004 bytes, signed
+msix 2.0.0 DistProbe-2.0.0.msix: 180 ms, 1.001.282 -> 1.005.004 bytes, signed
+notebook msix Notebook.msix: 225 ms, 5.959.529 -> 5.963.253 bytes, signed
+msi perUser 1.0.0 DistProbe-perUser-1.0.0.msi: 109 ms, 860.160 -> 860.160 bytes, signed
+msi perUser 2.0.0 DistProbe-perUser-2.0.0.msi: 111 ms, 860.160 -> 860.160 bytes, signed
+msi perMachine 1.0.0 DistProbe-perMachine-1.0.0.msi: 107 ms, 860.160 -> 860.160 bytes, signed
+msi perMachine 2.0.0 DistProbe-perMachine-2.0.0.msi: 110 ms, 860.160 -> 860.160 bytes, signed

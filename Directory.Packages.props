@@ -35,6 +35,10 @@
     -->
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.369" />
+    <!-- The MSIX package of an app (src/Spar.Sdk/Sdk/Packages.targets): makeappx from the Windows SDK's build tools. -->
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <!-- The Notebook sample's MSI (samples/Notebook): WiX, which the app references itself, as the packages guide says. -->
+    <PackageVersion Include="WixToolset.Sdk" Version="6.0.2" />
     <!-- The evaluation's runner (eng/eval/run.cs) reads eval.yaml. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />

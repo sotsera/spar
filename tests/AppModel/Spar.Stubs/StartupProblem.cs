@@ -10,6 +10,8 @@ public enum StartupProblemKind
     OsTooOld,
     NotResponding,
     OtherUser,
+    UpgradeFailed,
+    NewerData,
 }
 
 /// <summary>Why the app cannot start, as <c>spar.OnStartupProblem</c> receives it, before the app's services exist.</summary>

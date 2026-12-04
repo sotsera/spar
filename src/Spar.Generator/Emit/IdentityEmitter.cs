@@ -15,6 +15,10 @@ namespace Spar.Generator.Emit;
 /// <c>Spar.Contracts.g.cs</c>: a commit or the first edit after one changes the identity, never the contracts' shape,
 /// so Hot Reload's restart rule (<see cref="ShapeEmitter"/>) does not see it.
 /// </para>
+/// <para>
+/// Beside the block, <c>SparBuildIdentity.AppVersion</c>: the project's <c>Version</c>, which the catalog hands the host
+/// for the data root's version record (decision "M4a's decide-first questions", item 7).
+/// </para>
 /// </summary>
 internal static class IdentityEmitter
 {
@@ -32,6 +36,9 @@ internal static class IdentityEmitter
             .Open("internal static class SparBuildIdentity")
             .Line("/// <summary>The variant, the git revision, whether the work tree had uncommitted changes, and the contracts' fingerprint.</summary>")
             .Line($"public static global::System.ReadOnlySpan<byte> Block => \"{block}\"u8;")
+            .Line()
+            .Line("/// <summary>The project's <c>Version</c>, which the data root records for upgrades; empty when the build had none.</summary>")
+            .Line($"public static string AppVersion => {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(identity.Version.Trim(), quote: true)};")
             .Close()
             .Close()
             .ToString();
@@ -48,4 +55,4 @@ internal static class IdentityEmitter
 }
 
 /// <summary>The identity's values from the build, as MSBuild passed them; empty when a property is not set.</summary>
-internal sealed record IdentityModel(string Variant, string Revision, string Dirty);
+internal sealed record IdentityModel(string Variant, string Revision, string Dirty, string Version = "");

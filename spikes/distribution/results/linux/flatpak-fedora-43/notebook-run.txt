@@ -1,0 +1,15 @@
+dbus-daemon[258]: [session uid=1000 pid=258 pidfd=5] Activating service name='org.freedesktop.Flatpak' requested by ':1.0' (uid=1000 pid=274 comm="flatpak run com.example.Notebook" label="kernel")
+
+(/usr/libexec/flatpak-session-helper:282): flatpak-WARNING **: 09:46:01.597: Unable to start p11-kit server: Child process exited with code 2
+dbus-daemon[258]: [session uid=1000 pid=258 pidfd=5] Successfully activated service 'org.freedesktop.Flatpak'
+spar info +2.8 ms: [f21708d9] Host started 11 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 0b0c82af02a5fc48.
+spar info +12.1 ms: [f21708d9] App id com.example.Notebook, folder /home/spike/.var/app/com.example.Notebook/data/com.example.Notebook
+spar info +12.6 ms: [f21708d9] single instance at 12.6 ms
+spar info +32.7 ms: [f21708d9] GTK 4.24.1, WebKitGTK 2.54.3.
+spar info +34.6 ms: [f21708d9] Sandbox trial: bwrap exit 1 in 1.1 ms.
+spar fail +35.1 ms: [f21708d9] Start-up problem Broken: Web content sandbox. The sandbox this app's web content needs cannot start on this computer (bwrap: No permissions to create a new namespace, likely because the kernel does not allow non-privileged user namespaces. On e.g. debian this can be enabled with 'sysctl kernel.unprivileged_userns_clone=1'.). It needs unprivileged user namespaces: in a container, run it with a profile that allows them; on a desktop, ask your administrator. Exit code 5.
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(com.example.Notebook:2): Gtk-WARNING **: 09:46:01.772: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: org.freedesktop.DBus.Error.ServiceUnknown. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+Gtk-Message: 09:46:01.780: GtkDialog mapped without a transient parent. This is discouraged.

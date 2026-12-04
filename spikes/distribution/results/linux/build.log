@@ -1,0 +1,29 @@
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+publish: 141 s
+total 13632
+-rwxr-xr-x 1 spar spar 12983624 Dec  2 08:45 Notebook
+-rw-r--r-- 1 spar spar   143996 Dec  2 08:45 Spar.Linux.pdb
+-rw-r--r-- 1 spar spar    14924 Dec  2 08:45 Spar.OpenTelemetry.pdb
+-rw-r--r-- 1 spar spar   580928 Dec  2 08:45 Spar.Windows.pdb
+-rw-r--r-- 1 spar spar   226080 Dec  2 08:45 Spar.pdb
+glibc floor: GLIBC_2.34
+needed:
+  libm.so.6
+  libc.so.6
+  ld-linux-x86-64.so.2
+loaded at run time (dlopen):
+  libgio-2.0.so.0
+  libglib-2.0.so.0
+  libgobject-2.0.so.0
+  libgtk-4.so.1
+  libjavascriptcoregtk-6.0.so.1
+  libsoup-3.0.so.0
+  libwebkitgtk-6.0.so.4
+deb 1.0.0: 3234 ms, 4942960 bytes
+deb 2.0.0: 2933 ms, 4943952 bytes
+appimagetool, continuous build (git version 11d54c9), build 370 built on 2026-11-06 00:47:16 UTC
+ERROR: file command is missing but required, please install it

@@ -74,6 +74,12 @@ public sealed class SparCatalog
     /// </summary>
     public string? AppId { get; init; }
 
+    /// <summary>
+    /// The project's <c>Version</c>, which the data root's <c>app-version.json</c> records for upgrades and downgrades
+    /// (<c>docs/app-model.md</c> 3.23); set by the generated catalog, null when the build had none.
+    /// </summary>
+    public string? AppVersion { get; init; }
+
     /// <summary>The settings records' serializers, which the build wrote for the app's <c>spar.Settings(…)</c> calls.</summary>
     public IReadOnlyList<SparSettingsSerializer> Settings { get; init; } = [];
 

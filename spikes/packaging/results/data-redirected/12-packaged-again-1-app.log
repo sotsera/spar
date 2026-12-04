@@ -1,0 +1,47 @@
+2026-12-03T10:04:51.087Z INFO  Spar.Host  [bd5064c5] Host started 17.6 ms after the process; build Production, revision bc23afc69f3edea2932e2208a697198ba84b2949 (uncommitted changes), contract fingerprint 0b0c82af02a5fc48.
+2026-12-03T10:04:51.087Z INFO  Spar.Host  [bd5064c5] App id com.example.Notebook, folder C:\Users\WDAGUtilityAccount\AppData\Local\com.example.Notebook
+2026-12-03T10:04:51.088Z INFO  Spar.Host  [bd5064c5] single instance at 2.1 ms
+2026-12-03T10:04:51.092Z INFO  Spar.Host  [bd5064c5] prerequisites checked at 5.6 ms
+2026-12-03T10:04:51.094Z INFO  Spar.Host  [bd5064c5] Network: not available (level 1, cost 0).
+2026-12-03T10:04:51.094Z INFO  Spar.Host  [bd5064c5] services built at 7.5 ms
+2026-12-03T10:04:51.098Z INFO  Spar.Host  [bd5064c5] system events: sleep and wake, lock and unlock at 12 ms
+2026-12-03T10:04:51.107Z INFO  Spar.Host  [bd5064c5] window shown at 21 ms
+2026-12-03T10:04:51.107Z INFO  Spar.Host  [bd5064c5] Theme light (system), window #ffffff.
+2026-12-03T10:04:51.119Z INFO  Spar.Host  [bd5064c5] environment at 32.7 ms
+2026-12-03T10:04:51.119Z INFO  Spar.Host  [bd5064c5] WebView2 Runtime 158.0.4370.45
+2026-12-03T10:04:51.119Z INFO  Spar.Host  [bd5064c5] Browser profile folder C:\Users\WDAGUtilityAccount\AppData\Local\com.example.Notebook\WebView2
+2026-12-03T10:04:51.124Z INFO  Spar.Host  [bd5064c5] controller requested at 37.4 ms
+2026-12-03T10:04:51.124Z INFO  Spar.Host  [bd5064c5] Heartbeat every 5000 ms.
+2026-12-03T10:04:51.125Z INFO  Spar.Host  [bd5064c5] taskbar: window main's button made at 39.2 ms
+2026-12-03T10:04:51.126Z INFO  Spar.Host  [bd5064c5] Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-g//pEr6PUHyPXUYYbYs2MqTCwnZ6dEYJdnEFsaitG5Q='; style-src 'self' 'sha256-sExYwaGgTOLvUk7eidrPE/RQA6eRYt2O66YMj8SjGyw=' 'sha256-/q0T58iYLAwoZzVktXZDWLFCioNww7bZdHqH98bGEE8='; img-src 'self'; font-src 'self'; connect-src https://app.localhost; media-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; report-uri /_spar/csp-report
+2026-12-03T10:04:51.126Z INFO  Spar.Host  [bd5064c5] Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), local-fonts=(), midi=(), window-management=(), autoplay=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=()
+2026-12-03T10:04:51.329Z INFO  Spar.Host  [bd5064c5] controller at 242.8 ms
+2026-12-03T10:04:51.331Z INFO  Spar.Host  [bd5064c5] Browser settings set (0.12 ms): devtools off, keys off, password autosave off, autofill off, swipe off, host objects off, reputation check off; menu cut down, downloads denied, history cancelled.
+2026-12-03T10:04:51.417Z INFO  Spar.Host  [bd5064c5] Page file picker blocked in 85.7 ms (Page.enable 84.6 ms).
+2026-12-03T10:04:51.417Z INFO  Spar.Host  [bd5064c5] page script added at 330.6 ms
+2026-12-03T10:04:51.417Z INFO  Spar.Host  [bd5064c5] navigation started at 330.7 ms
+2026-12-03T10:04:51.493Z INFO  Spar.Host  [bd5064c5] Bridge: document 2154d6d893c69387 opened.
+2026-12-03T10:04:51.493Z INFO  Spar.Host  [bd5064c5] Heartbeat armed for the new document.
+2026-12-03T10:04:51.493Z INFO  Spar.Host  [bd5064c5] first document at 406.4 ms
+2026-12-03T10:04:51.525Z INFO  Spar.Host  [bd5064c5] first bridge message at 438.7 ms
+2026-12-03T10:04:51.525Z INFO  Spar.Host  [bd5064c5] first bridge reply at 439 ms
+2026-12-03T10:04:51.593Z INFO  Spar.Host  [bd5064c5] first navigation completed at 506.4 ms
+2026-12-03T10:04:51.593Z INFO  Spar.Host  [bd5064c5] 404 for /favicon.ico
+2026-12-03T10:04:51.595Z INFO  Spar.Host  [bd5064c5] ui-ready at 508.6 ms
+2026-12-03T10:04:51.595Z INFO  Spar.Host  [bd5064c5] Bridge: document 2154d6d893c69387 reported ui-ready.
+2026-12-03T10:05:18.177Z INFO  Spar.Host  [bd5064c5] close requested (User) at 27090.8 ms
+2026-12-03T10:05:18.177Z INFO  Spar.Host  [bd5064c5] close request 1 sent to the page (user) at 27090.9 ms
+2026-12-03T10:05:18.178Z INFO  Spar.Host  [bd5064c5] close request 1: the page answered Close at 27091.7 ms
+2026-12-03T10:05:18.178Z INFO  Spar.Host  Close request for window main (User): the backend's guard answered Close
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] closing at 27092.3 ms
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] Heartbeat: 5 ticks, 6 pings, longest tick on the UI thread 0.119 ms.
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] page close work done at 27092.8 ms
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] Bridge: document 2154d6d893c69387 closed (window closing).
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] calls stopped at 27092.8 ms
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] calls settled at 27092.9 ms
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] closing at 27092.9 ms
+2026-12-03T10:05:18.179Z INFO  Spar.Host  [bd5064c5] Window: 1 focus moves, 0 Tab past the page, 0 visibility changes, 0 moves.
+2026-12-03T10:05:18.195Z INFO  Spar.Host  [bd5064c5] controller closed at 27109 ms
+2026-12-03T10:05:18.201Z INFO  Spar.Host  [bd5064c5] window destroyed at 27115.1 ms
+2026-12-03T10:05:18.203Z INFO  Spar.Host  [bd5064c5] services disposed at 27116.8 ms
+2026-12-03T10:05:18.203Z INFO  Spar.Host  [bd5064c5] exit 0 at 27116.8 ms

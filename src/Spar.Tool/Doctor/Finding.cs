@@ -52,6 +52,9 @@ internal static class FindingIds
     public const string OpenSsl = "linux-openssl";
     public const string Clang = "linux-clang";
     public const string Zlib = "linux-zlib";
+    public const string DpkgDeb = "linux-dpkg-deb";
+    public const string RpmBuild = "linux-rpmbuild";
+    public const string FlatpakBuilder = "linux-flatpak-builder";
 
     // The project.
     public const string Project = "project";

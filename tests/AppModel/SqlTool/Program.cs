@@ -4,6 +4,7 @@ using Spar;
 using SqlTool.Connections;
 using SqlTool.CopyJobs;
 using SqlTool.Monitoring;
+using SqlTool.Recipes;
 using SqlTool.Reports;
 using SqlTool.Settings;
 using SqlTool.Support;
@@ -103,6 +104,10 @@ var app = SparApplication.Create(args, spar =>
 
     // What the tool remembers between runs, in settings.json in the data folder (3.19). Built in M3b.
     spar.Settings(new ToolSettings(BatchSize: 50_000, PreviewRows: 200, LastRecipe: null));
+
+    // Data an older version left is brought up to this one once, before any window: saved recipes get 2.0's shape
+    // (3.23). Built in M4a.
+    spar.OnUpgrade(RecipeUpgrade.RunAsync);
 
     // Traces, metrics and logs over OTLP, the page's spans with them, when OTEL_EXPORTER_OTLP_ENDPOINT is set; nothing
     // otherwise (3.18). Built in M2d.

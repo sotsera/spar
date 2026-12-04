@@ -9,7 +9,37 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>Notebook</RootNamespace>
     <SparAppId>com.example.Notebook</SparAppId>
+
+    <!-- The version its data records (docs/app-model.md 3.23): 2.0 keeps pages with a front matter (Pages/PageUpgrade.cs). -->
+    <Version>2.0.0</Version>
   </PropertyGroup>
+
+  <!--
+    The facts its packages show (docs/guide/packages.md): dotnet publish -c Release -p:SparPackages=exe%3Bmsix%3Bmsi on
+    Windows, deb%3Brpm%3Bflatpak on Linux. The MSIX needs SparSignCommand, given on the command line with the
+    certificate it signs with, whose subject is SparMsixPublisher.
+  -->
+  <PropertyGroup>
+    <SparAppName>Notebook</SparAppName>
+    <SparAppIcon>assets/notebook.png</SparAppIcon>
+    <Company>Spar Samples</Company>
+    <Description>A Markdown notebook kept as plain files on this computer.</Description>
+    <SparMsixPublisher>CN=Spar Samples</SparMsixPublisher>
+    <SparAppCategories>Office</SparAppCategories>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <!--
+    The MSI is built by WiX, whose licence (the Open Source Maintenance Fee EULA) Spar's maintainers accepted for this
+    sample (decision "The Notebook and the exit's proof: the user's choices (M4a step 9)").
+  -->
+  <PropertyGroup>
+    <SparWixLicenseAccepted>true</SparWixLicenseAccepted>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Sdk" />
+  </ItemGroup>
 
   <!-- Traces, metrics and logs over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set (docs/guide/telemetry.md). -->
   <ItemGroup>

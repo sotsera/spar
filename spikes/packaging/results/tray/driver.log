@@ -1,0 +1,28 @@
+11:13:53.266 exit 0 {   "Id": "c74692f7-91b9-4942-8da3-db5edb8dee45" } 
+11:13:53.673 ready as System after 407 ms
+11:13:54.235 exit 0 {   "ExitCode": 0 } 
+11:13:57.884 ready as ExistingLogin after 3583 ms
+11:14:03.318 exit 0 {   "ExitCode": 0 } 
+11:14:03.815 exit 0 {   "ExitCode": 0 } 
+11:14:04.317 exit 0 {   "ExitCode": 0 } 
+11:14:29.999 tray 10-first-folder: 5681 ms exit 0 {   "ExitCode": 0 } 
+11:14:30.484 exit 0 {   "ExitCode": 0 } 
+11:14:30.899 exit 0 {   "ExitCode": 0 } 
+11:14:44.064 exit 0 {   "ExitCode": 0 } 
+11:14:55.276 exit 0 {   "ExitCode": 0 } 
+11:14:55.792 exit 0 {   "ExitCode": 0 } 
+11:15:19.821 tray 11-second-folder: 4018 ms exit 0 {   "ExitCode": 0 } 
+11:15:20.226 exit 0 {   "ExitCode": 0 } 
+11:15:20.631 exit 0 {   "ExitCode": 0 } 
+11:15:33.658 exit 0 {   "ExitCode": 0 } 
+11:15:44.659 exit 0 {   "ExitCode": 0 } 
+11:15:45.002 exit 0 {   "ExitCode": 0 } 
+11:15:45.377 exit 0 {   "ExitCode": 0 } 
+11:16:09.797 tray 12-first-folder-gone: 4409 ms exit 0 {   "ExitCode": 0 } 
+11:16:10.236 exit 0 {   "ExitCode": 0 } 
+11:16:10.667 exit 0 {   "ExitCode": 0 } 
+11:16:24.267 exit 0 {   "ExitCode": 0 } 
+11:16:35.512 exit 0 {   "ExitCode": 0 } 
+11:16:35.917 exit 0 {   "ExitCode": 0 } 
+11:17:00.575 tray 13-second-folder-again: 4643 ms exit 0 {   "ExitCode": 0 } 
+11:17:01.595 exit 0  

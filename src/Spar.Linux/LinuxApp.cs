@@ -8,6 +8,7 @@ using Spar.Hosting;
 using Spar.Linux.Interop;
 using Spar.Logging;
 using Spar.Runtime;
+using Spar.Upgrades;
 
 namespace Spar.Linux;
 
@@ -252,6 +253,12 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             return AppWindow.StartFailedExitCode;
         }
 
+        if (Prerequisites.InFlatpak(File.Exists) && EngineEnvironment.ApplyFlatpakLocale(_log) is { } noLocale)
+        {
+            _log.Error(noLocale);
+            return AppWindow.StartFailedExitCode;
+        }
+
         var distribution = Distribution.Read();
         if (Prerequisites.CheckLibraries(distribution, _log, out var gtkUsable) is { } missing)
         {
@@ -273,6 +280,13 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             return AppWindow.StartFailedExitCode;
         }
 
+        // Before anything reads the app's data: a newer version's data stops the start (exit 12).
+        var upgrade = AppUpgrade.Check(builder, _app.Catalog.AppVersion, _folders.DataRoot, _log.Info, _log.Warn);
+        if (upgrade.Refusal is { } newerData)
+        {
+            return StartupFailure.Report(newerData, Startup, gtkUsable);
+        }
+
         GpuCheck.Apply(builder.BrowserOptions.Acceleration, _log);
         var theme = WindowTheme.Read(builder.MainWindow, _folders.DataRoot);
         _log.Phase("theme read");
@@ -287,8 +301,20 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             _devtools = Spar.Devtools.DevtoolsHost.Prepare(builder.Services, "linux");
         }
 
-        var built = Task.Run(Build);
+        var built = Task.Run(() => upgrade.Build(Build));
         _built = built;
+
+        // An upgrade runs before any window: the services and the app's hook first, the window after.
+        if (upgrade.WaitWhenDue(built) is { } failedUpgrade)
+        {
+            // The upgrade disposed the services, which Stop must not reach; the development server and devtools stop as at
+            // any exit.
+            _running = null;
+            Stop();
+            theme.Release();
+            return StartupFailure.Report(failedUpgrade, Startup, gtkUsable);
+        }
+
         _security = security;
         _windowSet = new AppWindowSet(builder, this, message => _log.Warn(message))
         {

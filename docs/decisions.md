@@ -6225,3 +6225,595 @@ fixture now waits 30 s for the app's whole process tree after an exit, and after
 (`SparBlackBoxApp.TreeLimit`, and the default of `WaitForProcessTreeExitAsync`). This replaces "the process tree 10 s
 after an exit" in the black-box fixture's defaults (decision "The black-box fixture (implementation record; choices for
 review)", item 8). A leak still fails the test, 30 s after the exit instead of 10.
+
+## 2026-12-03, Windows distribution: MSIX, the single executable and an MSI (user decision)
+
+Proposal 1 of the M4 distribution spike (`spikes/distribution/RESULTS.md`) suggested MSIX and the single executable,
+with an MSI only on request. The user chose all three for M4: MSIX as the packaged format; an MSI built with WiX (6.0.2
+in the spike; WiX 7 needs its maintenance-fee EULA accepted, which stays the user's call); and the single NativeAOT
+executable, which must also work when it is all a user receives, with no installer and no rights to install, as in
+environments that forbid installing applications. The spike's numbers behind the three: MSIX installed in 3.7 s and
+deferred an update until the app closed; the per-user and per-machine MSIs worked, but each signed MSI spent 120 s
+verifying its signature offline and the Restart Manager closed the running app on upgrade; the single executable ran
+from a plain folder, and its per-user registration (five `HKCU` entries and a Start menu shortcut) took 34 ms.
+
+## 2026-12-03, The bare executable registers itself only when the app opts in (user decision)
+
+The single executable must also work when it is all a user receives (decision "Windows distribution: MSIX, the single
+executable and an MSI"). Without any registration it runs, with its tray icon and its taskbar identity (Spar sets the
+process's AppUserModelID itself), but the spike measured no notification on screen (`Show` succeeded, nothing
+appeared), and it has no deep link, no file type, no Start menu entry and no entry in Settings' installed apps. Spar's
+own per-user registration needs neither an installer nor administrator rights: five `HKCU` entries and a Start menu
+shortcut, written in 34 ms in the spike. The user chose:
+
+1. **Off unless the app turns it on,** with an explicit option in `Program.cs`, for an app the developer knows will be
+   distributed as a bare executable. Registering a deep-link scheme lets any page or program start the app with
+   arguments of its choosing, so the option's documentation says so (security level 2, plan section 3c).
+2. **What it registers comes from what the app already declares:** its deep-link scheme, its file types and its
+   identity for notifications. One switch, not a second list.
+3. **Never where an installer registered the app.** With package identity (MSIX) Spar skips it. Where an MSI
+   registered the same app id, Spar skips it too; how Spar finds the MSI's registration is settled in the
+   implementation and tested, not assumed.
+4. **It follows the file:** on each start Spar compares the registration with the executable's path and writes it only
+   when it changed, so a moved executable keeps working.
+5. **The entry in Settings' installed apps is a separate opt-in,** because it is not always reachable: group policy can
+   hide the page, and the spike ran only as an administrator. Whether or not the entry exists, **removal is always
+   available** through an API the app can call (a "Remove from this PC" command, for instance) and a command-line
+   switch on the executable, for scripts and IT. Removal takes away the registration; the executable stays where the
+   user put it (in the spike the running executable could not delete itself).
+6. **When it registers is the developer's choice:** silently on the first start, or when the user asks for it (a page
+   button calling the API). Spar offers both.
+
+Required check in M4, in Windows Sandbox: the bare executable's registration run as a **standard user** (not an
+administrator), covering the installed-apps entry, a notification with the app's name and icon, the deep link, the
+file type and removal through the API and the command line; and once more with the installed-apps page hidden by
+policy, where removal from the app must still work.
+
+## 2026-12-03, The distribution spike's other proposals (user decisions)
+
+Proposals 2–6 of the M4 distribution spike (`spikes/distribution/RESULTS.md`), as the user chose them:
+
+1. **MSIX's data folder: a spike first.** Packaged, the Notebook's data root (`%LOCALAPPDATA%\<app id>`: logs, crash
+   reports, the WebView2 profile) was redirected by the system into the package's `LocalCache` and deleted with the
+   package, while the same executable run bare used the real folder, so an app moved between MSIX and the other two
+   formats sees two sets of data. A spike tries turning that redirection off for the data root in the manifest, and
+   records where the data goes, whether the formats then share it and whether it survives the package's removal; the
+   decision follows its evidence.
+2. **Linux: deb and rpm.** Both name WebKitGTK and GTK by hand (the executable links only glibc, floor 2.34, and loads
+   them at run time; rpm's automatic requirements found only glibc and libm) and depend on `desktop-file-utils` and
+   `shared-mime-info`: without the first installed before the app, stock Ubuntu 24.04, Debian 13 and Fedora 43 found no
+   handler for the deep link or the file type.
+3. **Flatpak: Spar recognises it.** Inside a Flatpak (`/.flatpak-info`) Spar's start-up check leaves the web content
+   sandbox to WebKitGTK's Flatpak path (the portal's sub-sandbox) instead of its `bwrap` trial, which Flatpak's sandbox
+   refused in 1.1 ms ("Broken: Web content sandbox"). Then a run on a real Linux desktop (a machine or a VM with a
+   desktop session) confirms that the Notebook starts, with its deep link and file type through Flatpak's exports.
+4. **No AppImage in M4:** without WebKitGTK inside it, it is a deb without the dependencies and the registration (it
+   exits 3 on a system without WebKitGTK); bundling WebKitGTK was not tried.
+5. **The Linux publication drops the Windows host's symbols:** the Linux publish folder carried `Spar.Windows.pdb`
+   beside `Spar.pdb`, `Spar.Linux.pdb` and `Spar.OpenTelemetry.pdb`. Whether symbols ship at all stays M4e's question.
+
+## 2026-12-03, M4a's decide-first questions (user decision)
+
+The user accepted all ten recommendations of M4a, "distribution and upgrades" (plan, "M4a", "Decide first"):
+1. a spike first, `spikes/packaging`, in Windows Sandbox: the MSIX manifest's opt-out of the data root's redirection;
+   makeappx and signtool from `Microsoft.Windows.SDK.BuildTools` and WiX from `WixToolset.Sdk` with no Windows SDK
+   installed; a moved or copied bare executable's tray icon;
+2. a package's facts from the app's project: `SparAppName`, `Version`, `Company`, `Description`, a new `SparAppIcon`
+   (one square PNG of at least 256 px, every icon made from it) and, for MSIX only, `SparMsixPublisher`; a missing
+   fact a format needs is a build error naming the property;
+3. packages from `dotnet publish -p:SparPackages=…` (`exe`, `msix`, `msi` on Windows; `deb`, `rpm`, `flatpak` on
+   Linux) into `bin/Production/packages/`; Windows' tools from NuGet packages Spar pins, if the spike shows they work
+   without an installed SDK; `dpkg-deb` and `rpmbuild` from the build machine, reported by `spar doctor`; Flatpak's
+   files written by Spar and `flatpak-builder` run when installed;
+4. WiX 6.0.2 pinned by Spar, `SparWixVersion` for an app that accepted WiX 7's EULA itself; Spar never accepts it;
+5. one dual-purpose MSI, per machine by default and per user with `MSIINSTALLPERUSER=1`, its upgrade code a
+   name-based GUID of the app id, a major upgrade on every version;
+6. `SparSignCommand` with `{file}`, run on the executable before packing and on each package after, Production only,
+   a failure failing the publish; `msix` without it a build error; Spar's tests sign with a test certificate trusted
+   only inside Windows Sandbox;
+7. upgrades: `app-version.json` in the data root; `spar.OnUpgrade((from, to, services) => …)` once before any window,
+   after the settings records migrated; a failed upgrade exit code 11 with the data left as it was; data newer than
+   the app exit code 12 unless `spar.AllowDowngrade()`; the web profiles kept untouched; both codes added to plan
+   section 3's table;
+8. Spar's packages to nuget.org from a GitHub Actions release workflow with trusted publishing on a `v0.x.y[-preview.n]`
+   tag, SourceLink and deterministic builds, first `0.1.0-preview.1`; the nuget.org account, its trusted-publishing
+   policy, the `Spar.` prefix reservation and the first tag are the user's;
+9. one slice in nine steps: the spike; package facts and the app icon; upgrades; signing with `exe` and `msix`; the
+   MSI; deb and rpm with the Linux publication without `Spar.Windows.pdb`; Flatpak; Spar's packages; the Notebook and
+   the exit's proof;
+10. the exit's proof: every format built by the SDK in CI, installed, upgraded with a data migration, refused on a
+    downgrade and removed in Windows Sandbox and stock Linux containers with the black-box tests against each
+    installed app; Flatpak on a real desktop and signing with the user's certificate or account as checks that need
+    the user.
+
+## 2026-12-03, The MSI needs the app's own WiX (user decision; replaces item 4 of "M4a's decide-first questions")
+
+Item 4 pinned WiX 6.0.2 in Spar because, in the distribution spike, 6.0.2 asked nothing while WiX 7 asks to accept its
+Open Source Maintenance Fee EULA. The premise was wrong: `WixToolset.Sdk` 6.0.2's package declares the same licence
+(`OSMFEULA.txt`, `<license type="file">`), whose terms bind whoever accesses or uses the binary release; WiX 7 only asks
+explicitly. The fee applies only to users that generate revenue with the software. Pinned in Spar, every app's build
+would have agreed to it silently. The user chose: Spar never brings WiX in by itself. The `msi` format works only when
+the app's own project references `WixToolset.Sdk` (the version it chooses) and sets a property saying its owner
+accepted WiX's licence; without both, `msi` is a build error that says so and names the licence. Spar's own tests and
+CI use WiX as non-revenue use. `SparWixVersion` is dropped.
+
+## 2026-12-03, MSIX needs Windows 11; Windows 10 gets the MSI or the bare executable (user decision)
+
+The packaging spike (`spikes/packaging/RESULTS.md`, proposal 1) found that an MSIX package keeps a Spar app's data
+root in the real `%LOCALAPPDATA%\<app id>` only with a manifest opt-out: `virtualization:ExcludedDirectory`
+(`$(KnownFolder:LocalAppData)\<app id>`, with the `unvirtualizedResources` capability) worked on Windows 11 26100 for
+the packaged app, the bare executable after it and the package's removal; Learn gives its minimum as Windows 11 on its
+overview page and build 20348 on its schema pages. The other opt-out, `desktop6:FileSystemWriteVirtualization`, also
+worked but turns redirection off for all of AppData and is documented for certain games. Windows 10 22H2's support
+ended on 14 October 2025, with paid updates for organisations until 10 October 2028 and WebView2 updates there until at
+least October 2028 (Microsoft's lifecycle pages, read 2026-12-03). The user chose option A: every MSIX Spar builds
+carries the exclusion and requires Windows 11 (`MinVersion` 10.0.22000.0); Windows 10 machines, such as the user's own
+Windows 10 Enterprise 22H2 VDI (build 19045), install the MSI or run the bare executable, which have no redirection.
+Not taken: an MSIX for Windows 10 with the `desktop6:` opt-out (untested there), or with redirection left on (the data
+split between formats). Spar's Windows floor stays 22H2 (build 19045), provisional until M4c.
+
+## 2026-12-03, The packaging spike's other proposals (user decision)
+
+Proposals 2–4 of `spikes/packaging/RESULTS.md`, accepted by the user:
+1. **Windows' tools from NuGet:** makeappx and signtool from `Microsoft.Windows.SDK.BuildTools`, pinned by Spar (the
+   build machine's `x64` or `arm64` folder), and the MSI from the app's own `WixToolset.Sdk` through a `.wixproj` Spar
+   generates under `obj/` and builds in-process, keeping WiX's own MSBuild logic. In a Windows Sandbox guest with no
+   Windows SDK, no .NET SDK and no VC runtime, makeappx packed the Notebook in 941 ms, signtool signed the MSIX, an
+   executable and the MSI in 282–614 ms, and WiX 6.0.2's `wix.exe` (.NET Framework 4.7.2) built the MSI in 3,986 ms;
+   the MSIX and the MSI built there installed.
+2. **No change to the tray for a moved executable:** on Windows 11 26100 the Production GUID from the app id alone
+   gave an icon from a first folder, a second one and after the first was deleted (added in 55–65 ms), Windows
+   rewriting its one entry's path. The same check on Windows 10 joins M4c's Windows 10 run.
+3. **The MSI guide documents the signed MSI's offline wait:** 121.9 s again, the certificate trusted in the guest; an
+   online machine with a public certificate is not measured.
+
+## 2026-12-03, The Windows floor stays build 19045; LTSC 2021 is not supported (user decision)
+
+Windows 10 Enterprise LTSC 2021 and IoT Enterprise LTSC 2021 are build 19044 (support to January 2027 and January
+2032), one build under Spar's floor, so a Spar app gives them the "OS too old" message and exit 7. The user kept the
+floor at 22H2, build 19045, rather than lower it to 19044: Windows 10 22H2's commercial ESU runs to October 2028 and
+WebView2 updates it until at least then, and a lower floor would add a Windows to check for no named consumer. The floor
+stays provisional until M4c's run on a real Windows 10 22H2 (the user's VDI, build 19045.6216).
+
+## 2026-12-03, Upgrades: the implementation's choices (M4a step 3)
+
+Decision "M4a's decide-first questions", item 7, built. The choices it left to the implementation:
+1. **Where the check runs:** every host (Windows, Linux, loopback, the test host) reads `app-version.json` once it holds
+   the single instance and its prerequisites are checked, before the theme, the window placements or the services read
+   the data root; a newer version's data is refused there (exit 12), before anything else of the app's is read.
+2. **When the record is written:** once the services are built (the settings records read) and the hook, if one ran,
+   returned, still before the window opens. "After a successful start" is read as this point: the record says which
+   version's data the folder holds, so a window that later fails to start must not run a hook that already migrated
+   the data again. Without a due upgrade the services build beside the window starting, as before (the record costs a
+   staged write on the pool); with one, the host waits for the build and the hook before showing the window.
+3. **A failed hook** disposes the services it was given, records nothing and reports `UpgradeFailed` (exit 11) through
+   the start-up message, the app's `OnStartupProblem` hook included, which now runs after the services existed in this
+   one case. The hook gets a scope of its own and no `CancellationToken`: nothing can cancel a start, and a cut-short
+   hook must already be safe to run again.
+4. **An allowed downgrade keeps the newer record:** the data is still the newer version's, so returning to it runs no
+   upgrade, and a third, middle version is compared with the newer one.
+5. **Versions** are the project's `Version`, read by the generator (`CompilerVisibleProperty`) into
+   `SparBuildIdentity.AppVersion` and the catalog: one to four numbers, a SemVer prerelease label, build metadata
+   ignored. A `Version` outside that is logged and nothing is checked or recorded, rather than failing the start. A record
+   that cannot be read (not one JSON object with a `version` string, or anything after it) is set aside as
+   `app-version.json.unreadable-<time>` and the data counts as new.
+6. **Tests:** `SparTestOptions.DataVersion` records a version before the app starts; a refused start or a failed upgrade
+   makes `SparTestApp.StartAsync` throw `SparStartupException` with the problem and its exit code. WindowHost's
+   Production executable checks exit 12 with its message, and exit 11 followed by a start that upgrades (1.2 s and 0.6 s
+   for the two black-box tests on Windows 11, build 26320).
+
+## 2026-12-03, Packages and signing: the implementation's choices (M4a step 4)
+
+Decision "M4a's decide-first questions", items 3 and 6, built for `exe` and `msix` (`src/Spar.Sdk/Sdk/Packages.targets`,
+`src/Spar.Sdk.Tasks/Packages/`; evidence `docs/evidence/m4a-packages.md`). The choices it left to the implementation:
+1. **Names:** `<AssemblyName>-<Version>-<architecture>.<format>` in `bin/Production/packages/`, the version as the
+   project writes it (`Notebook-0.1.0-dev-x64.msix`), the architecture from the runtime identifier. The MSIX's identity
+   name is the app id with hyphens for underscores (an app id has no hyphen, so two ids never meet), 3–50 characters;
+   its version is `FileVersion` (the version's numbers and a 0 by default), each part at most 65535.
+2. **Facts:** `PublisherDisplayName` is `Company` as the project set it, captured in `Sdk.targets` before
+   Microsoft.NET.Sdk's targets default it to the assembly's name, so an MSIX publish without `Company` fails (SPAR143)
+   rather than show the assembly's name as publisher. `SparMsixPublisher` must start with `CN=`; makeappx and signing
+   check the rest. Every missing or unusable fact is reported at once, by property.
+3. **Logos:** StoreLogo 50, Square44x44Logo 44 and Square150x150Logo 150 px, one file each from `SparAppIcon`, with no
+   scale qualifiers and so no PRI file; Windows scales them on high-DPI displays. Scaled variants can come with M4b's
+   registration work if they look poor.
+4. **Signing:** `SparSignCommand` runs through `cmd.exe /d /s /c` or `/bin/sh -c` in the project's folder, `{file}`
+   becoming the full path in double quotes (`"{file}"` keeps one pair); the command line is never logged, its output
+   only at low importance, and a failure (SPAR144) shows the exit code and the last 20 lines. It signs the published
+   executable after every Production publish that sets it, with or without packages; the exe package is that signed
+   file, and the MSIX packs it and is signed after packing.
+5. **Checks** run `BeforeTargets="PrepareForPublish"`, as SPAR140 does: after the build, before NativeAOT. SPAR141 (a
+   format Spar does not build, one not built yet, or for another OS or runtime identifier), SPAR142 (packages or
+   signing outside Production), SPAR143 (MSIX facts, `SparSignCommand`, the restored tools), SPAR144 (signing), SPAR145
+   (`exe` on a publication that is not one file). `SparPackages` is split with `.Split(';')`, since an escaped
+   `-p:SparPackages=exe%3Bmsix` otherwise stays one item (pitfall).
+6. **Tools:** `Microsoft.Windows.SDK.BuildTools` 10.0.28000.3231 is pinned in `Directory.Packages.props`, written into
+   `Spar.Sdk.Version.props` at pack time, and referenced (`ExcludeAssets="all"`, `GeneratePathProperty`) only when the
+   app asks for `msix` on Windows, so other apps download nothing; makeappx is the one under `bin\*\<host
+   architecture>\`. The `.sha256` file is written by a small task, `SparChecksum`, so it has one LF on every OS
+   (MSBuild's `WriteLinesToFile` writes CRLF on Windows).
+7. **The guide** (`docs/guide/packages.md`) documents signing with a certificate file, a certificate in the store, and
+   Azure Artifact Signing (Trusted Signing's current name) through SignTool's client library and `metadata.json`, as
+   Microsoft's integration page shows. Decision 6 named `dotnet sign`; Microsoft's page does not document it, so the
+   guide does not either, pending the user's view. Its facts block is the one `Spar.PackageTests` adds to a new app.
+8. **Tests:** `Spar.Sdk.Tasks.Tests` for the tasks; `Spar.PackageTests`' `AppPackagesTests` publishes a new app with
+   both packages, signed by signtool from the restored package with a test certificate written under the run's
+   folder (outside the repository, as every package-test file is, rather than under `obj/`). The MSIX's install was
+   checked once in Windows Sandbox through the packaging spike's session, with the same data-root result as the
+   spike; the installed-app checks as tests come with the exit's proof (step 9).
+
+## 2026-12-03, The MSI installs per user by default (user decision; changes item 5 of "M4a's decide-first questions")
+
+Item 5 chose one dual-purpose MSI, per machine by default and per user with `MSIINSTALLPERUSER=1` without administrator
+rights. A trial build with WiX 6.0.2 showed that its one dual-purpose scope, `Package Scope="perUserOrMachine"` (its
+compiler knows no other), writes `ALLUSERS=2` and `MSIINSTALLPERUSER=1` into the Property table, which Windows
+Installer reads as per user by default ("Single Package Authoring" on Learn); an MSI cannot hold the empty
+`MSIINSTALLPERUSER` that per machine by default needs, and only the dual-purpose scope sets the summary's "elevation not
+required" flag, without which a per-user install forced on a `perMachine` package still asks for elevation (inferred
+from the flag, not measured). The user chose per user by default: opening the MSI installs it to the user's
+`%LOCALAPPDATA%\Programs\<name>` with no administrator rights, and IT installs it per machine with `msiexec /i …
+ALLUSERS=1`, elevated. Not taken: per machine by default with `Scope="perMachine"` (a double-click asks for elevation,
+and no per-user install for a standard user); measuring both first.
+
+## 2026-12-03, The MSI: the implementation's choices (M4a step 5)
+
+Decisions "M4a's decide-first questions", item 5, "The MSI needs the app's own WiX" and "The MSI installs per user by
+default", built (`src/Spar.Sdk/Sdk/Packages.targets`, `src/Spar.Sdk.Tasks/Packages/MsiSource.cs` and
+`SparMsiSource.cs`; evidence `docs/evidence/m4a-msi.md`). The choices they left to the implementation:
+1. **WiX from the app:** the app writes `<PackageReference Include="WixToolset.Sdk" Version="…" />` (or its central
+   version) and `<SparWixLicenseAccepted>true</SparWixLicenseAccepted>`; Spar's targets update that reference with
+   `ExcludeAssets="all"`, `PrivateAssets="all"` and `GeneratePathProperty`, so WiX's build files stay out of the app's
+   build and its folder is `$(PkgWixToolset_Sdk)`. SPAR146 (before NativeAOT) names the missing reference, the missing
+   acceptance with the licence's URL, or a reference not restored; the guide's block suggests 6.0.2, the version Spar's
+   tests use.
+2. **The project:** `SparMsiSource` writes `Package.wxs` and `Msi.wixproj` into `obj/…/spar/msi/`, each only when it
+   changes; the project imports WiX's `Sdk/Sdk.props` and `Sdk/Sdk.targets` from the restored folder, turns off the
+   app's `Directory.Build.*` and central package versions, and has no package references, so it builds with no restore
+   (WiX's assets-file check runs only with package references). The in-process `MSBuild` task builds it with the
+   publish's own global properties removed; under the .NET 11 MSBuild, WiX's `net6.0` tasks run in the build. The MSI
+   is copied to the packages folder and signed when the app signs; an unsigned MSI is allowed.
+3. **The package:** name `SparAppName`, which also names the install folder (checked against Windows' file-name rules);
+   manufacturer the project's own `Company` (required, as for the MSIX); version the first three numbers of
+   `FileVersion`, at most 255.255.65535 (Windows Installer ignores a fourth); the upgrade code a version-5 GUID of the
+   app id under a namespace of Spar's own for MSI upgrade codes, the product code new on every build; `MajorUpgrade`
+   with `AllowSameVersionUpgrades`, so a rebuild or a prerelease of the same three numbers replaces the installed copy
+   instead of installing beside it, and a downgrade message; one embedded cabinet; the publication without `.pdb` and
+   `.dbg` under `ProgramFiles64Folder\<SparAppName>`, one component per file, its file the key path and WiX's stable
+   generated GUID; `ARPPRODUCTICON` from the `.ico` made of `SparAppIcon` and `ARPCOMMENTS` from `Description`, when
+   set.
+4. **The Start menu entry:** a shortcut named `SparAppName`, its `System.AppUserModel.ID` the app id, as the host sets
+   it for the process, targeting `[INSTALLFOLDER]<exe>` in a component of its own, whose key path is the value
+   `HKMU\Software\Spar\<app id>` `Installer` = `msi` (the user's key for a per-user install, the machine's for a
+   per-machine one). M4b's bare-executable registration may read that value to find an MSI's install of the same app
+   (decision "The bare executable registers itself only when the app opts in", item 3).
+5. **Two ICE checks suppressed in the generated project:** ICE57, which reads a dual-purpose package's `HKMU` key path
+   as per-machine beside the per-user Start menu, and ICE61, which reports the same-version upgrade item 3 asks for. They
+   are WiX validation findings in a project Spar writes, not analyzer or MSBuild warnings of the app's; recorded here
+   for review.
+6. **Tests:** `Spar.Sdk.Tasks.Tests`' `MsiTasksTests` (33 tests: the version, the upgrade code with a fixed vector, the
+   folder name, the source, the project's escaping, write-if-changed, every fact's SPAR146); `Spar.PackageTests`'
+   `AppPackagesTests` publishes a new app with the guide's facts and WiX blocks as `exe;msix;msi`, checks the MSI's
+   signature and takes it apart with the restored `wix.exe` (its properties, folder, executable, shortcut and upgrade
+   rule), and checks the licence's SPAR146; `MsiWithoutWixTests` checks SPAR146 on the main consumer, which has no
+   WiX.
+7. **The offline wait is not the signature's:** in Windows Sandbox an unsigned MSI also spent 120.3 s in Windows
+   Installer's software restriction check before installing (the log then said "is not digitally signed"), so the
+   packages guide, which decision "The packaging spike's other proposals", item 3, asked to document the signed MSI's
+   offline wait, documents it for every MSI on a machine with no network; an online machine is not measured. The
+   pitfall "An MSI on an offline machine waits 120 s" is corrected to say so.
+
+## 2026-12-03, The deb and the rpm: the implementation's choices (M4a step 6)
+
+Decisions "M4a's decide-first questions", item 3, and "The distribution spike's other proposals", items 2 and 5,
+built (`src/Spar.Sdk/Sdk/Packages.targets`, `src/Spar.Sdk.Tasks/Packages/LinuxPackage.cs` and `SparLinuxLayout.cs`;
+evidence `docs/evidence/m4a-linux-packages.md`). The choices they left to the implementation:
+1. **The tools:** `dpkg-deb` and `rpmbuild` from the build machine's `PATH`, looked for with `command -v` in
+   `SparCheckPackages` before NativeAOT; a missing one is SPAR147 naming the package to install (apt `dpkg` or `rpm`,
+   dnf `dpkg` or `rpm-build`). `spar doctor` reports both as information (`linux-dpkg-deb`, `linux-rpmbuild`), with
+   the same commands as the fix. A Linux format requested on Windows or for a `win-*` runtime identifier is SPAR141,
+   as a Windows format on Linux already was; `flatpak` is still "not built yet". Spar's CI image gets `rpm`, and the
+   hosted runner's package-test lane installs it when missing.
+2. **The installed tree:** the publication without `.pdb` and `.dbg` under `/usr/lib/<app id>/`; the desktop file
+   `/usr/share/applications/<app id>.desktop` (`Name` `SparAppName`, `Comment` `Description` when set, `Exec` the
+   executable's full path quoted by the Desktop Entry Specification's rules, `Icon` and `StartupWMClass` the app id,
+   the id the host gives GTK, `Terminal=false`); `SparAppIcon` written into the hicolor theme at 16, 24, 32, 48, 64,
+   128, 256 and 512 px, each size the source reaches. No link or script in `/usr/bin` and no maintainer scripts: the
+   distributions' own triggers index the desktop file and refresh the icon cache (measured on all three). Folders and
+   the executable 0755, other files 0644, every entry owned by root (`dpkg-deb --root-owner-group`;
+   `%defattr(-,root,root,-)`); the rpm owns only its own folder and files, never `/usr/share/icons/hicolor/<size>`.
+3. **The identity:** the package name is the app id in lower case with hyphens for underscores (Debian's names allow
+   only lower case; the rpm takes the same name, so one app is one name on every distribution); an id starting with an
+   underscore is SPAR147. The version is `Version` with `~` for the prerelease's hyphen, which both managers sort
+   before the release; any other character neither accepts is SPAR147. The rpm's release is 1. Architectures from the
+   runtime identifier: `amd64`/`x86_64`, `arm64`/`aarch64`.
+4. **The facts:** maintainer (deb) and vendor (rpm) the project's own `Company`, required as for the MSIX and the MSI;
+   the description's first line the synopsis (deb) and summary (rpm), the app's name without one; the rpm's licence
+   `PackageLicenseExpression`, or `NOASSERTION` without it (user decision during the step: the deb has no licence
+   field, and Spar does not make the property required). Section `misc`, priority `optional`.
+5. **The dependencies:** `libgtk-4-1 (>= 4.10)`, `libwebkitgtk-6.0-4 (>= 2.48)`, `desktop-file-utils`,
+   `shared-mime-info` (deb); `gtk4 >= 4.10`, `webkitgtk6.0 >= 2.48` and the same two (rpm). The minimums are the
+   Linux host's, kept equal to `Spar.Linux`'s prerequisites by a test. rpm adds the glibc symbol versions it finds in
+   the executable; the deb lists no glibc, which every system that has GTK 4 has.
+6. **The spec:** no debug package, no build-id links and none of the distribution's post-install steps (the
+   executable is already stripped by NativeAOT, and build-id links under `/usr/lib/.build-id` would clash between two
+   apps from one runtime); `%install` copies the staged `usr` tree; every path from the project quoted and every `%`
+   doubled. rpmbuild's top folder lives under the staging folder (`obj/…/spar/linux/rpm`), emptied first, with the
+   rpm's file name given, so nothing goes to `~/rpmbuild`.
+7. **Order and signing:** the layout is staged once for both formats after the executable is signed; `dpkg-deb -Zxz
+   --build` and `rpmbuild -bb` follow, each package copied to the packages folder and given to `SparSignCommand` when
+   it is set (exe, then deb, then rpm). The guide's Linux paragraph says what a signature means there (`rpmsign`; apt
+   checks repositories).
+8. **The other host's symbols:** `SparDropOtherHostSymbols` removes `Spar.Windows.pdb` from a Linux publication and
+   `Spar.Linux.pdb` from a Windows one. Only a build from Spar's source tree publishes those files: from packages, a
+   NativeAOT publication holds only the executable and its `.dbg` (seen in `Spar.PackageTests`), so item 5 of the
+   spike's proposals matters for Spar's own builds.
+9. **Measured** (`docs/evidence/m4a-linux-packages.md`): WindowHost's deb 2,369,112 B and rpm 3,001,334 B for a
+   6,467,560 B executable; installed from the file with its dependencies on Ubuntu 24.04, Debian 13 and Fedora 43
+   (733 MB, 1,232 MB and 1 GiB with the managers' defaults), started from its menu entry through GIO to `ui-ready` in
+   325–345 ms, upgraded while running in 0.6–1.2 s with the running app untouched and the upgrade hook at the next
+   start, removed with every file gone and the data root kept. A downgrade: `apt-get install -y` refuses it without
+   `--allow-downgrades`; `dnf install` installs it, and the older app then refuses the newer data (NewerData).
+10. **Tests:** `Spar.Sdk.Tasks.Tests`' `LinuxPackageTests` (name, version, architectures, the tree, the exact desktop
+    and control files, the spec, escaping, a staged path with `'` and `%`, modes on Linux, every SPAR147);
+    `Spar.PackageTests`' `LinuxPackagesTests` (Linux only: a new app with the guide's facts published as `deb;rpm`
+    from a folder with a space and non-ASCII letters, read back with `dpkg-deb` and `rpm`, the signing order, the
+    wrong requests); `Spar.Tool.Tests` for the doctor's findings.
+
+## 2026-12-03, Flatpak: the user's choices (M4a step 7)
+
+Plan M4a, step 7, built on decision "M4a's decide-first questions", item 3 (Spar writes the manifest, the desktop file
+and the metainfo under `obj/` and runs `flatpak-builder` when it is installed). Four questions the step raised, asked
+before building it; the user took the recommended option of each:
+1. **The runtime:** Spar pins the GNOME runtime 51 (`org.gnome.Platform//51`, GTK 4.24.1 and WebKitGTK 2.54.3, the
+   versions the spike ran on), and the app's `SparFlatpakRuntimeVersion` overrides it. Not taken: the newest runtime
+   installed on the build machine, which makes the build depend on the machine; no default.
+2. **A missing runtime or SDK:** a build error (SPAR148) giving the `flatpak install --user flathub …` command, and the
+   `flatpak remote-add` line for a machine without Flathub. Spar never changes the developer's Flatpak installation.
+   Not taken: installing them during the build (about 4 GB on disk with the graphics drivers, and a change to the user's installation).
+3. **The sandbox's permissions:** the display (Wayland, X11 as fallback), the GPU and IPC, plus the D-Bus names Spar's
+   own features use: the notification area's watcher (`org.kde.StatusNotifierWatcher`, talk, and the app's own
+   `StatusNotifierItem` name, own), the file manager (`org.freedesktop.FileManager1`, talk, for "show in folder") and
+   logind on the system bus (`org.freedesktop.login1`, talk, for sleep and lock). Network, files and devices come
+   only through the app's `SparFlatpakPermissions`, whose documentation in the packages guide names the risk of each.
+   Not taken: network on by default; only the display.
+4. **Menu categories:** a new property, `SparAppCategories`, freedesktop.org categories separated by semicolons,
+   `Utility` unless the app sets it, written into the deb's, the rpm's and the Flatpak's desktop files. The spike's
+   build failed without one: flatpak-builder's AppStream step refuses a desktop file with no main category
+   (`no-valid-category`). Not taken: a fixed `Utility`; categories for the Flatpak only.
+
+## 2026-12-03, Flatpak: the implementation's choices (M4a step 7)
+
+Decision "Flatpak: the user's choices (M4a step 7)" built (`src/Spar.Sdk/Sdk/Packages.targets`,
+`src/Spar.Sdk.Tasks/Packages/FlatpakPackage.cs`, `SparFlatpakLayout.cs` and `LinuxTree.cs`, shared with the deb and
+the rpm; `src/Spar.Linux/Prerequisites.cs` and `EngineEnvironment.cs`; evidence `docs/evidence/m4a-flatpak.md`). The
+choices left to the implementation:
+1. **The checks before NativeAOT:** `flatpak-builder` from `PATH` (`command -v`), then the runtime and the SDK with
+   `flatpak info --arch=<arch>`, in the user's or the system's installation; either missing is SPAR148, with the apt
+   and dnf packages or the install command. An app id with fewer than three parts, which Flatpak refuses, is SPAR148
+   there too, naming an id that would do. The facts the layout task reads (`SparAppName`, `Version`, the categories,
+   the runtime version, the permissions) are SPAR148 when they cannot be used, after NativeAOT, as the deb's are.
+   `spar doctor` reports `flatpak-builder` as information (`linux-flatpak-builder`), with the same install command.
+2. **The tree and the manifest:** the layout task stages `files/` (the publication without `.pdb` and `.dbg` in
+   `lib/<app id>/`, the desktop file, the metainfo, the icon in the hicolor theme) and writes the manifest as JSON
+   beside it, with one `simple` module that copies `files/` into `/app` and links `/app/bin/<executable>`, so the
+   manifest holds no path from the project and the build reads nothing outside the staging folder. The desktop file's
+   `Exec` is the executable's name; Flatpak rewrites it to `flatpak run --branch=stable --arch=<arch>
+   --command=<executable> <app id>` when it exports it (seen in the container).
+3. **The metainfo:** a `desktop-application` component: the id, `SparAppName`, the description's first line as summary
+   (the name without one), each description line as a paragraph, `Company` as the developer (its id the app id's first
+   two parts), `CC0-1.0` as metadata licence, `PackageLicenseExpression` as project licence only when set (no
+   `NOASSERTION`, which AppStream would show as a licence), the launchable desktop id, an empty `oars-1.1` content
+   rating, and the release with the version and the build's date.
+4. **Build and bundle:** `flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --arch=<arch>`
+   into a repository and a state folder under the staging folder (nothing in `~/.cache` or the project), then
+   `flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo`, so installing the bundle on a
+   machine without the runtime fetches it from Flathub. Both run with `LC_ALL=C.UTF-8`. The branch is `stable`, as
+   Flathub's apps are. The bundle goes to the packages folder as `<app>-<version>-<arch>.flatpak` (`x86_64`,
+   `aarch64`) and is given to `SparSignCommand` after the deb and the rpm. Spar adds no GPG signature to the bundle:
+   Flatpak verifies repositories, and installs a bundle file without one.
+5. **Start-up inside the sandbox:** the Linux host recognises a Flatpak by `/.flatpak-info`. It skips the bwrap trial
+   (Flatpak refuses new namespaces; WebKitGTK sandboxes its web processes through the Flatpak portal with
+   `flatpak-spawn --sandbox`), and when the character type is C or POSIX (`LC_ALL`, `LC_CTYPE` or `LANG`, the first one
+   set, or none at all) it sets that variable to `C.UTF-8` before GTK starts: `flatpak-spawn` passes every environment
+   variable as an argument, Flatpak's own `PS1` holds a non-ASCII character, and under the C locale `flatpak-spawn`
+   stopped with "Invalid byte sequence in conversion input", so the app aborted (exit 134) before its window. A
+   locale the user chose is left alone. Failing to set it is a start-up failure with its message.
+6. **The tray's name:** inside the sandbox the app is process 2, so its `StatusNotifierItem` name is
+   `org.kde.StatusNotifierItem-2-1`, which the manifest lets it own. Not checked on a desktop with a tray (a check
+   that needs the user).
+7. **A known limit:** inside the sandbox the web process is a child of the Flatpak portal, outside the app's process
+   tree, so the host's list of its WebKit processes (the resource-usage report, the exit-now path) holds only the
+   network process. The web process ended with the app in every run (`flatpak-spawn --watch-bus`). Not fixed in this
+   step.
+8. **Measured** (`docs/evidence/m4a-flatpak.md`, in Spar's CI image with Flatpak 1.14.6 and flatpak-builder 1.4.2 under
+   Docker Desktop's WSL 2 kernel, Xvfb and a private session bus): WindowHost's bundle 2,386,688 B; the SDK's publish
+   with the bundle 15–19 s per version; installed per user in 1.8 s, started to `ui-ready` in 635 ms with no locale
+   set (the C.UTF-8 path taken), a second launch handed to the running instance in 108 ms, ended by SIGTERM through
+   the page's close guard, removed in 0.6 s with the data folder (`~/.var/app/<id>/data/<id>`) kept; 1.3.0 installed
+   over a running 1.2.0 in 2.3 s with the running app untouched and the upgrade hook run at the next start; 1.1.0
+   installed over 1.3.0 in 2.1 s, which then refused the newer data (NewerData, "Exit code 12") and showed its dialog.
+9. **Tests:** `Spar.Sdk.Tasks.Tests`' `FlatpakPackageTests` (the tree, the manifest, the default and added
+   permissions, the desktop file, the metainfo with and without a developer and licence, escaping, the permissions'
+   and the id's checks, every SPAR148 fact, a removed file, modes on Linux) and `LinuxPackageTests`' categories;
+   `Spar.Tests` for the Flatpak path (no bwrap trial; which variable becomes `C.UTF-8`); `Spar.PackageTests`'
+   `LinuxPackagesTests` (a second new app published as a Flatpak where flatpak-builder and the GNOME 51 runtime are
+   installed, its build folder read back; a two-part id refused before NativeAOT), which CI's Linux package-test lane
+   runs after installing `flatpak`, `flatpak-builder` and the runtime per user (not yet run on GitHub's runner, where
+   flatpak-builder's bwrap under the runner's AppArmor is unverified); `Spar.Tool.Tests` for the doctor's finding.
+
+## 2026-12-03, Spar's own packages: the user's choices (M4a step 8)
+
+Plan M4a, step 8, on decision "M4a's decide-first questions", item 8 (Spar's packages to nuget.org from a GitHub
+Actions release workflow with trusted publishing on a `v0.x.y[-preview.n]` tag, SourceLink and deterministic builds,
+first `0.1.0-preview.1`). Four questions the step raised; the user took the recommended option of each:
+1. **The licence:** MIT, for the repository (`LICENSE` at the root) and every package (`PackageLicenseExpression`).
+   The repository had none, so packages published from it would have carried no licence. Not taken: Apache-2.0; deciding
+   later.
+2. **The author:** `Sotsera`, the repository's GitHub owner, as `Authors` and in the copyright. Not taken: `Spar`, the
+   placeholder until now.
+3. **Approval:** the push job runs in a GitHub environment named `release` with the user as its required reviewer; the
+   tag starts the run and the user approves the push. The trusted-publishing policy names that environment. Not taken:
+   the tag alone publishing.
+4. **The gate:** a tag publishes only when the tagged commit is on `main` and its `ci` run on `main` passed; the
+   workflow then packs once on Linux, checks the packages (version, licence, readme, repository commit, SourceLink,
+   symbols, deterministic assemblies) and pushes them with their symbol packages. Not taken: running every test lane
+   again on the tag (about 30 minutes more per release); packing with no check.
+
+## 2026-12-03, Spar's own packages: the implementation's choices (M4a step 8)
+
+Decision "Spar's own packages: the user's choices (M4a step 8)" built (`.github/workflows/release.yml`,
+`eng/check-packages.cs`, `Directory.Build.targets`, `src/package-readme.md`, `LICENSE`; evidence
+`docs/evidence/m4a-release.md`). The choices left to the implementation:
+1. **Where the metadata lives:** `Directory.Build.targets`, in a group conditioned on `IsPackable`, because the
+   projects set `IsPackable` in their own body, after `Directory.Build.props`; an app built in this repository (the
+   samples, the test apps) takes no licence, readme or repository from Spar, which its rpm and Flatpak would otherwise
+   name. `Authors` stays in the props, now `Sotsera`.
+2. **The metadata:** licence expression `MIT`, copyright `Copyright (c) 2026 Sotsera`, project and repository URL
+   `https://github.com/sotsera/spar`, `PublishRepositoryUrl` (the nuspec names the commit), `EmbedUntrackedSources`
+   (the generated sources under `obj/` go into the PDBs), one readme for every package (`src/package-readme.md`, packed
+   as `README.md`: what Spar is, the template's two commands, links to the guides), tags `spar;desktop;webview2;webkitgtk`
+   where a project sets none. No package icon until there is a logo.
+3. **Symbols:** a `.snupkg` for each package with build output of its own (eight of ten; `Spar.Sdk` and
+   `Spar.Templates` have none), pushed with its `.nupkg` to nuget.org's symbol server. The `spar` tool also keeps its
+   PDB inside its package, as .NET tool packages do, for line numbers in its stack traces. SourceLink comes with the
+   .NET SDK for a GitHub remote; no package reference is added.
+4. **The version:** from the tag, `-p:Version=<x.y.z[-preview.n]>`; the tag must be `v0.x.y` or `v0.x.y-preview.n`
+   (n from 1) and its `x.y.z` must equal `VersionPrefix` in `Directory.Build.props`, which the plugin's version follows
+   (a test checks that), so a release bumps the prefix in a commit of its own first. Local and test packs keep
+   `0.1.0-dev.N` (decision "Packages for the package-only consumer").
+5. **The workflow:** `release.yml`, separate from `ci.yml`. Its `pack` job (Linux, `contents: read` and
+   `actions: read`) checks the tag, that the commit is an ancestor of `origin/main`, and that a `ci` run on `main` for
+   that commit passed, waiting up to 40 minutes for one still running; builds the TypeScript SDK; packs the ten projects
+   with `ContinuousIntegrationBuild=true`; runs `eng/check-packages.cs`; uploads the packages as the run's artifact. Its
+   `publish` job (only for a tag, environment `release`, `id-token: write`) downloads them, exchanges the OIDC token for
+   a short-lived API key with `NuGet/login` (user from the environment secret `NUGET_USER`) and pushes with
+   `--skip-duplicate`, so a re-run never fails on a version already pushed. A pull request or a manual run is the dry
+   run: the same `pack` job at `<VersionPrefix>-dryrun.<run number>`, nothing pushed. Actions pinned by commit SHA, as
+   in `ci.yml`.
+6. **The check** (`eng/check-packages.cs`, a file-based app like `check-size.cs`): exactly the ten packages and eight
+   symbol packages at the version; each nuspec's id, version, authors, licence, project URL, readme (and the file),
+   repository URL and commit; every Spar assembly in a package (`Spar*.dll`, the SDK's task assembly and generator
+   included) has the Reproducible debug entry; every symbol file has SourceLink mapping only to
+   `raw.githubusercontent.com/sotsera/spar/<commit>/` and no source path from the build machine; no `.pdb` in a
+   package but the tool's.
+7. **What stays the user's** (decision "M4a's decide-first questions", item 8): the nuget.org account; the
+   trusted-publishing policy (owner `sotsera`, repository `spar`, workflow `release.yml`, environment `release`); the
+   environment `release` with its reviewer and the secret `NUGET_USER`; the `Spar.` prefix reservation; the first tag
+   `v0.1.0-preview.1`.
+
+## 2026-12-04, The Notebook and the exit's proof: the user's choices (M4a step 9)
+
+Plan M4a, step 9, and item 10 (the exit's proof). Three questions the step raised:
+1. **WiX's licence for the sample:** the user accepted WiX's Open Source Maintenance Fee EULA for the Notebook, which
+   references `WixToolset.Sdk` (6.0.2, central version) and sets `SparWixLicenseAccepted` in its own project, so the
+   sample builds the MSI like every other format. Spar's defaults are unchanged: an app still accepts the licence
+   itself (decision "The MSI needs the app's own WiX"). Not taken: the sample without the MSI, leaving the MSI's proof
+   to the step 5 test app.
+2. **The proof's shape:** tests plus scripts. A public option lets an app's black-box tests run against an installed
+   copy; the Windows installs run as a Windows Sandbox job of `Spar.SandboxTests`, the Linux installs as scripts in
+   stock containers, and CI builds every format. Not taken: one recorded run with no new fixture option.
+3. **The 1.0 → 2.0 migration:** pages a Notebook before 2.0 kept as plain Markdown files (no front matter) get 2.0's
+   front matter from `spar.OnUpgrade`: the title from the first `# ` heading or the file name, revision 1, the last
+   change from the file's time, under the title's id. Both versions are built from one source (`-p:Version=1.0.0` and
+   the project's 2.0.0), so the old data is a format today's store no longer writes. Not taken: renaming a front-matter
+   field (the same shape of proof, a less useful migration); moving the pages folder, which one source cannot show.
+
+## 2026-12-04, The Notebook and the exit's proof: the implementation's choices (M4a step 9)
+
+Decision "The Notebook and the exit's proof: the user's choices (M4a step 9)" built (`samples/Notebook`,
+`samples/Notebook.EndToEndTests/Sandbox/`, `tests/Spar.SandboxTests/NotebookPackages.cs`, `eng/notebook-packages/`,
+`ci.yml`; evidence `docs/evidence/m4a-exit.md`). The choices left to the implementation:
+1. **The sample's facts:** version 2.0.0, its own 512 px icon, `Company` "Spar Samples", `SparMsixPublisher`
+   "CN=Spar Samples", `SparAppCategories` Office, licence MIT; 1.0.0 is the same source published with
+   `-p:Version=1.0.0`.
+2. **The migration** (`Pages/PageUpgrade.cs`): runs only when the recorded version is below 2.0.0; a page whose id is
+   taken by another page gets `-2`, `-3`; one taken by the same markdown (a re-run after a crash between the write and
+   the delete) only loses its plain copy; on a case-insensitive file system the file that already became the page is
+   renamed to the id's casing; a title with no letter or digit has no id and its file is left as it is. It writes
+   through the Notebook's own `IPageStore`, so the front matter is exactly what 2.0 writes.
+3. **An installed app under the black-box tests:** `SPAR_BLACKBOX_EXECUTABLE_<NAME>` (the project's name in upper case,
+   other characters `_`; `SparProject.InstalledVariable`) names an executable the fixture launches in place of the
+   publish beside the tests; a missing file is an error naming the variable. Public, because an app's own installer
+   tests need it too (guide "Getting started" and the plugin's `spar-testing` skill say so). Not taken: a fixture option
+   per launch, which every test would have to pass.
+4. **Windows:** the job `notebook/Install` of `Spar.SandboxTests`, user-session lane, a fresh sandbox, 45 minutes (each
+   MSI install waits about 120 s offline). The host publishes and signs the packages before the sandbox starts, with a
+   certificate made for the run and deleted after it; the guest trusts only its `.cer`. Each format is one test:
+   install 1.0 and start it from what a user clicks (the copied file, the MSIX's Start entry through
+   `shell:AppsFolder`, the MSI's shortcut), a plain page written, install 2.0 and start it, the migration checked, the
+   black-box tests run by the payload's own executable against the installed file, 1.0 offered as a downgrade (for the
+   bare executable: 1.0 started on 2.0's data through the fixture, its message read and closed, exit 12), removal with
+   the data root kept.
+5. **Linux:** scripts, not tests: `build.sh` in Spar's CI image publishes both versions and the NativeAOT black-box
+   tests; `install.sh` runs in a stock `ubuntu:24.04`, `debian:13` or `fedora:43` container, each check a PASS or FAIL
+   line and the failures the exit code; `flatpak.sh` does the Flatpak's part in the CI image. A downgrade the manager
+   refuses (apt) is forced with `--allow-downgrades` so the app's own refusal is still checked.
+6. **CI:** the package-tests lane publishes the Notebook in every format of its OS and uploads them (14 days); Windows
+   signs with a certificate made in the job, its password masked. The installs themselves are not run in CI: the
+   hosted Windows runner is not expected to run Windows Sandbox (not tried), and the containers' install of
+   dependencies takes 3–5 minutes each.
+7. **The MSIX and the fixture** (finding): the packaged executable started by its path while another process of the
+   same package runs was refused in `CreateProcess` with 0xC0070005, in two runs. The MSIX's black-box run is one test at
+   a time and leaves out the hand-over test; the bare executable and both MSIs, the same bytes, run all seven. Whether a
+   second launch from the Start menu hands over is not known: proposed as a spike, not part of this step.
+
+## 2026-12-04, The black-box fixture assigns its job after creation
+
+Context: the Notebook's MSIX could not run the hand-over test, because the black-box fixture's `CreateProcess` was refused with 0xC0070005 (decision "The Notebook and the exit's proof: the implementation's choices (M4a step 9)", item 7). The spike `spikes/msix-relaunch` ran 34 launches in Windows Sandbox against the installed 2.0 MSIX.
+
+1. **The cause** (observed): `PROC_THREAD_ATTRIBUTE_JOB_LIST` is refused for the packaged executable whenever another process of the package runs. Every job variant tried was refused: kill on close, no limits, breakaway allowed. The handle list and the environment block play no part. A process started by path gets the package's identity and is already in a job.
+2. **The fixture** (`AppProcess`): it creates the process with `CREATE_SUSPENDED` and no job attribute, assigns it with `AssignProcessToJobObject`, then resumes it. A failed assignment terminates the suspended process and throws. The handle list stays. The process runs no code outside the job. The one new gap: a test process that dies between the creation and the assignment leaves a suspended process outside any job.
+3. **The proof** (Sandbox run `20261204-122713`):
+   - The job `notebook/Install` passed 4 of 4. The MSIX's black box ran all seven tests in parallel in 11.4 s, the hand-over test included.
+   - The new kill-on-close check (`InstalledNotebook.KilledRunnerEndsTheAppAsync`) launches the MSIX from a test process of its own and kills that process. All 7 processes of the job were gone 34 ms later.
+   - On the host, the fixture's own Windows tests passed 46 of 48 (2 skips) and the Notebook's black box 7 of 7.
+4. **A second launch from the Start menu hands over** to the running instance ("relaunch with 0 arguments: window shown"). It is checked by the spike, not by a test.
+5. **Unchanged:** `spar dev`'s launcher (`Spar.Tool/Dev/JobProcesses.cs`) keeps the job list. It starts unpackaged Development builds only.
+
+## 2026-12-04, Linux window tests one at a time on CI
+
+Context: PR 8's Linux window job failed in 3 of its last 3 runs, each time on a different test: the Notebook's print test (twice), and the window host's late button. Locally, in Spar's CI image (`spar-linux-ci:m4a`), the Notebook's window journeys (26 tests) were run in a loop. Each loop was one `dotnet test` per run.
+
+1. **The cause** (observed): a Linux test process shows all its windows on one private Xvfb, with one keyboard focus and one pointer. Tests running side by side took these from each other in two ways:
+   - **Lost clicks:** the page saw a press but never its release (`linux-input.log`), so no click happened: "New page" opened no dialog, a menu never opened.
+   - **Closed menus:** the Notebook's Radix menus close on the window's `blur`. They closed when another test typed into its own window, which takes the X focus. No missed input was logged in these cases.
+2. **The loops** (failed runs, missed presses or releases in the input log):
+
+   | Variant | Runs failed | Missed events |
+   |---|---|---|
+   | In parallel, as before | 9 of 12 | 8 |
+   | In parallel, a window shown under the input hold (item 4) | 2 of 12, then 11 of 24 | 1, then 2 |
+   | The same, plus GDK never told of a FocusOut | 10 of 24 | 9 |
+   | One test at a time, with the input hold | 0 of 8, 56–57 s each (about 70 s in parallel) | 0 |
+
+   `Spar.WindowTests` (Surface=Window, 166 tests) passed both of 2 runs one at a time, in 151 s each. In parallel it took 107 s, and 1 of 2 runs failed on a lost click.
+3. **Decided:** `eng/linux-ci/run.sh` runs the `window` and `windowaot` steps one test at a time (`--parallel none`, `-parallel none`), as the Sandbox's user-session lane already does for its one desktop. The cost is about 45 s per lane for `Spar.WindowTests`; the Notebook's journeys run faster. Not taken:
+   - Dropping FocusOut before GDK reads it (a `GdkX11Display::xevent` handler). It kept every menu open (the print test passed 24 of 24), but more releases were lost.
+   - A display per window. That is a larger change to the test host: its input, places, drops and captures assume one display.
+4. **Kept:** `XInput.ShowAsync`. A test window is made and shown under the display's input hold, as a focus change of its own: GTK gives a window it presents the X focus when no window manager runs. In parallel it took the failures that create a page down from 3 of 12 runs to 0 of 24. Windows that open while a test is driving another window, such as a page that opens a window, still need it when tests run one at a time.
+5. **Open** (the user's call): an app's own Linux window tests run in parallel by default, so they meet the same problem. The test host could run its Linux windows one test at a time itself, or the template could set it. Until then, the testing guide should say so.
+6. **Also fixed** in this change:
+   - The Flatpak package test walked flatpak-builder's build folder following its links (`var/run` → `/run`) and failed on the GitHub runner's root-only `/run/docker`. It now skips links.
+   - The CI step that installs the GNOME runtime retries Flathub three times, after one run hit "Number of redirects hit maximum amount".
+
+## 2026-12-04, The Linux test host runs window tests one at a time
+
+Context: item 5 of "Linux window tests one at a time on CI" left open who serializes an app's own Linux window tests: the test host or the template. The user chose the test host, so an app's tests on Linux need no setting of their own.
+
+1. **Decided:** `Spar.Testing` gives each test a turn on the Linux test display (`WindowTurns`).
+   - A test that starts an app on the Window surface waits until the window tests before it ended. The wait comes before the app starts, so it is not counted in `StartedAfter` or in the 30 s start limit, and the test's cancellation token ends it.
+   - The test keeps its turn until the teardown hook ends the test (`SparTestCleanup.End`). So a test that closes its app and starts it again keeps its turn, and the test's other apps share it (a second app in the same test, as the profile-reuse test opens, enters at once).
+   - The test is the one the hook names (`SparTestCleanup.CurrentTest()`). An app that a fixture starts belongs to no test and takes no turn: its turn would never end while the tests that use it wait for theirs. Without the hook there are no turns.
+   - Windows takes no turns: its test windows are offscreen and never activated, so they take no focus.
+   - Everything else in the test run stays parallel: command, browser and black-box tests run beside the window tests, and only the window tests wait for each other.
+2. **Not taken:**
+   - A wait in the hook's `Before`, for every test with the trait `Surface=Window`: xUnit's `Before` is synchronous, so each waiting test would block a thread.
+   - A gate per window, held while the window is open: a test that closed its app and started it again would lose its turn mid-test, and a window a fixture holds open would make every test wait for ever.
+3. **`eng/linux-ci/run.sh`** runs the `window` and `windowaot` steps in parallel again (no `--parallel none`).
+4. **Measured** in the CI image (`spar-linux-ci:m4a`, Docker Desktop's WSL 2 VM), parallel mode:
+
+   | Run | Result | Time |
+   |---|---|---|
+   | `Spar.WindowTests`, Surface=Window | 166 tests, 0 failed, 29 skipped | 156 s (151 s with `--parallel none`) |
+   | Notebook window journeys, looped | 13 of 13 runs passed (the step's run and 12 looped, 26 tests each); no missed press or release in `linux-input.log` in the 12 looped | 56–58 s each (56–57 s with `--parallel none`; 9 of 12 failed in parallel before) |
+   | NativeAOT lane (`windowaot`) | `Spar.WindowTests` 163 tests, 0 failed (5 skipped, 24 not run); the Notebook 23, 0 failed | 147 s and 23 s |

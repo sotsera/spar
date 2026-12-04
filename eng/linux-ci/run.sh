@@ -115,6 +115,8 @@ step() {
       timed sh /src/eng/linux-ci/network-switch.sh "${sandbox[@]}" \
         || { echo "Under the network switch, bwrap cannot mount a new /proc or /dev."; return 1; } ;;
     window)
+      # In parallel: the test host itself shows one test's windows at a time on the process's one Xvfb (decision "The
+      # Linux test host runs window tests one at a time").
       dotnet_test "" "${switch[@]}" dotnet test --project tests/Spar.WindowTests -c Debug --no-build --filter-trait "Surface=Window" || return 1
       dotnet_test "" "${switch[@]}" dotnet test --project samples/Notebook.EndToEndTests -c Debug --no-build --filter-trait "Surface=Window" ;;
     windowaot)

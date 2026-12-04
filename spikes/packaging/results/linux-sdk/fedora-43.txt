@@ -1,0 +1,123 @@
+== Fedora Linux 43 (Container Image), 6.18.58.1-microsoft-standard-WSL2
+== install 1.2.0 (weak dependencies and recommends as the manager defaults)
+Installing:
+Installing dependencies:
+Installing weak dependencies:
+Total size of inbound packages is 296 MiB. Need to download 293 MiB.
+After this operation, 1 GiB extra will be used (install 1 GiB, remove 0 B).
+Complete!
+TIME 182856 ms exit 0: dnf install -y /pkgs/WindowHost-1.2.0-x64.rpm
+webkitgtk6.0-2.54.2-1.fc43.x86_64
+gtk4-4.20.4-1.fc43.x86_64
+desktop-file-utils-0.28-2.fc43.x86_64
+shared-mime-info-2.4-2.fc43.x86_64
+com.example.tests.windowhost-1.2.0-1.x86_64
+== the installed files
+drwxr-xr-x 2 root root    4096 Dec  3 18:48 /usr/lib/com.example.tests.WindowHost
+-rwxr-xr-x 1 root root 6467560 Dec  3 18:33 /usr/lib/com.example.tests.WindowHost/WindowHost
+-rw-r--r-- 1 root root     233 Dec  3 18:33 /usr/share/applications/com.example.tests.WindowHost.desktop
+-rw-r--r-- 1 root root    3012 Dec  3 18:33 /usr/share/icons/hicolor/128x128/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root     480 Dec  3 18:33 /usr/share/icons/hicolor/16x16/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root     668 Dec  3 18:33 /usr/share/icons/hicolor/24x24/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root    4774 Dec  3 18:33 /usr/share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root     883 Dec  3 18:33 /usr/share/icons/hicolor/32x32/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root    1289 Dec  3 18:33 /usr/share/icons/hicolor/48x48/apps/com.example.tests.WindowHost.png
+-rw-r--r-- 1 root root    1601 Dec  3 18:33 /usr/share/icons/hicolor/64x64/apps/com.example.tests.WindowHost.png
+[Desktop Entry]
+Type=Application
+Name=Spar Window Host
+Comment=Spar's window test app
+Exec=/usr/lib/com.example.tests.WindowHost/WindowHost
+Icon=com.example.tests.WindowHost
+Terminal=false
+StartupWMClass=com.example.tests.WindowHost
+desktop-file-validate: no problems
+-rw-r--r-- 1 root root 288 Dec  3 18:48 /usr/share/icons/hicolor/icon-theme.cache
+== tools for the checks (not the app's dependencies)
+Updating and loading repositories:
+Repositories loaded.
+Package "glib2-2.86.5-1.fc43.x86_64" is already installed.
+Package "shadow-utils-2:4.18.0-3.fc43.x86_64" is already installed.
+
+Total size of inbound packages is 3 MiB. Need to download 3 MiB.
+After this operation, 9 MiB extra will be used (install 9 MiB, remove 0 B).
+Complete!
+== 1.2.0 started from its menu entry
+    258  2700 dbus-run-session -- xvfb-run -a -s -screen 0 1280x800x24 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 40; pkill -TERM -u tester -x WindowHost; sleep 3
+    260  3340 /usr/bin/sh /usr/sbin/xvfb-run -a -s -screen 0 1280x800x24 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 40; pkill -TERM -u tester -x WindowHost; sleep 3
+    274  3404 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 40; pkill -TERM -u tester -x WindowHost; sleep 3
+    280 193368 /usr/lib/com.example.tests.WindowHost/WindowHost
+    375 62128 /usr/libexec/webkitgtk-6.0/WebKitNetworkProcess 1 15
+    382  2316 /usr/bin/bwrap --args 23 -- /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 15
+    383  1692 /usr/bin/bwrap --args 23 -- /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 15
+    384 132928 /usr/libexec/webkitgtk-6.0/WebKitWebProcess 5 15
+{
+  "version": "1.2.0"
+}
+== 1.3.0 installed while 1.2.0 runs
+Upgrading:
+Total size of inbound packages is 3 MiB. Need to download 0 B.
+After this operation, 0 B extra will be used (install 6 MiB, remove 6 MiB).
+Complete!
+TIME 635 ms exit 0: dnf install -y /pkgs/WindowHost-1.3.0-x64.rpm
+running WindowHost after the upgrade: 280 
+webkitgtk6.0-2.54.2-1.fc43.x86_64
+gtk4-4.20.4-1.fc43.x86_64
+desktop-file-utils-0.28-2.fc43.x86_64
+shared-mime-info-2.4-2.fc43.x86_64
+com.example.tests.windowhost-1.3.0-1.x86_64
+== 1.3.0 started from the same entry
+    539 dbus-run-session -- xvfb-run -a -s -screen 0 1280x800x24 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 15; pkill -TERM -u tester -x WindowHost; sleep 3
+    541 /usr/bin/sh /usr/sbin/xvfb-run -a -s -screen 0 1280x800x24 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 15; pkill -TERM -u tester -x WindowHost; sleep 3
+    555 sh -c gio launch /usr/share/applications/com.example.tests.WindowHost.desktop; sleep 15; pkill -TERM -u tester -x WindowHost; sleep 3
+    561 /usr/lib/com.example.tests.WindowHost/WindowHost
+{
+  "version": "1.3.0"
+}
+== 1.1.0 offered as a downgrade
+Downgrading:
+Total size of inbound packages is 3 MiB. Need to download 0 B.
+After this operation, 0 B extra will be used (install 6 MiB, remove 6 MiB).
+Complete!
+TIME 655 ms exit 0: dnf install -y /pkgs/WindowHost-1.1.0-x64.rpm
+webkitgtk6.0-2.54.2-1.fc43.x86_64
+gtk4-4.20.4-1.fc43.x86_64
+desktop-file-utils-0.28-2.fc43.x86_64
+shared-mime-info-2.4-2.fc43.x86_64
+com.example.tests.windowhost-1.1.0-1.x86_64
+== the installed version started on 1.3.0's data
+exit 124
+spar fail +45.4 ms: [68034d92] Start-up problem NewerData: The app's data (found 1.3.0). The app's data in /home/tester/.local/share/com.example.tests.WindowHost was last used by version 1.3.0, newer than this version, 1.1.0, which may not read it. Start version 1.3.0 or later. Exit code 12.
+== remove
+Removing:
+Removing unused dependencies:
+Complete!
+TIME 2525 ms exit 0: dnf remove -y com.example.tests.windowhost
+ls: cannot access '/usr/lib/com.example.tests.WindowHost': No such file or directory
+ls: cannot access '/usr/share/applications/com.example.tests.WindowHost.desktop': No such file or directory
+ls: cannot access '/usr/share/icons/hicolor/256x256/apps/com.example.tests.WindowHost.png': No such file or directory
+data root kept: WebKit app-version.json cache crashes instance.lock logs windows.json 
+{
+  "version": "1.3.0"
+}
+
+== the app's own lines, each run
+-- run-first
+spar info +34.8 ms: [fd46809b] Sandbox trial: bwrap exit 0 in 2.7 ms.
+spar info +345.1 ms: [fd46809b] ui-ready at 345.1 ms
+spar info +345.4 ms: [fd46809b] Bridge: document 3bb91fb9d7d46b67 reported ui-ready.
+spar info +40000.8 ms: [fd46809b] SIGTERM: the session ends at 40000.8 ms
+spar info +40038.9 ms: [fd46809b] session end: window closed, last work done; SIGTERM held 38 ms at 40038.9 ms
+spar info +40039.0 ms: [fd46809b] exit 0 at 40039 ms
+-- run-second
+spar info +33.5 ms: [7eac13a8] Sandbox trial: bwrap exit 0 in 2.3 ms.
+spar info +48.9 ms: [7eac13a8] Upgrade from 1.2.0 to 1.3.0: the app's upgrade hook runs.
+spar info +49.4 ms: [7eac13a8] Upgrade from 1.2.0 to 1.3.0 done in 0 ms.
+spar info +324.3 ms: [7eac13a8] ui-ready at 324.3 ms
+spar info +324.6 ms: [7eac13a8] Bridge: document e54b2cb0bdf40543 reported ui-ready.
+spar info +15018.0 ms: [7eac13a8] SIGTERM: the session ends at 15018 ms
+spar info +15061.2 ms: [7eac13a8] session end: window closed, last work done; SIGTERM held 43 ms at 15061.2 ms
+spar info +15061.2 ms: [7eac13a8] exit 0 at 15061.2 ms
+-- run-downgraded
+spar info +35.8 ms: [68034d92] Sandbox trial: bwrap exit 0 in 2.3 ms.
+spar fail +45.4 ms: [68034d92] Start-up problem NewerData: The app's data (found 1.3.0). The app's data in /home/tester/.local/share/com.example.tests.WindowHost was last used by version 1.3.0, newer than this version, 1.1.0, which may not read it. Start version 1.3.0 or later. Exit code 12.

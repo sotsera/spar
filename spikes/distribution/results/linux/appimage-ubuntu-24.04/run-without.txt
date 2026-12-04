@@ -1,0 +1,7 @@
+spar info +2.4 ms: [5e60e9b6] Host started 14 ms after the process; build Production, no revision (not built in a git work tree), contract fingerprint 0b0c82af02a5fc48.
+spar info +3.5 ms: [5e60e9b6] App id com.example.Notebook, folder /home/spike/.local/share/com.example.Notebook
+spar info +3.9 ms: [5e60e9b6] single instance at 3.9 ms
+spar fail +9.0 ms: [5e60e9b6] Start-up problem Missing: GTK 4. This app needs GTK 4, which is not installed on this computer. Install it with: sudo apt install libwebkitgtk-6.0-4 (Unable to load shared library 'libgtk-4.so.1' or one of its dependencies. In order to help diagnose loading problems, consider using a tool like strace. If you're using glibc, consider setting the LD_DEBUG environment variable: 
+libgtk-4.so.1: cannot open shared object file: No such file or directory
+) Exit code 3.
+spar info +19.2 ms: [5e60e9b6] No start-up message could be shown.

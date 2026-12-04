@@ -1,0 +1,27 @@
+09:25:07.401 exit 0 {   "Id": "0153be4a-90c3-4397-bc8e-7214f0e90eb2" } 
+09:25:07.719 ready as System after 316 ms
+09:25:08.038 exit 0 {   "ExitCode": 0 } 
+09:25:10.949 ready as ExistingLogin after 2889 ms
+09:25:16.241 exit 0 {   "ExitCode": 0 } 
+09:25:22.220 step snapshot 00-clean: 5978 ms exit 0 {   "ExitCode": 0 } 
+09:25:27.180 step toast 01-toast-unregistered: 4959 ms exit 0 {   "ExitCode": 0 } 
+09:25:27.508 trust the certificate (guest): 328 ms exit 0 {   "ExitCode": 0 } 
+09:25:30.927 install 1.0.0: 3418 ms exit 0 {   "ExitCode": 0 } 
+09:25:35.507 step snapshot 10-installed: 4579 ms exit 0 {   "ExitCode": 0 } 
+09:25:38.403 exit 0 {   "ExitCode": 0 } 
+09:25:43.300 step toast 11-toast-package: 4895 ms exit 0 {   "ExitCode": 0 } 
+09:25:50.257 step open 12-protocol: 6957 ms exit 0 {   "ExitCode": 0 } 
+09:25:57.306 step open 13-file: 7048 ms exit 0 {   "ExitCode": 0 } 
+09:26:04.076 step open 14-start-menu: 6770 ms exit 0 {   "ExitCode": 0 } 
+09:26:04.361 exit 0 {   "ExitCode": 0 } 
+09:26:07.087 exit 0 {   "ExitCode": 0 } 
+09:26:13.221 20-update-while-running: 3132 ms exit 0 {   "ExitCode": 0 } 
+09:26:49.097 21-update-closing-the-app: 35876 ms exit 0 {   "ExitCode": 0 } 
+09:26:56.099 step open 15-protocol-after-update: 7002 ms exit 0 {   "ExitCode": 0 } 
+09:26:58.950 22-downgrade: 2850 ms exit 0 {   "ExitCode": 0 } 
+09:27:01.886 23-remove: 2935 ms exit 0 {   "ExitCode": 0 } 
+09:27:06.119 step snapshot 16-removed: 4233 ms exit 0 {   "ExitCode": 0 } 
+09:27:10.869 24-provision: 4750 ms exit 0 {   "ExitCode": 0 } 
+09:27:19.906 step snapshot 17-provisioned: 4026 ms exit 0 {   "ExitCode": 0 } 
+09:27:22.530 25-app-installer: 2623 ms exit 0 {   "ExitCode": 0 } 
+09:27:23.361 exit 0  

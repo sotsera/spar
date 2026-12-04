@@ -1,0 +1,10 @@
+﻿{
+    "target":  "C:\\spar\\work\\a.sparnote",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:57:06.235\",\"pid\":7156,\"event\":\"start\",\"args\":\"C:\\\\spar\\\\work\\\\a.sparnote\",\"version\":\"1.0.0\",\"exe\":\"C:\\\\Program Files\\\\DistProbe\\\\DistProbe.exe\",\"package\":\"\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

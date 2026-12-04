@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="desktop-application">
+  <id>com.example.tests.WindowHost</id>
+  <name>Spar Window Host</name>
+  <summary>Spar Window Host</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <description>
+    <p>Spar Window Host</p>
+  </description>
+  <launchable type="desktop-id">com.example.tests.WindowHost.desktop</launchable>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.2.0" date="2026-12-03" />
+  </releases>
+</component>

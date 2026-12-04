@@ -42,6 +42,7 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
 - `dotnet new spar-app -n SqlTool` writes this layout from the `Spar.Templates` package (plan, M1d step 6), with one contract and its tests as a start, `global.json` naming the template's own Spar version, a local tool manifest naming the `spar` tool at the same version (`dotnet tool restore`, then `dotnet spar doctor` and `dotnet spar init frontend`), and a `.gitignore`; `--platforms`, `--app-id` and `--no-end-to-end-tests` choose `SparPlatforms`, `SparAppId` and whether the end-to-end project is made. [The getting-started guide](guide/getting-started.md) goes from an empty machine to a published app.
 
 - The app id, `SparAppId`, is required: reverse-DNS, checked by the build. It names the app to the OS and its per-user folders: `%LOCALAPPDATA%\com.example.SqlTool` on Windows, the XDG folders on Linux, and `com.example.SqlTool.Development` for a Debug build, so Debug never shares data with an installed copy (decision "M1b's remaining questions without a spike").
+- The name people see is `SparAppName`, the assembly's name unless the project sets it, as in `<SparAppName>SQL Tool</SparAppName>`; it is the product and file description in the Windows executable's version information. The app's icon is `SparAppIcon`, one square PNG of at least 256 px, such as `<SparAppIcon>assets/app.png</SparAppIcon>`, from which the build makes the executable's icon and each package's icons (decision "M4a's decide-first questions", item 2; SPAR131 when the file cannot serve).
 - The target hosts come from `SparPlatforms` (both by default); `Spar.Sdk` adds the host packages itself.
 - The frontend is found through `SparFrontendPath`, by default `frontend/`.
 - **A Debug build serves the page from the frontend's Vite development server,** through the app's own origin, so hot reload works with the policy, storage and secure context of a Release build (decisions "Debug serves Vite through the app's own origin" and "M1d step 1's shape"). The app starts it with the frontend's own `dev` script (`npm run dev`, which runs `vite`, with the Spar Vite plugin in `vite.config.ts`), or reuses the one it started before, and leaves it running for the next start; Vite's output goes to the app's log under `Spar.DevServer`. If it fails or stops, the window shows what happened with Vite's last output and a Retry button, and the app keeps running. Without Node.js, the app stops with a message saying how to install it.
@@ -103,6 +104,7 @@ using Spar;
 using SqlTool.Connections;
 using SqlTool.CopyJobs;
 using SqlTool.Monitoring;
+using SqlTool.Recipes;
 using SqlTool.Reports;
 using SqlTool.Settings;
 using SqlTool.Support;
@@ -202,6 +204,10 @@ var app = SparApplication.Create(args, spar =>
 
     // What the tool remembers between runs, in settings.json in the data folder (3.19). Built in M3b.
     spar.Settings(new ToolSettings(BatchSize: 50_000, PreviewRows: 200, LastRecipe: null));
+
+    // Data an older version left is brought up to this one once, before any window: saved recipes get 2.0's shape
+    // (3.23). Built in M4a.
+    spar.OnUpgrade(RecipeUpgrade.RunAsync);
 
     // Traces, metrics and logs over OTLP, the page's spans with them, when OTEL_EXPORTER_OTLP_ENDPOINT is set; nothing
     // otherwise (3.18). Built in M2d.
@@ -1066,12 +1072,13 @@ public static class SupportPage
   - `Broken` 5: it is installed but does not start, or, on Linux, its helper programs are missing or the sandbox its web content runs in cannot start;
   - `NoGraphicalSession` 6: on Linux, no display to show the app in (started over SSH or from a service); nothing graphical can be shown, so the hook is the app's only way to add to standard error and the log;
   - `OsTooOld` 7: Windows older than Windows 10 22H2;
-  - `NotResponding` 8 and `OtherUser` 9: a relaunch could not reach the running app (3.14).
+  - `NotResponding` 8 and `OtherUser` 9: a relaunch could not reach the running app (3.14);
+  - `UpgradeFailed` 11 and `NewerData` 12: the app's upgrade hook failed, or the data was last used by a newer version (3.23).
 
   The one other fixed code is not a start-up problem: 10 when shutdown did not finish and the user chose "Exit now" (6.11).
 - **Return true only when the app showed its own message;** Spar then shows none. Returning false, or throwing, leaves Spar's message: on Windows a task dialog naming what is missing, with Microsoft's download page as a link and a button; on Linux a GTK message naming the package and the command that installs it, or, without GTK 4, kdialog, zenity or xmessage.
 - **Written regardless:** standard error and the per-user log (`app.log` in the logs folder, 3.13) get the problem, and the exit code is the kind's, whatever the hook returns.
-- **Before the app's services exist:** the hook gets no service provider. It runs on a thread of its own (on Linux the process's main thread, before any window), which may show a window or a message box, and it should return promptly, since the process exits after it.
+- **Before the app's services exist,** except after a failed upgrade (3.23): the hook gets no service provider. It runs on a thread of its own (on Linux the process's main thread, before any window), which may show a window or a message box, and it should return promptly, since the process exits after it.
 - **In the automated mode** (tests and agents, 6.11) the hook is not called, and no message is shown: standard error and the log only.
 
 ### 3.16 A page that stops responding
@@ -1386,6 +1393,67 @@ public sealed class SavedConnectionsService(ICredentialStore credentials)
 - **The cases:** `NotFound`, `TooLarge` (above 2,560 bytes of UTF-8, Credential Manager's limit, applied on every OS so an app behaves the same) and `Unavailable` (on Linux no Secret Service, or a locked keyring that cannot ask to be unlocked). Deleting a secret that is not there succeeds.
 - **Roaming** (Windows): `spar.Credentials(c => c.Roaming())` in `Program.cs` keeps each credential with the user's roaming profile, for a terminal-server farm whose users move between servers; without it a credential stays on the machine that saved it.
 - **Tests:** under the test host the store keeps secrets in memory (`app.Credentials.Stored`), so a test never writes to the machine's Credential Manager or keyring; the real stores are checked in Windows Sandbox and in Spar's Linux CI image.
+
+### 3.23 Upgrades and downgrades
+
+**Decided** (decision "M4a's decide-first questions", item 7; built in M4a step 3). The data root (`%LOCALAPPDATA%\<app id>` on Windows, `~/.local/share/<app id>` on Linux) holds `app-version.json`, the version of the app that last ran there: the project's `Version`, compared as SemVer compares versions (`2.0.0-rc.1` before `2.0.0`; build metadata after `+` ignored). Every start reads it before anything reads the app's data. When this version is newer, the app's hook, `spar.OnUpgrade` in `Program.cs` (section 2), runs once with the two versions, before any window and after the settings records have read their files (3.19); Spar then records this version. The SQL tool's 2.0 renamed a saved recipe's `table` to `source`:
+
+File `SqlTool/Recipes/RecipeUpgrade.cs`:
+
+```csharp
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Spar;
+
+namespace SqlTool.Recipes;
+
+/// <summary>Brings the data an older version left up to this one, once per upgrade.</summary>
+public static class RecipeUpgrade
+{
+    private static readonly AppVersion RenamedSource = new(2, 0, 0);
+
+    /// <summary>
+    /// Recipes saved before 2.0 named their table "table"; 2.0 calls it "source". A recipe that already has "source" is
+    /// left as it is, so a run cut short finishes at the next start.
+    /// </summary>
+    public static async ValueTask RunAsync(AppVersion from, AppVersion to, IServiceProvider services)
+    {
+        if (from >= RenamedSource)
+        {
+            return;
+        }
+
+        var recipes = Path.Combine(services.GetRequiredService<SparFolders>().Data, "recipes");
+        if (!Directory.Exists(recipes))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(recipes, "*.json"))
+        {
+            var recipe = JsonNode.Parse(await File.ReadAllTextAsync(file)) as JsonObject;
+            if (recipe is null || !recipe.TryGetPropertyValue("table", out var table))
+            {
+                continue;
+            }
+
+            recipe.Remove("table");
+            recipe["source"] = table;
+
+            // Staged, then moved over the old file, so a crash leaves the old recipe or the new one, never half.
+            var staged = file + ".new";
+            await File.WriteAllTextAsync(staged, recipe.ToJsonString());
+            File.Move(staged, file, overwrite: true);
+        }
+    }
+}
+```
+
+- **The hook** gets the app's services in a scope of its own, and may take as long as it needs; the window opens after it. `spar.OnUpgrade((from, to, services) => …)` also takes a hook that finishes at once.
+- **A hook that throws** stops the start: the start-up message (3.15) names the failure, the process exits with code 11, and nothing is recorded, so the next start runs the hook again. Whatever the hook changed before it failed stays: write it so it can run again over its own partial work, as above.
+- **Data a newer version left** stops the start with the start-up message and exit code 12, without reading or writing the app's data: an older version may not read what a newer one wrote, and writing it could lose what the newer one keeps. `spar.AllowDowngrade()` lets the older version start; the record keeps the newer version, so going back to it runs no upgrade.
+- **What Spar keeps as it is:** the browser profile (cookies, storage and cache), and the settings files, which have versions of their own (3.19). New data, with no record, records this version and runs no hook. A record that cannot be read is set aside as `app-version.json.unreadable-<time>` with a log line, and the app starts as on new data. A `Version` Spar cannot compare (more than four numbers) is logged, and nothing is checked or recorded.
+- **Tests:** `options.DataVersion = "1.0.0"` in `SparTestApp.StartAsync` records a version before the app starts, so a test runs the app's upgrade from it; a failed upgrade or a newer version's data makes `StartAsync` throw `SparStartupException`, whose `Problem` and `ExitCode` are the desktop run's.
 
 ## 5. The generated TypeScript
 

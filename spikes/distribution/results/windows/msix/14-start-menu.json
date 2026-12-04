@@ -1,0 +1,10 @@
+﻿{
+    "target":  "shell:AppsFolder\\com.example.DistProbe_vgm383gq5ayrp!App",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:25:59.672\",\"pid\":8300,\"event\":\"start\",\"args\":\"\",\"version\":\"1.0.0\",\"exe\":\"C:\\\\Program Files\\\\WindowsApps\\\\com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp\\\\DistProbe.exe\",\"package\":\"com.example.DistProbe_1.0.0.0_x64__vgm383gq5ayrp\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

@@ -176,7 +176,7 @@ dotnet test --project Notes.EndToEndTests --filter-trait Surface=BlackBox
   pwsh Notes.EndToEndTests/bin/Development/Debug/net11.0/win-x64/playwright.ps1 install chromium
   ```
 - **Window:** the app's real window, offscreen and never activated (on Linux, on a private X server), so it never takes your focus.
-- **BlackBox:** the app's published Production executable, launched and read through the OS's accessibility API. The build publishes it once, beside the tests.
+- **BlackBox:** the app's published Production executable, launched and read through the OS's accessibility API. The build publishes it once, beside the tests. To run the same tests against a copy you installed (from its MSI, MSIX, deb or rpm), set `SPAR_BLACKBOX_EXECUTABLE_NOTES` to the installed executable's full path: they then launch that one.
 
 A test that starts the window or the browser without its trait fails at its start and names the trait to add. The fast tests also run published with NativeAOT, as the shipped app runs:
 
@@ -198,6 +198,8 @@ This builds the page with Vite, packs it into the executable, and publishes one 
 Only a Release publish is a build you ship. A Debug build carries development code (the development server's connection, the devtools, detailed errors for the page), so `dotnet publish -c Debug` stops with error SPAR140 before it writes anything. For a support build that must never reach users as a release, `-p:SparAllowNonProductionPublish=true` publishes it anyway, with warning SPAR140 in place of the error.
 
 The app can publish differently, each a choice in its own project file: on CoreCLR (framework-dependent, or as a self-contained single file), with NativeAOT while accepting a library's AOT warnings, or with culture data. [Publishing choices](publishing-choices.md) shows each, with Microsoft.Data.SqlClient as a worked example.
+
+To ship it, the same publish can sign the executable and make packages: the executable alone with its SHA-256, or an MSIX package for Windows 11. [Packages and signing](packages.md) shows the project's facts (name, icon, publisher) and the signing command.
 
 ## 8. Check and wire with the spar tool
 

@@ -1,0 +1,41 @@
+== install the middle version
+Installing app/com.example.tests.WindowHost/x86_64/stable
+TIME 2440 ms exit 0: flatpak install --user --noninteractive -y /home/spar/flatpak/sdk/1.2.0/WindowHost-1.2.0-x64.flatpak
+com.example.tests.WindowHost	1.2.0
+dbus-daemon[5929]: [session uid=1000 pid=5929] Activating service name='org.freedesktop.Flatpak' requested by ':1.1' (uid=1000 pid=5985 comm="flatpak run com.example.tests.WindowHost" label="kernel")
+dbus-daemon[5929]: [session uid=1000 pid=5929] Successfully activated service 'org.freedesktop.Flatpak'
+dbus-daemon[5929]: [session uid=1000 pid=5929] Activating service name='org.a11y.Bus' requested by ':1.1' (uid=1000 pid=5985 comm="flatpak run com.example.tests.WindowHost" label="kernel")
+dbus-daemon[5929]: [session uid=1000 pid=5929] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[5929]: [session uid=1000 pid=5929] Activating service name='org.freedesktop.portal.Flatpak' requested by ':1.9' (uid=1000 pid=6011 comm="xdg-dbus-proxy --args=41" label="kernel")
+dbus-daemon[5929]: [session uid=1000 pid=5929] Successfully activated service 'org.freedesktop.portal.Flatpak'
+dbus-daemon[6008]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=6011 comm="xdg-dbus-proxy --args=41" label="kernel")
+dbus-daemon[6008]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+== install the newer version while it runs
+Installing app/com.example.tests.WindowHost/x86_64/stable
+TIME 2305 ms exit 0: flatpak install --user --noninteractive -y /home/spar/flatpak/sdk/1.3.0/WindowHost-1.3.0-x64.flatpak
+com.example.tests.WindowHost	1.3.0
+-- still running:
+6135	com.example.tests.WindowHost
+5985	com.example.tests.WindowHost
+   5985 bwrap --args 39 -- WindowHost
+   6014 bwrap --args 39 -- WindowHost
+-- the middle version:
+spar info +619.2 ms: [a55a6c87] ui-ready at 619.2 ms
+spar info +12123.4 ms: [a55a6c87] exit 0 at 12123.4 ms
+== start the newer version
+spar info +25.4 ms: [4befe12d] Upgrade from 1.2.0 to 1.3.0: the app's upgrade hook runs.
+spar info +25.7 ms: [4befe12d] Upgrade from 1.2.0 to 1.3.0 done in 0 ms.
+spar info +597.7 ms: [4befe12d] ui-ready at 597.7 ms
+spar info +9817.6 ms: [4befe12d] exit 0 at 9817.6 ms
+== install the older version (a downgrade)
+Installing app/com.example.tests.WindowHost/x86_64/stable
+TIME 2064 ms exit 0: flatpak install --user --noninteractive -y /home/spar/flatpak/sdk/1.1.0/WindowHost-1.1.0-x64.flatpak
+com.example.tests.WindowHost	1.1.0
+older: exit 143
+spar fail +22.1 ms: [cfd78c99] Start-up problem NewerData: The app's data (found 1.3.0). The app's data in /home/spar/.var/app/com.example.tests.WindowHost/data/com.example.tests.WindowHost was last used by version 1.3.0
+== app-version.json
+{
+  "version": "1.3.0"
+}
+Uninstalling app/com.example.tests.WindowHost/x86_64/stable

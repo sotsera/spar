@@ -1,0 +1,10 @@
+﻿{
+    "target":  "sparprobe-msix:after-update",
+    "started":  true,
+    "launches":  [
+                     "{\"time\":\"09:26:51.524\",\"pid\":6260,\"event\":\"start\",\"args\":\"sparprobe-msix:after-update\",\"version\":\"2.0.0\",\"exe\":\"C:\\\\Program Files\\\\WindowsApps\\\\com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\\\\DistProbe.exe\",\"package\":\"com.example.DistProbe_2.0.0.0_x64__vgm383gq5ayrp\",\"aumid\":\"\"}"
+                 ],
+    "windows":  [
+
+                ]
+}

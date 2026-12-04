@@ -20,6 +20,7 @@ GetActiveWindow
 GetClientRect
 GetCurrentProcess
 GetDpiForMonitor
+GetDpiForSystem
 GetDpiForWindow
 GetFocus
 GetKeyState
@@ -38,6 +39,7 @@ IsWindow
 IsWindowEnabled
 IsWindowVisible
 LoadCursor
+LoadImage
 MessageBox
 MINMAXINFO
 MonitorFromPoint

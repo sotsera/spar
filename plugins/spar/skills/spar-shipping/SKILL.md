@@ -1,6 +1,6 @@
 ---
 name: spar-shipping
-description: Publishes and observes a Spar desktop app - the Release (Production) NativeAOT executable per OS, what it carries and needs on the user's machine, the runtime choices an app makes in its own project, its app id, size and third-party notices, the optional OpenTelemetry export and the template's GitHub Actions workflow. Use when publishing a Spar app, choosing its runtime options, checking what ships, or turning on its OpenTelemetry export.
+description: Publishes and observes a Spar desktop app - the Release (Production) NativeAOT executable per OS, what it carries and needs on the user's machine, the runtime choices an app makes in its own project, its signed packages (exe, MSIX, MSI, deb, rpm, Flatpak) and their facts, its app id, size and third-party notices, the optional OpenTelemetry export and the template's GitHub Actions workflow. Use when publishing a Spar app, choosing its runtime options, checking what ships, or turning on its OpenTelemetry export.
 ---
 
 # Shipping a Spar app
@@ -204,6 +204,31 @@ It adds about 200 KB to the executable. On Linux the user's machine then needs I
 - Without the warnings block the publish fails on `IL2104`/`IL3053`; without the culture block `SqlConnection.Open` throws `NotSupportedException`; without the last block the executable alone fails at the first `Open` with `DllNotFoundException` on Windows.
 - Managed networking on Windows is described by SqlClient as meant for testing and debugging, and does not support non-domain Windows authentication. Spar has not tested integrated authentication, named pipes or shared memory with it: test them, or leave the last block out and ship `Microsoft.Data.SqlClient.SNI.dll` beside the executable ([AppContext switches](https://learn.microsoft.com/sql/connect/ado-net/appcontext-switches#enable-managed-networking-on-windows)).
 - On Linux SqlClient always uses managed networking: TCP only, Kerberos only for integrated authentication (`libgssapi_krb5.so.2`).
+
+## Packages and signing
+
+`dotnet publish <App> -c Release -p:SparPackages=exe%3Bmsix%3Bmsi` (`%3B` is an escaped `;`) writes the packages to `<App>/bin/Production/packages/`: `exe`, the executable alone with its `.sha256`; `msix`, a Windows 11 package; and `msi`, a Windows Installer package that installs per user by default (`msiexec /i … ALLUSERS=1` per machine) and also serves Windows 10. On Linux, `-p:SparPackages=deb%3Brpm` writes a deb and an rpm that install the app under `/usr/lib/<app id>/` with its menu entry and icon, and depend on GTK 4 and WebKitGTK 6.0; they need `dpkg-deb` and `rpmbuild` on the build machine (SPAR147 names the package to install). `flatpak` writes a Flatpak bundle on the GNOME runtime 51 (`SparFlatpakRuntimeVersion`); it needs `flatpak-builder` and the runtime and SDK installed on the build machine, which Spar never installs (SPAR148 gives the command), and an app id of at least three parts. Its sandbox opens the display, the GPU and the desktop services Spar uses; network, files and devices only through `SparFlatpakPermissions`, each of which widens what the app can reach: add one only when a feature needs it, and tell the app's owner what it opens. `SparAppCategories` (default `Utility`) puts the Linux packages in the applications menu. Packages are made on the OS they are for (`win-x64` or `win-arm64`, `linux-x64` or `linux-arm64`), and only from a Release publish. Spar's guide "Packages and signing" has the details.
+
+The facts a package shows come from the app's project; `SparMsixPublisher` must equal the signing certificate's subject:
+
+<!-- source: docs/guide/packages.md -->
+```xml
+<PropertyGroup>
+  <!-- What people see: the name, the icon (a square PNG of at least 256 px), the publisher and a description. -->
+  <Version>1.4.0</Version>
+  <SparAppName>Notes</SparAppName>
+  <SparAppIcon>assets/notes.png</SparAppIcon>
+  <Company>Contoso</Company>
+  <Description>Notes kept on your own machine</Description>
+
+  <!-- MSIX only: the subject of the certificate that signs the package, exactly as the certificate has it. -->
+  <SparMsixPublisher>CN=Contoso, O=Contoso, C=US</SparMsixPublisher>
+</PropertyGroup>
+```
+
+`SparSignCommand` is the app owner's command line that signs one file, with `{file}` where the file goes; Spar runs it for the executable, then for each package, and an `msix` publish without it fails (SPAR143). Pass it from the environment, never with a password in the project file: MSBuild reads the environment variable `SparSignCommand` as the property. Never sign or install with a certificate on the user's behalf: the certificate, its password and Azure accounts are the owner's.
+
+The MSI is built by WiX, which the app references itself (`<PackageReference Include="WixToolset.Sdk" Version="…" />`), with `<SparWixLicenseAccepted>true</SparWixLicenseAccepted>`; without both, `msi` fails with SPAR146. WiX's licence, the Open Source Maintenance Fee EULA, binds whoever uses its binaries and charges users that generate revenue: show it to the app's owner and let them add the property themselves, never set it for them.
 
 ## Measure the size
 

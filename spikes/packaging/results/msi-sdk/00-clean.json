@@ -1,0 +1,31 @@
+{
+  "label": "00-clean",
+  "folders": [
+    {
+      "folder": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\Spar Window Host",
+      "exists": false,
+      "files": []
+    },
+    {
+      "folder": "C:\\Program Files\\Spar Window Host",
+      "exists": false,
+      "files": []
+    }
+  ],
+  "shortcuts": [],
+  "startApps": [],
+  "sparKeys": [
+    {
+      "key": "HKCU:\\Software\\Spar\\com.example.tests.WindowHost",
+      "installer": null
+    },
+    {
+      "key": "HKLM:\\Software\\Spar\\com.example.tests.WindowHost",
+      "installer": null
+    }
+  ],
+  "uninstall": [],
+  "processes": [],
+  "appVersion": null,
+  "dataRootExists": false
+}

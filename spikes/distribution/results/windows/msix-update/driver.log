@@ -1,0 +1,20 @@
+09:28:00.777 exit 0 {   "Id": "e90cc693-d074-4cbd-a41c-dadd6a3cbd81" } 
+09:28:01.102 ready as System after 323 ms
+09:28:01.416 exit 0 {   "ExitCode": 0 } 
+09:28:04.243 ready as ExistingLogin after 2808 ms
+09:28:09.572 exit 0 {   "ExitCode": 0 } 
+09:28:16.203 step snapshot 00-clean: 6630 ms exit 0 {   "ExitCode": 0 } 
+09:28:21.260 step toast 01-toast-unregistered: 5056 ms exit 0 {   "ExitCode": 0 } 
+09:28:21.582 trust the certificate (guest): 322 ms exit 0 {   "ExitCode": 0 } 
+09:28:25.144 30-install: 3561 ms exit 0 {   "ExitCode": 0 } 
+09:28:28.088 exit 0 {   "ExitCode": 0 } 
+09:28:34.266 31-deferred: 3164 ms exit 0 {   "ExitCode": 0 } 
+09:29:02.223 32-after-the-app-closed: 2950 ms exit 0 {   "ExitCode": 0 } 
+09:29:09.648 step open 33-protocol-after-deferred: 7424 ms exit 0 {   "ExitCode": 0 } 
+09:29:12.778 34-remove: 3129 ms exit 0 {   "ExitCode": 0 } 
+09:29:15.822 35-appinstaller-install: 3043 ms exit 0 {   "ExitCode": 0 } 
+09:29:22.838 step open 36-first-start-after-new-version: 7015 ms exit 0 {   "ExitCode": 0 } 
+09:29:45.669 37-version-after-first-start: 2821 ms exit 0 {   "ExitCode": 0 } 
+09:29:52.785 step open 38-second-start: 7115 ms exit 0 {   "ExitCode": 0 } 
+09:30:07.950 39-version-after-second-start: 5149 ms exit 0 {   "ExitCode": 0 } 
+09:30:08.742 exit 0  

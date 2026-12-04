@@ -12,10 +12,12 @@ namespace Spar.Testing;
 
 /// <summary>
 /// A launched app's process and everything it starts (the browser's processes included), in a job object of its own
-/// with <c>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</c>, which the process joins at creation (<c>PROC_THREAD_ATTRIBUTE_JOB_LIST</c>):
-/// when the test process ends, however it ends, Windows closes the job's handle and ends the whole tree. Standard output
-/// and error are pipes read on threads of their own; only those two handles are inherited
-/// (<c>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</c>).
+/// with <c>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</c>: when the test process ends, however it ends, Windows closes the job's
+/// handle and ends the whole tree. The process is created suspended, assigned to the job, then resumed, so it runs no
+/// code outside the job. It does not join at creation (<c>PROC_THREAD_ATTRIBUTE_JOB_LIST</c>): Windows refuses that
+/// with access denied for a packaged app while another of its processes runs, so a second launch of an installed MSIX
+/// could not be tested (<c>spikes/msix-relaunch</c>). Standard output and error are pipes read on threads of their own;
+/// only those two handles are inherited (<c>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</c>).
 /// </summary>
 [SupportedOSPlatform("windows10.0.17763")]
 internal sealed class AppProcess : IBlackBoxProcess
@@ -231,22 +233,21 @@ internal sealed class AppProcess : IBlackBoxProcess
         SafeFileHandle error)
     {
         nuint size = 0;
-        PInvoke.InitializeProcThreadAttributeList(default, 2, 0, &size);
+        PInvoke.InitializeProcThreadAttributeList(default, 1, 0, &size);
         var attributeList = (LPPROC_THREAD_ATTRIBUTE_LIST)NativeMemory.Alloc(size);
+        PROCESS_INFORMATION info;
         try
         {
-            if (!PInvoke.InitializeProcThreadAttributeList(attributeList, 2, 0, &size))
+            if (!PInvoke.InitializeProcThreadAttributeList(attributeList, 1, 0, &size))
             {
                 throw new InvalidOperationException($"InitializeProcThreadAttributeList failed ({Marshal.GetLastPInvokeError()}).");
             }
 
             try
             {
-                var jobHandle = (HANDLE)job.DangerousGetHandle();
                 var inherited = stackalloc HANDLE[2] { (HANDLE)output.DangerousGetHandle(), (HANDLE)error.DangerousGetHandle() };
-                Update(attributeList, PInvoke.PROC_THREAD_ATTRIBUTE_JOB_LIST, &jobHandle, (nuint)sizeof(HANDLE));
                 Update(attributeList, PInvoke.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, (nuint)(2 * sizeof(HANDLE)));
-                return Create(executable, arguments, environment, workingDirectory, desktop, showWindow, attributeList, inherited);
+                info = Create(executable, arguments, environment, workingDirectory, desktop, showWindow, attributeList, inherited);
             }
             finally
             {
@@ -256,6 +257,34 @@ internal sealed class AppProcess : IBlackBoxProcess
         finally
         {
             NativeMemory.Free(attributeList);
+        }
+
+        JoinAndResume(info, job, executable);
+        return info;
+    }
+
+    /// <summary>
+    /// Puts the suspended process in the job, then lets it run. When the job refuses it, the process is ended before it
+    /// ran any code, and the launch fails.
+    /// </summary>
+    private static void JoinAndResume(PROCESS_INFORMATION info, SafeFileHandle job, string executable)
+    {
+        if (!PInvoke.AssignProcessToJobObject((HANDLE)job.DangerousGetHandle(), info.hProcess))
+        {
+            var error = Marshal.GetLastPInvokeError();
+            PInvoke.TerminateProcess(info.hProcess, 1);
+            PInvoke.CloseHandle(info.hThread);
+            PInvoke.CloseHandle(info.hProcess);
+            throw new InvalidOperationException($"The app could not be started: AssignProcessToJobObject failed ({error}) for '{executable}'.");
+        }
+
+        if (PInvoke.ResumeThread(info.hThread) == uint.MaxValue)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            PInvoke.TerminateJobObject((HANDLE)job.DangerousGetHandle(), 1);
+            PInvoke.CloseHandle(info.hThread);
+            PInvoke.CloseHandle(info.hProcess);
+            throw new InvalidOperationException($"The app could not be started: ResumeThread failed ({error}) for '{executable}'.");
         }
     }
 
@@ -293,7 +322,8 @@ internal sealed class AppProcess : IBlackBoxProcess
         fixed (char* desktopText = desktopName)
         {
             startup.StartupInfo.lpDesktop = desktopText;
-            var flags = PROCESS_CREATION_FLAGS.CREATE_UNICODE_ENVIRONMENT | PROCESS_CREATION_FLAGS.EXTENDED_STARTUPINFO_PRESENT;
+            var flags = PROCESS_CREATION_FLAGS.CREATE_UNICODE_ENVIRONMENT | PROCESS_CREATION_FLAGS.EXTENDED_STARTUPINFO_PRESENT |
+                PROCESS_CREATION_FLAGS.CREATE_SUSPENDED;
             if (!PInvoke.CreateProcess(application, command, null, null, true, flags, variables, directory, (STARTUPINFOW*)&startup, &info))
             {
                 var error = Marshal.GetLastPInvokeError();
