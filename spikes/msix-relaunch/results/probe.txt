@@ -1,0 +1,67 @@
+08:56:24.804 probe: in a job False, package none (15700)
+08:56:24.805 executable C:\Program Files\WindowsApps\com.example.Notebook_2.0.0.0_x64__qs3km3cnp06jc\Notebook.exe
+08:56:26.195 alone Plain: second [Plain] pid 8760 package com.example.Notebook_qs3km3cnp06jc in-job True exit - after 873 ms; relaunch lines +0, ui-ready +1, notebooks 1
+08:56:27.821 alone Job: second [Job] pid 9600 package com.example.Notebook_qs3km3cnp06jc in-job True exit - after 579 ms; relaunch lines +0, ui-ready +1, notebooks 1
+08:56:29.429 alone Fixture: second [Fixture] pid 8800 package com.example.Notebook_qs3km3cnp06jc in-job True exit - after 573 ms; relaunch lines +0, ui-ready +1, notebooks 1
+08:56:31.399 alone AssignAfter: second [AssignAfter] pid 6376 package com.example.Notebook_qs3km3cnp06jc in-job True assigned exit - after 933 ms; relaunch lines +0, ui-ready +1, notebooks 1
+08:56:33.301 Shell then Plain: first [Shell] pid 5424 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:33.434 Shell then Plain: second [Plain] pid 9848 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 129 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:33.331Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:56:35.290 Shell then Job: first [Shell] pid 9664 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:35.309 Shell then Job: second FAILED [Job] error -1073283067 (0xC0070005)
+08:56:37.164 Shell then JobWithoutLimits: first [Shell] pid 9424 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:37.181 Shell then JobWithoutLimits: second FAILED [JobWithoutLimits] error -1073283067 (0xC0070005)
+08:56:39.017 Shell then JobBreakawayOk: first [Shell] pid 9976 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:39.034 Shell then JobBreakawayOk: second FAILED [JobBreakawayOk] error -1073283067 (0xC0070005)
+08:56:40.886 Shell then Handles: first [Shell] pid 9488 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:41.008 Shell then Handles: second [Handles] pid 9744 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 118 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:40.909Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:56:42.836 Shell then Environment: first [Shell] pid 10168 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:42.977 Shell then Environment: second [Environment] pid 8800 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 137 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:42.863Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:56:44.820 Shell then HandlesAndEnvironment: first [Shell] pid 9212 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:44.945 Shell then HandlesAndEnvironment: second [HandlesAndEnvironment] pid 9672 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 122 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:44.842Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:56:46.784 Shell then Fixture: first [Shell] pid 9792 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:56:46.796 Shell then Fixture: second FAILED [Fixture] error -1073283067 (0xC0070005)
+08:56:48.648 Shell then AssignAfter: first [Shell] pid 8888 package com.example.Notebook_qs3km3cnp06jc in-job False ready True notebooks 1
+08:56:48.789 Shell then AssignAfter: second [AssignAfter] pid 9848 package com.example.Notebook_qs3km3cnp06jc in-job True assigned exit 0 after 137 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:48.673Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:56:50.852 Shell then Shell: first [Shell] pid 3252 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:00.896 Shell then Shell: second [Shell] pid 0 package  in-job  (no new Notebook process seen in 10 s) exit - after 10039 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:56:51.089Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler
+08:57:02.524 Plain then Plain: first [Plain] pid 10200 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:02.643 Plain then Plain: second [Plain] pid 9240 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 115 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:02.552Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:04.275 Plain then Job: first [Plain] pid 1388 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:04.290 Plain then Job: second FAILED [Job] error -1073283067 (0xC0070005)
+08:57:05.932 Plain then JobWithoutLimits: first [Plain] pid 7844 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:05.949 Plain then JobWithoutLimits: second FAILED [JobWithoutLimits] error -1073283067 (0xC0070005)
+08:57:07.790 Plain then JobBreakawayOk: first [Plain] pid 2824 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:07.803 Plain then JobBreakawayOk: second FAILED [JobBreakawayOk] error -1073283067 (0xC0070005)
+08:57:09.640 Plain then Handles: first [Plain] pid 10192 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:09.774 Plain then Handles: second [Handles] pid 2736 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 130 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:09.668Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:11.623 Plain then Environment: first [Plain] pid 4188 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:11.745 Plain then Environment: second [Environment] pid 1388 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 117 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:11.645Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:13.588 Plain then HandlesAndEnvironment: first [Plain] pid 9528 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:13.714 Plain then HandlesAndEnvironment: second [HandlesAndEnvironment] pid 8928 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 121 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:13.615Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:15.578 Plain then Fixture: first [Plain] pid 8764 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:15.598 Plain then Fixture: second FAILED [Fixture] error -1073283067 (0xC0070005)
+08:57:17.540 Plain then AssignAfter: first [Plain] pid 10008 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:17.666 Plain then AssignAfter: second [AssignAfter] pid 9668 package com.example.Notebook_qs3km3cnp06jc in-job True assigned exit 0 after 120 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:17.566Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:19.526 Plain then Shell: first [Plain] pid 1448 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:29.583 Plain then Shell: second [Shell] pid 0 package  in-job  (no new Notebook process seen in 10 s) exit - after 10052 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:19.799Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler
+08:57:31.228 Fixture then Plain: first [Fixture] pid 9332 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:31.351 Fixture then Plain: second [Plain] pid 3360 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 120 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:31.254Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:32.960 Fixture then Job: first [Fixture] pid 9852 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:32.977 Fixture then Job: second FAILED [Job] error -1073283067 (0xC0070005)
+08:57:34.821 Fixture then JobWithoutLimits: first [Fixture] pid 9640 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:34.837 Fixture then JobWithoutLimits: second FAILED [JobWithoutLimits] error -1073283067 (0xC0070005)
+08:57:36.682 Fixture then JobBreakawayOk: first [Fixture] pid 9116 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:36.696 Fixture then JobBreakawayOk: second FAILED [JobBreakawayOk] error -1073283067 (0xC0070005)
+08:57:38.665 Fixture then Handles: first [Fixture] pid 9572 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:38.791 Fixture then Handles: second [Handles] pid 8656 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 121 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:38.689Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:40.629 Fixture then Environment: first [Fixture] pid 6400 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:40.758 Fixture then Environment: second [Environment] pid 2776 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 125 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:40.656Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:42.602 Fixture then HandlesAndEnvironment: first [Fixture] pid 10108 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:42.724 Fixture then HandlesAndEnvironment: second [HandlesAndEnvironment] pid 10136 package com.example.Notebook_qs3km3cnp06jc in-job True exit 0 after 117 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:42.628Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:44.570 Fixture then Fixture: first [Fixture] pid 7972 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:44.587 Fixture then Fixture: second FAILED [Fixture] error -1073283067 (0xC0070005)
+08:57:46.416 Fixture then AssignAfter: first [Fixture] pid 9312 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:46.540 Fixture then AssignAfter: second [AssignAfter] pid 9584 package com.example.Notebook_qs3km3cnp06jc in-job True assigned exit 0 after 118 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:46.446Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+08:57:48.167 Fixture then Shell: first [Fixture] pid 7688 package com.example.Notebook_qs3km3cnp06jc in-job True ready True notebooks 1
+08:57:58.232 Fixture then Shell: second [Shell] pid 0 package  in-job  (no new Notebook process seen in 10 s) exit - after 10061 ms; relaunch lines +2, ui-ready +0, notebooks 1; 2026-12-04T08:57:48.488Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler
+08:57:58.757 done

@@ -160,6 +160,56 @@ internal static class InstalledNotebook
             : $"The black-box tests failed against {executable}: {string.Join(", ", failed)}; their output is {output}.";
     }
 
+    /// <summary>
+    /// The fixture's kill on close, for an installed <paramref name="executable"/>: a test process of its own launches
+    /// the app (<see cref="InstalledAppHolder"/>) and is killed without disposing it; every process of the app's job, the
+    /// browser's included, must end within 10 s. Null when they did, otherwise the failure's message.
+    /// </summary>
+    public static async Task<string?> KilledRunnerEndsTheAppAsync(string executable, CancellationToken cancellationToken)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"notebook-holder-{Guid.NewGuid():N}.txt");
+        string[] arguments = ["-explicit", "only", "-method", $"*.{nameof(InstalledAppHolder.Holds_the_app_until_its_test_process_is_killed)}"];
+        var start = new ProcessStartInfo(Environment.ProcessPath!, arguments)
+        {
+            WorkingDirectory = AppContext.BaseDirectory,
+            StandardOutputHandle = File.OpenNullHandle(),
+            StandardErrorHandle = File.OpenNullHandle(),
+        };
+        start.Environment[Projects.Notebook.InstalledVariable] = executable;
+        start.Environment[InstalledAppHolder.FileVariable] = file;
+
+        using var runner = Process.Start(start)!;
+        var clock = Stopwatch.StartNew();
+        while (!File.Exists(file))
+        {
+            if (runner.HasExited || clock.Elapsed > TimeSpan.FromSeconds(60))
+            {
+                runner.Kill();
+                return $"The holder never wrote its process ids (runner exited: {runner.HasExited}).";
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
+
+        var ids = File.ReadAllText(file).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+        File.Delete(file);
+        runner.Kill(entireProcessTree: false);
+        clock.Restart();
+        while (ids.Any(Running) && clock.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(25, cancellationToken);
+        }
+
+        var left = ids.Where(Running).ToArray();
+        SparSandbox.Note($"kill on close: {ids.Length} processes in the job ({string.Join(' ', ids)}); {left.Length} left {clock.ElapsedMilliseconds} ms after the runner was killed");
+        if (ids.Length < 2)
+        {
+            return $"The job held {ids.Length} process, not the app and its browser.";
+        }
+
+        return left.Length == 0 ? null : $"Killing the test process left {string.Join(", ", left)} of {string.Join(", ", ids)} running.";
+    }
+
     /// <summary>Runs a tool to its end; its exit code and output.</summary>
     public static async Task<(int ExitCode, string Output)> RunAsync(string file, IEnumerable<string> arguments, CancellationToken cancellationToken)
     {
@@ -197,6 +247,19 @@ internal static class InstalledNotebook
 
         var text = ReadShared(Log);
         return text.Length > from && text[(int)Math.Min(from, text.Length)..].Contains(" ui-ready at ", StringComparison.Ordinal);
+    }
+
+    private static bool Running(int id)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(id);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static string Tail() => File.Exists(Log) ? string.Join('\n', ReadShared(Log).Split('\n').TakeLast(20)) : "(no log)";

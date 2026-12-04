@@ -6756,3 +6756,16 @@ Decision "The Notebook and the exit's proof: the user's choices (M4a step 9)" bu
    same package runs was refused in `CreateProcess` with 0xC0070005, in two runs. The MSIX's black-box run is one test at
    a time and leaves out the hand-over test; the bare executable and both MSIs, the same bytes, run all seven. Whether a
    second launch from the Start menu hands over is not known: proposed as a spike, not part of this step.
+
+## 2026-12-04, The black-box fixture assigns its job after creation
+
+Context: the Notebook's MSIX could not run the hand-over test, because the black-box fixture's `CreateProcess` was refused with 0xC0070005 (decision "The Notebook and the exit's proof: the implementation's choices (M4a step 9)", item 7). The spike `spikes/msix-relaunch` ran 34 launches in Windows Sandbox against the installed 2.0 MSIX.
+
+1. **The cause** (observed): `PROC_THREAD_ATTRIBUTE_JOB_LIST` is refused for the packaged executable whenever another process of the package runs. Every job variant tried was refused: kill on close, no limits, breakaway allowed. The handle list and the environment block play no part. A process started by path gets the package's identity and is already in a job.
+2. **The fixture** (`AppProcess`): it creates the process with `CREATE_SUSPENDED` and no job attribute, assigns it with `AssignProcessToJobObject`, then resumes it. A failed assignment terminates the suspended process and throws. The handle list stays. The process runs no code outside the job. The one new gap: a test process that dies between the creation and the assignment leaves a suspended process outside any job.
+3. **The proof** (Sandbox run `20261204-122713`):
+   - The job `notebook/Install` passed 4 of 4. The MSIX's black box ran all seven tests in parallel in 11.4 s, the hand-over test included.
+   - The new kill-on-close check (`InstalledNotebook.KilledRunnerEndsTheAppAsync`) launches the MSIX from a test process of its own and kills that process. All 7 processes of the job were gone 34 ms later.
+   - On the host, the fixture's own Windows tests passed 46 of 48 (2 skips) and the Notebook's black box 7 of 7.
+4. **A second launch from the Start menu hands over** to the running instance ("relaunch with 0 arguments: window shown"). It is checked by the spike, not by a test.
+5. **Unchanged:** `spar dev`'s launcher (`Spar.Tool/Dev/JobProcesses.cs`) keeps the job list. It starts unpackaged Development builds only.

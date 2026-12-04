@@ -1,0 +1,7 @@
+    1,5 s  start: {   "Id": "896d872b-fe76-47bb-8b2a-f32e1afead34" }
+    1,9 s  system ready
+    2,2 s  webview2 registration: }
+    2,6 s  certificate: }
+    6,1 s  user session ready
+  105,7 s  guest:   "ExitCode": 0 }
+  106,6 s  stop: 

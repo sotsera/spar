@@ -65,12 +65,12 @@ public sealed class InstallTests
             await InstalledNotebook.StartAndCloseAsync(OpenFromAppsFolder, "2.0.0", Token);
             InstalledNotebook.AssertMigrated();
 
-            // The packaged executable started by its path, as the fixture starts it, while another process of it runs
-            // was refused with 0xC0070005 (access denied) in CreateProcess (docs/evidence/m4a-exit.md): so one test at
-            // a time, and without the hand-over test, whose second launch needs the first running. The result is
-            // asserted last, so the downgrade and the removal are checked either way.
-            var blackBox = await InstalledNotebook.RunBlackBoxTestsAsync(
-                "msix", await AppxExecutableAsync(), Token, "-parallel", "none", "-method-", "*.A_second_launch_hands_over_*");
+            // A packaged app is in a job of its package's, so the fixture's own job nests in it (spikes/msix-relaunch):
+            // the hand-over test's second launch, and the kill on close. The results are asserted last, so the
+            // downgrade and the removal are checked either way.
+            var executable = await AppxExecutableAsync();
+            var blackBox = await InstalledNotebook.RunBlackBoxTestsAsync("msix", executable, Token);
+            var killOnClose = await InstalledNotebook.KilledRunnerEndsTheAppAsync(executable, Token);
 
             var downgrade = await AppxAsync($"Add-AppxPackage '{InstalledNotebook.Package("1.0.0", "msix")}'", expectSuccess: false);
             Assert.Contains("0x80073D06", downgrade, StringComparison.OrdinalIgnoreCase);
@@ -80,6 +80,7 @@ public sealed class InstallTests
             Assert.Equal("", await AppxVersionAsync());
             InstalledNotebook.AssertDataKept();
             Assert.True(blackBox is null, blackBox);
+            Assert.True(killOnClose is null, killOnClose);
         }
         finally
         {

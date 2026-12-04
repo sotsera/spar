@@ -1,0 +1,88 @@
+2026-12-04T08:56:26.115Z INFO  Spar.Host  [17a43390] ui-ready at 581.3 ms
+2026-12-04T08:56:27.756Z INFO  Spar.Host  [eade1ddd] ui-ready at 471.9 ms
+2026-12-04T08:56:29.356Z INFO  Spar.Host  [a68db02c] ui-ready at 458 ms
+2026-12-04T08:56:31.364Z INFO  Spar.Host  [680191a5] ui-ready at 830.6 ms
+2026-12-04T08:56:33.273Z INFO  Spar.Host  [e1968fae] ui-ready at 516.5 ms
+2026-12-04T08:56:33.331Z INFO  Spar.Host  [e1968fae] relaunch with 1 arguments: window shown, foreground refused at 574.6 ms
+2026-12-04T08:56:33.331Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:56:33.331Z INFO  Spar.Host  [0ec46aad] exit 0 (handed to the running instance) at 2.2 ms
+2026-12-04T08:56:35.240Z INFO  Spar.Host  [c7119a62] ui-ready at 500 ms
+2026-12-04T08:56:37.087Z INFO  Spar.Host  [635fe27d] ui-ready at 472 ms
+2026-12-04T08:56:38.935Z INFO  Spar.Host  [3f573c9b] ui-ready at 467.9 ms
+2026-12-04T08:56:40.785Z INFO  Spar.Host  [43484106] ui-ready at 465.5 ms
+2026-12-04T08:56:40.909Z INFO  Spar.Host  [43484106] relaunch with 1 arguments: window shown, foreground refused at 589.4 ms
+2026-12-04T08:56:40.909Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:56:40.909Z INFO  Spar.Host  [94214a79] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:56:42.773Z INFO  Spar.Host  [f1d55be8] ui-ready at 468.4 ms
+2026-12-04T08:56:42.863Z INFO  Spar.Host  [f1d55be8] relaunch with 1 arguments: window shown, foreground refused at 558.7 ms
+2026-12-04T08:56:42.863Z INFO  Spar.Host  [e21178c1] exit 0 (handed to the running instance) at 1.9 ms
+2026-12-04T08:56:42.863Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:56:44.745Z INFO  Spar.Host  [7a97e5fc] ui-ready at 481.8 ms
+2026-12-04T08:56:44.842Z INFO  Spar.Host  [7a97e5fc] relaunch with 1 arguments: window shown, foreground refused at 578.9 ms
+2026-12-04T08:56:44.842Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:56:44.842Z INFO  Spar.Host  [f92d8c71] exit 0 (handed to the running instance) at 2.1 ms
+2026-12-04T08:56:46.701Z INFO  Spar.Host  [cffb93f7] ui-ready at 476.3 ms
+2026-12-04T08:56:48.589Z INFO  Spar.Host  [c3917942] ui-ready at 463.5 ms
+2026-12-04T08:56:48.672Z INFO  Spar.Host  [c3917942] relaunch with 1 arguments: window shown, foreground refused at 547.2 ms
+2026-12-04T08:56:48.672Z INFO  Spar.Host  [43d086ed] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:56:48.673Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:56:50.803Z INFO  Spar.Host  [14ecf79e] ui-ready at 732.1 ms
+2026-12-04T08:56:51.089Z INFO  Spar.Host  [14ecf79e] relaunch with 0 arguments: window shown, foreground refused at 1017.7 ms
+2026-12-04T08:56:51.089Z INFO  Spar.Host  [7013cffc] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:56:51.089Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler
+2026-12-04T08:57:02.474Z INFO  Spar.Host  [b2eec1ca] ui-ready at 473.3 ms
+2026-12-04T08:57:02.552Z INFO  Spar.Host  [d22642ff] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:57:02.552Z INFO  Spar.Host  [b2eec1ca] relaunch with 1 arguments: window shown, foreground refused at 551 ms
+2026-12-04T08:57:02.552Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:04.214Z INFO  Spar.Host  [1b779fb9] ui-ready at 484.9 ms
+2026-12-04T08:57:05.851Z INFO  Spar.Host  [6779df37] ui-ready at 458.9 ms
+2026-12-04T08:57:07.766Z INFO  Spar.Host  [8cd0b897] ui-ready at 715.8 ms
+2026-12-04T08:57:09.539Z INFO  Spar.Host  [6fff4119] ui-ready at 640.2 ms
+2026-12-04T08:57:09.668Z INFO  Spar.Host  [5b629811] exit 0 (handed to the running instance) at 1.8 ms
+2026-12-04T08:57:09.668Z INFO  Spar.Host  [6fff4119] relaunch with 1 arguments: window shown, foreground refused at 768.9 ms
+2026-12-04T08:57:09.668Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:11.512Z INFO  Spar.Host  [141c4370] ui-ready at 633.2 ms
+2026-12-04T08:57:11.645Z INFO  Spar.Host  [e51f4a79] exit 0 (handed to the running instance) at 1.9 ms
+2026-12-04T08:57:11.645Z INFO  Spar.Host  [141c4370] relaunch with 1 arguments: window shown, foreground refused at 765.6 ms
+2026-12-04T08:57:11.645Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:13.506Z INFO  Spar.Host  [837d33e3] ui-ready at 663.8 ms
+2026-12-04T08:57:13.615Z INFO  Spar.Host  [c79a4392] exit 0 (handed to the running instance) at 2.1 ms
+2026-12-04T08:57:13.615Z INFO  Spar.Host  [837d33e3] relaunch with 1 arguments: window shown, foreground refused at 772.7 ms
+2026-12-04T08:57:13.615Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:15.468Z INFO  Spar.Host  [b7badeee] ui-ready at 659.6 ms
+2026-12-04T08:57:17.456Z INFO  Spar.Host  [dc338277] ui-ready at 756.9 ms
+2026-12-04T08:57:17.566Z INFO  Spar.Host  [dc338277] relaunch with 1 arguments: window shown, foreground refused at 866.3 ms
+2026-12-04T08:57:17.566Z INFO  Spar.Host  [00ff6c1a] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:57:17.566Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:19.468Z INFO  Spar.Host  [bf517793] ui-ready at 699.9 ms
+2026-12-04T08:57:19.799Z INFO  Spar.Host  [bf517793] relaunch with 0 arguments: window shown, foreground refused at 1030.7 ms
+2026-12-04T08:57:19.799Z INFO  Spar.Host  [2d0bfaf4] exit 0 (handed to the running instance) at 1.8 ms
+2026-12-04T08:57:19.799Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler
+2026-12-04T08:57:31.169Z INFO  Spar.Host  [d90d873c] ui-ready at 489.2 ms
+2026-12-04T08:57:31.253Z INFO  Spar.Host  [15d171f6] exit 0 (handed to the running instance) at 2.2 ms
+2026-12-04T08:57:31.253Z INFO  Spar.Host  [d90d873c] relaunch with 1 arguments: window shown, foreground refused at 574 ms
+2026-12-04T08:57:31.254Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:32.891Z INFO  Spar.Host  [0f7f379c] ui-ready at 453.1 ms
+2026-12-04T08:57:34.721Z INFO  Spar.Host  [733e6277] ui-ready at 657 ms
+2026-12-04T08:57:36.606Z INFO  Spar.Host  [359f152c] ui-ready at 686.6 ms
+2026-12-04T08:57:38.552Z INFO  Spar.Host  [8e84206b] ui-ready at 770.5 ms
+2026-12-04T08:57:38.689Z INFO  Spar.Host  [8e84206b] relaunch with 1 arguments: window shown, foreground refused at 907.9 ms
+2026-12-04T08:57:38.689Z INFO  Spar.Host  [d4b85998] exit 0 (handed to the running instance) at 1.9 ms
+2026-12-04T08:57:38.689Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:40.545Z INFO  Spar.Host  [a9503fb5] ui-ready at 669 ms
+2026-12-04T08:57:40.656Z INFO  Spar.Host  [a9503fb5] relaunch with 1 arguments: window shown, foreground refused at 780.5 ms
+2026-12-04T08:57:40.656Z INFO  Spar.Host  [ddada0f8] exit 0 (handed to the running instance) at 1.9 ms
+2026-12-04T08:57:40.656Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:42.564Z INFO  Spar.Host  [6f7bce07] ui-ready at 717 ms
+2026-12-04T08:57:42.628Z INFO  Spar.Host  [6f7bce07] relaunch with 1 arguments: window shown, foreground refused at 781.5 ms
+2026-12-04T08:57:42.628Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:42.628Z INFO  Spar.Host  [c3f65e53] exit 0 (handed to the running instance) at 2.2 ms
+2026-12-04T08:57:44.542Z INFO  Spar.Host  [1562374c] ui-ready at 733.1 ms
+2026-12-04T08:57:46.338Z INFO  Spar.Host  [c07e193d] ui-ready at 669.4 ms
+2026-12-04T08:57:46.446Z INFO  Spar.Host  [c07e193d] relaunch with 1 arguments: window shown, foreground refused at 777.2 ms
+2026-12-04T08:57:46.446Z INFO  Spar.Host  [a300701f] exit 0 (handed to the running instance) at 2 ms
+2026-12-04T08:57:46.446Z INFO  Spar.Host  A relaunch with 1 arguments: the app has no relaunch handler
+2026-12-04T08:57:48.124Z INFO  Spar.Host  [c8f5cf77] ui-ready at 503.5 ms
+2026-12-04T08:57:48.488Z INFO  Spar.Host  [c8f5cf77] relaunch with 0 arguments: window shown, foreground refused at 867.5 ms
+2026-12-04T08:57:48.488Z INFO  Spar.Host  [77a94ffc] exit 0 (handed to the running instance) at 1.9 ms
+2026-12-04T08:57:48.488Z INFO  Spar.Host  A relaunch with 0 arguments: the app has no relaunch handler

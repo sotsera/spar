@@ -111,6 +111,36 @@ share 23 %, at least 30 % asked; 83 % in the two runs before), because the guest
 in its screenshot (`s01/…/capture-allowed.png`). The window-tests user-session job is unchanged by this step; the
 Deadline job's unfinished probe and the SignOut job's exit code are their expected results.
 
+### The cause, and the fourth run (`20261204-122713`, 17 min 49 s; the job `notebook/Install` 4 of 4)
+
+The spike `spikes/msix-relaunch` (Windows Sandbox, 34 launches) found the cause: the fixture's job list at creation
+(`PROC_THREAD_ATTRIBUTE_JOB_LIST`) is refused for the packaged executable whenever another process of the package
+runs, for any job; created suspended, assigned to the job and resumed, the second instance started and handed over,
+and a second launch from the Start menu handed over to the running instance. The fixture now launches that way
+(`AppProcess`), and the MSIX's black-box run is the same as the others' again: all seven tests, in parallel. A new
+check (`InstalledNotebook.KilledRunnerEndsTheAppAsync`) launches the installed MSIX from a test process of its own
+(`InstalledAppHolder`) and kills that process without disposing the app: the job's kill on close must end every
+process of the app.
+
+| Format | Install 1.0 | Ready | Install 2.0 | Ready | Black box | Downgrade | Removal |
+|---|---:|---:|---:|---:|---|---|---:|
+| bare `exe` | copy | 942 ms | copy | 681 ms | 7 of 7, 11.6 s | exit 12 | delete |
+| MSIX | 3.4 s | 4,077 ms * | 2.0 s | 3,406 ms * | 7 of 7 in parallel, 11.4 s | refused in 7.1 s, 2.0 stays | 3.4 s, data kept |
+| MSI per user | 121.1 s | 1,013 ms | 121.9 s | 964 ms | 7 of 7, 11.3 s | 1603 in 120.6 s | 1.0 s |
+| MSI per machine | 121.2 s | 1,033 ms | 121.3 s | 715 ms | 7 of 7, 10.9 s | 1603 in 120.5 s | 0.5 s |
+
+\* Includes the PowerShell lookup of the package family.
+
+Kill on close against the MSIX: 7 processes in the fixture's job (the app and the browser's), none left 34 ms after
+the test process was killed. The black-box tests on the host, outside the Sandbox, with the changed launch: the
+Notebook's 7 of 7, and `Spar.WindowTests`' fixture, installation, crash-record, session-end, app-facts and budget
+classes 46 of 48 (2 skips by design).
+
+The suite's other result, outside this step: `Spar.WindowTests`' title-bar real-input check failed ("Timed out after
+5 s waiting for the drag moves the window"); its start screenshot shows the guest's Start menu open over WindowHost
+before the first drag, as in the third run's capture-protection failure. The other 16 tests of that job passed, the
+capture check among them.
+
 ## Linux: stock containers
 
 `eng/notebook-packages/build.sh` in Spar's CI image (`eng/linux-ci/Dockerfile`, with `flatpak` 1.14.6 and

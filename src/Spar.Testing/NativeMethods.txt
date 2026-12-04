@@ -55,7 +55,6 @@ OpenThread
 PostMessage
 PostQuitMessage
 PROC_THREAD_ATTRIBUTE_HANDLE_LIST
-PROC_THREAD_ATTRIBUTE_JOB_LIST
 QueryInformationJobObject
 RegisterClassEx
 ReleaseDC
@@ -72,6 +71,7 @@ ShowWindowAsync
 STARTUPINFOEXW
 SuspendThread
 TerminateJobObject
+TerminateProcess
 Thread32First
 Thread32Next
 THREAD_ACCESS_RIGHTS
