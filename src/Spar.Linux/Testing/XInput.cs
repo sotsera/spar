@@ -57,6 +57,9 @@ internal sealed class XInput
     private nuint _inputOwner;
     private int _inputDown;
     private int _nextSpare;
+
+    /// <summary>The holder ids of windows being shown: counted down from the top, where no X window id is.</summary>
+    private long _nextShowHolder = -1;
     private (int X, int Y) _pointer = (-1, -1);
     private nuint _pointerWindow;
 
@@ -151,6 +154,28 @@ internal sealed class XInput
         {
             _lock.Release();
             InputDone(window, 0);
+        }
+    }
+
+    /// <summary>
+    /// Shows a test window (loop thread) under the input hold, as a focus change of its own: with no window manager, GTK
+    /// gives a window it presents the X focus itself, and a focus change between another window's press and release lost
+    /// that release (the page saw the press, never the release, <c>focused</c> false; the Notebook's window journeys in
+    /// the CI image). <paramref name="show"/> runs once no window holds the input, and the hold ends after a turn of GTK's
+    /// loop, which has sent the presentation's requests by then.
+    /// </summary>
+    public async Task ShowAsync(Action show)
+    {
+        var holder = (nuint)Interlocked.Decrement(ref _nextShowHolder);
+        await HoldInputAsync(holder);
+        try
+        {
+            show();
+            await _gtkTurn();
+        }
+        finally
+        {
+            InputDone(holder, 0);
         }
     }
 

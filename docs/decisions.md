@@ -6769,3 +6769,29 @@ Context: the Notebook's MSIX could not run the hand-over test, because the black
    - On the host, the fixture's own Windows tests passed 46 of 48 (2 skips) and the Notebook's black box 7 of 7.
 4. **A second launch from the Start menu hands over** to the running instance ("relaunch with 0 arguments: window shown"). It is checked by the spike, not by a test.
 5. **Unchanged:** `spar dev`'s launcher (`Spar.Tool/Dev/JobProcesses.cs`) keeps the job list. It starts unpackaged Development builds only.
+
+## 2026-12-04, Linux window tests one at a time on CI
+
+Context: PR 8's Linux window job failed in 3 of its last 3 runs, each time on a different test: the Notebook's print test (twice), and the window host's late button. Locally, in Spar's CI image (`spar-linux-ci:m4a`), the Notebook's window journeys (26 tests) were run in a loop. Each loop was one `dotnet test` per run.
+
+1. **The cause** (observed): a Linux test process shows all its windows on one private Xvfb, with one keyboard focus and one pointer. Tests running side by side took these from each other in two ways:
+   - **Lost clicks:** the page saw a press but never its release (`linux-input.log`), so no click happened: "New page" opened no dialog, a menu never opened.
+   - **Closed menus:** the Notebook's Radix menus close on the window's `blur`. They closed when another test typed into its own window, which takes the X focus. No missed input was logged in these cases.
+2. **The loops** (failed runs, missed presses or releases in the input log):
+
+   | Variant | Runs failed | Missed events |
+   |---|---|---|
+   | In parallel, as before | 9 of 12 | 8 |
+   | In parallel, a window shown under the input hold (item 4) | 2 of 12, then 11 of 24 | 1, then 2 |
+   | The same, plus GDK never told of a FocusOut | 10 of 24 | 9 |
+   | One test at a time, with the input hold | 0 of 8, 56–57 s each (about 70 s in parallel) | 0 |
+
+   `Spar.WindowTests` (Surface=Window, 166 tests) passed both of 2 runs one at a time, in 151 s each. In parallel it took 107 s, and 1 of 2 runs failed on a lost click.
+3. **Decided:** `eng/linux-ci/run.sh` runs the `window` and `windowaot` steps one test at a time (`--parallel none`, `-parallel none`), as the Sandbox's user-session lane already does for its one desktop. The cost is about 45 s per lane for `Spar.WindowTests`; the Notebook's journeys run faster. Not taken:
+   - Dropping FocusOut before GDK reads it (a `GdkX11Display::xevent` handler). It kept every menu open (the print test passed 24 of 24), but more releases were lost.
+   - A display per window. That is a larger change to the test host: its input, places, drops and captures assume one display.
+4. **Kept:** `XInput.ShowAsync`. A test window is made and shown under the display's input hold, as a focus change of its own: GTK gives a window it presents the X focus when no window manager runs. In parallel it took the failures that create a page down from 3 of 12 runs to 0 of 24. Windows that open while a test is driving another window, such as a page that opens a window, still need it when tests run one at a time.
+5. **Open** (the user's call): an app's own Linux window tests run in parallel by default, so they meet the same problem. The test host could run its Linux windows one test at a time itself, or the template could set it. Until then, the testing guide should say so.
+6. **Also fixed** in this change:
+   - The Flatpak package test walked flatpak-builder's build folder following its links (`var/run` → `/run`) and failed on the GitHub runner's root-only `/run/docker`. It now skips links.
+   - The CI step that installs the GNOME runtime retries Flathub three times, after one run hit "Number of redirects hit maximum amount".

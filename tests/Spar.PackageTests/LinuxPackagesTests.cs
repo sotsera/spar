@@ -18,6 +18,14 @@ public sealed class LinuxPackagesTests(Consumer consumer) : IDisposable
     private const string App = "Ledger";
     private const string AppId = "com.example.Ledger";
 
+    // flatpak-builder's build folder holds links out of it (var/run is /run): a walk that followed them reached the
+    // runner's root-only /run/docker and failed with UnauthorizedAccessException on GitHub's Ubuntu runner.
+    private static readonly EnumerationOptions WithoutLinks = new()
+    {
+        RecurseSubdirectories = true,
+        AttributesToSkip = FileAttributes.ReparsePoint,
+    };
+
     [Fact]
     public async Task The_publication_and_the_packages_hold_no_Windows_host_symbols()
     {
@@ -108,11 +116,11 @@ public sealed class LinuxPackagesTests(Consumer consumer) : IDisposable
         Assert.Equal(signed, File.ReadAllLines(app.SignedList));
 
         // flatpak-builder's build folder, beside the manifest Spar wrote: what the bundle's commit holds.
-        var staging = Directory.GetDirectories(Path.Combine(app.Root, App, "obj"), "spar", SearchOption.AllDirectories)
+        var staging = Directory.GetDirectories(Path.Combine(app.Root, App, "obj"), "spar", WithoutLinks)
             .Select(spar => Path.Combine(spar, "flatpak")).Single(Directory.Exists);
         var files = Path.Combine(staging, "build", "files");
         Assert.Equal(File.ReadAllBytes(Path.Combine(app.Publish, App)), File.ReadAllBytes(Path.Combine(files, "lib", AppId, App)));
-        Assert.Empty(Directory.EnumerateFiles(files, "*.dbg", SearchOption.AllDirectories));
+        Assert.Empty(Directory.EnumerateFiles(files, "*.dbg", WithoutLinks));
         var desktop = File.ReadAllText(Path.Combine(files, "share", "applications", $"{AppId}.desktop"));
         Assert.Contains($"\nExec={App}\n", desktop, StringComparison.Ordinal);
         Assert.Contains("\nCategories=Office;Finance;\n", desktop, StringComparison.Ordinal);

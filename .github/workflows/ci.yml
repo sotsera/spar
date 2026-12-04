@@ -201,8 +201,10 @@ jobs:
         if: matrix.lane == 'package-tests' && runner.os == 'Linux'
         run: |
           command -v flatpak-builder || { sudo apt-get update && sudo apt-get install -y --no-install-recommends flatpak flatpak-builder; }
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
+          # Flathub's CDN failed once with "Number of redirects hit maximum amount": three tries, 30 s apart.
+          retry() { for try in 1 2 3; do "$@" && return 0; [ "$try" = 3 ] || sleep 30; done; return 1; }
+          retry flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          retry flatpak install --user --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
 
       - name: Package tests (Spar from its own packages, in a consumer outside the repository)
         # Listed in Spar.slnx but not built or run with it: it packs Spar into a feed of its own and builds an app from it

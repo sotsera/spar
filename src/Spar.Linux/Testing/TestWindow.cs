@@ -20,7 +20,7 @@ namespace Spar.Linux.Testing;
 /// seconds later: the leftover-process check of plan section 5.
 /// </para>
 /// </summary>
-internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
+internal sealed partial class TestWindow : ISparTestWindow, IAppWindowOwner
 {
     /// <summary>How long the page's web processes get to exit once the window is gone.</summary>
     private static readonly TimeSpan RendererExitLimit = TimeSpan.FromSeconds(5);
@@ -466,19 +466,14 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             }
 
             _request.OnPhase?.Invoke("environment");
-            _place = _process.RentPlace();
-            var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place, Menus = _menus };
-            var title = _app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
-            var profile = new BrowserProfile(_running.Folders.Profile);
-            _window = new AppWindow(
-                _app, _security, _log, automated: true, title, _running.Folders, profile, _hangHook, promptAnswers: null, this, source,
-                opened: _kindWindow, windows: _windowSet, sharedSession: _main?._window?.Session ?? 0)
+
+            // Made and shown under the display's input hold, since its presentation takes the X focus (XInput.ShowAsync);
+            // a close requested meanwhile finds no window yet, so it is checked again once the hold is ours.
+            await _process.Input.ShowAsync(CreateAndShow);
+            if (_closedBeforeStart)
             {
-                Family = _family,
-            };
-            _request.OnPhase?.Invoke("controller requested");
-            _family.Add(_window);
-            _window.Start(_process.Ui, _theme, Task.FromResult(_running));
+                LeaveScheme();
+            }
         }
         catch (Exception exception)
         {
@@ -496,6 +491,29 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
             _opened.TrySetException(exception);
             _closed.TrySetException(exception);
         }
+    }
+
+    /// <summary>The app's window made, placed and shown (loop thread, under the input hold); nothing when it was closed first.</summary>
+    private void CreateAndShow()
+    {
+        if (_closedBeforeStart)
+        {
+            return;
+        }
+
+        _place = _process.RentPlace();
+        var source = new BrowserSource { BeforeFirstLoad = SetUpAsync, Realized = Place, Menus = _menus };
+        var title = _app.Catalog.AppAssembly?.GetName().Name ?? "Spar";
+        var profile = new BrowserProfile(_running.Folders.Profile);
+        _window = new AppWindow(
+            _app, _security, _log, automated: true, title, _running.Folders, profile, _hangHook, promptAnswers: null, this, source,
+            opened: _kindWindow, windows: _windowSet, sharedSession: _main?._window?.Session ?? 0)
+        {
+            Family = _family,
+        };
+        _request.OnPhase?.Invoke("controller requested");
+        _family.Add(_window);
+        _window.Start(_process.Ui, _theme, Task.FromResult(_running));
     }
 
     /// <summary>The window no longer holds the process to its colour scheme (loop thread).</summary>
@@ -739,42 +757,6 @@ internal sealed class TestWindow : ISparTestWindow, IAppWindowOwner
     }
 
     /// <summary>How one engine call ended (<see cref="AwaitEngineAsync"/>).</summary>
-    /// <summary>
-    /// The app's other windows in a test (decision "M3d's decide-first questions", item 9): each a test window of its own,
-    /// on the test display, on the main window's ephemeral session (an app's windows share theirs) with a web context of
-    /// its own, and the page driver the testing layer made for it through <see cref="SparTestWindowRequest.ForAppWindow"/>.
-    /// </summary>
-    private sealed class AppWindowsOfTest(TestWindow main) : IAppWindowHost
-    {
-        public async Task OpenAsync(OpenWindow window, CancellationToken cancellationToken)
-        {
-            if (main._request.ForAppWindow is not { } forAppWindow)
-            {
-                throw new InvalidOperationException("This test reaches only the app's main window.");
-            }
-
-            var (request, attach) = forAppWindow(window.Kind, window.Id);
-            var other = new TestWindow(main._process, main._app, main._running, request, window, main._windowSet, main);
-            attach(other);
-            main._process.Ui.Post(
-                () =>
-                {
-                    main._others.Add(other);
-                    _ = other.StartAsync();
-                },
-                "test window " + window.Id);
-            await other.Opened.WaitAsync(cancellationToken);
-        }
-
-        public void Focus(OpenWindow window) => main._process.Ui.Post(
-            () => main._others.FirstOrDefault(other => other._kindWindow?.Id == window.Id)?._window?.Focus(),
-            "test window focus");
-
-        public void Close(OpenWindow window) => main._process.Ui.Post(
-            () => _ = main._family.Find(window.Id)?.TeardownAsync(0),
-            "test window closeWith");
-    }
-
     private enum EngineWait
     {
         Answered,
