@@ -274,10 +274,17 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             throw new InvalidOperationException("The test host is off in this process: the test project must be built with Spar.Sdk.");
         }
 
-        var clock = Stopwatch.StartNew();
         var options = new SparTestOptions();
         configure?.Invoke(options);
         RequireSurfaceTrait(options.Surface);
+
+        // On Linux the windows of one test at a time share the display (WindowTurns); the wait is not start-up time.
+        if (options.Surface == SparTestSurface.Window)
+        {
+            await WindowTurns.EnterAsync(cancellationToken);
+        }
+
+        var clock = Stopwatch.StartNew();
 
         SparTestLog? log = null;
         SparTestApp? started = null;

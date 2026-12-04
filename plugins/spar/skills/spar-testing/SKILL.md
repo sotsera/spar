@@ -224,7 +224,7 @@ pwsh MyApp.EndToEndTests/bin/Development/Debug/net11.0/win-x64/playwright.ps1 in
 
 ## Window tests
 
-A window test opens the app's real window in the test process, with its own packed page. On Windows the page is in WebView2, shown offscreen, never activated and with no taskbar button. On Linux it is in WebKitGTK, on a private Xvfb that the test process starts for itself. Drive the page with `app.Page`, which uses Playwright's method names on Spar's own types (`SparPage`, `SparLocator`, `SparRole`, and `Expect` from `SparAssertions`):
+A window test opens the app's real window in the test process, with its own packed page. On Windows the page is in WebView2, shown offscreen, never activated and with no taskbar button. On Linux it is in WebKitGTK, on a private Xvfb that the test process starts for itself; that display has one focus and one pointer, so the test host shows one test's windows at a time there, and a window test waits for the window tests started before it to end (the other tests still run in parallel; leave xUnit's parallelism on). Drive the page with `app.Page`, which uses Playwright's method names on Spar's own types (`SparPage`, `SparLocator`, `SparRole`, and `Expect` from `SparAssertions`):
 
 <!-- source: src/Spar.Templates/content/spar-app/MyApp.EndToEndTests/Window/GreetingWindowTests.cs -->
 ```csharp

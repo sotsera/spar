@@ -23,8 +23,8 @@
 #   client     the TypeScript SDK, compiled (the apps' builds take it from obj/dist)
 #   build      Spar.WindowTests and Notebook.EndToEndTests, Debug
 #   check      the web process's sandbox and the network switch, before any test (a clear message instead of a skip)
-#   window     the window tests on CoreCLR (trait Surface=Window), under the network switch, one test at a time
-#   windowaot  the same published with NativeAOT, each executable run under the network switch, one test at a time
+#   window     the window tests on CoreCLR (trait Surface=Window), under the network switch
+#   windowaot  the same published with NativeAOT, each executable run under the network switch
 #   apps       the BridgeProbe tests' other executables: the probe's Development build, its WebAssembly build, the Notebook
 #   blackbox   the black-box tests (trait Surface=BlackBox) on CoreCLR and the Production probe, without Probe=Development,
 #              OS=Windows, Kind=Measurement and Needs=WritableProcSys; a skipped test fails this step
@@ -115,15 +115,13 @@ step() {
       timed sh /src/eng/linux-ci/network-switch.sh "${sandbox[@]}" \
         || { echo "Under the network switch, bwrap cannot mount a new /proc or /dev."; return 1; } ;;
     window)
-      # One test at a time, as the Sandbox's user-session lane: the windows of a test process share one Xvfb, with one
-      # focus and one pointer, and tests run side by side lost clicks and menus to each other (the Notebook's window
-      # journeys failed in 9 of 12 looped runs in parallel, none of 8 one at a time; decision "Linux window tests one at a
-      # time on CI").
-      dotnet_test "" "${switch[@]}" dotnet test --project tests/Spar.WindowTests -c Debug --no-build --filter-trait "Surface=Window" --parallel none || return 1
-      dotnet_test "" "${switch[@]}" dotnet test --project samples/Notebook.EndToEndTests -c Debug --no-build --filter-trait "Surface=Window" --parallel none ;;
+      # In parallel: the test host itself shows one test's windows at a time on the process's one Xvfb (decision "The
+      # Linux test host runs window tests one at a time").
+      dotnet_test "" "${switch[@]}" dotnet test --project tests/Spar.WindowTests -c Debug --no-build --filter-trait "Surface=Window" || return 1
+      dotnet_test "" "${switch[@]}" dotnet test --project samples/Notebook.EndToEndTests -c Debug --no-build --filter-trait "Surface=Window" ;;
     windowaot)
-      aot tests/Spar.WindowTests -trait "Surface=Window" -parallel none || return 1
-      aot samples/Notebook.EndToEndTests -trait "Surface=Window" -parallel none ;;
+      aot tests/Spar.WindowTests -trait "Surface=Window" || return 1
+      aot samples/Notebook.EndToEndTests -trait "Surface=Window" ;;
     apps)
       # The executables the BridgeProbe tests take beside the Production probe the test build publishes: its Development
       # build (automated mode, triggers, scripted answers), its build with csp.AllowWebAssembly() (page security is read

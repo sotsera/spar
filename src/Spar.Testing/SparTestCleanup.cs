@@ -41,9 +41,15 @@ public static class SparTestCleanup
         Watched[testId] = new WatchedTest(surfaces);
     }
 
-    /// <summary>The hook, after a test: the stop failures it kept, which the hook throws; the test is forgotten.</summary>
-    public static IReadOnlyList<Exception> End(string testId) =>
-        Watched.TryRemove(testId, out var watched) ? [.. watched.Failures] : [];
+    /// <summary>
+    /// The hook, after a test: the stop failures it kept, which the hook throws; the test is forgotten, and its turn on
+    /// the Linux test display passes to the next test (<see cref="WindowTurns"/>).
+    /// </summary>
+    public static IReadOnlyList<Exception> End(string testId)
+    {
+        WindowTurns.Leave(testId);
+        return Watched.TryRemove(testId, out var watched) ? [.. watched.Failures] : [];
+    }
 
     /// <summary>
     /// The hook, before a test: why a test with the <c>Sandbox</c> trait (<paramref name="lanes"/>, its values) does not run

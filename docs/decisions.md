@@ -6795,3 +6795,25 @@ Context: PR 8's Linux window job failed in 3 of its last 3 runs, each time on a 
 6. **Also fixed** in this change:
    - The Flatpak package test walked flatpak-builder's build folder following its links (`var/run` → `/run`) and failed on the GitHub runner's root-only `/run/docker`. It now skips links.
    - The CI step that installs the GNOME runtime retries Flathub three times, after one run hit "Number of redirects hit maximum amount".
+
+## 2026-12-04, The Linux test host runs window tests one at a time
+
+Context: item 5 of "Linux window tests one at a time on CI" left open who serializes an app's own Linux window tests: the test host or the template. The user chose the test host, so an app's tests on Linux need no setting of their own.
+
+1. **Decided:** `Spar.Testing` gives each test a turn on the Linux test display (`WindowTurns`).
+   - A test that starts an app on the Window surface waits until the window tests before it ended. The wait comes before the app starts, so it is not counted in `StartedAfter` or in the 30 s start limit, and the test's cancellation token ends it.
+   - The test keeps its turn until the teardown hook ends the test (`SparTestCleanup.End`). So a test that closes its app and starts it again keeps its turn, and the test's other apps share it (a second app in the same test, as the profile-reuse test opens, enters at once).
+   - The test is the one the hook names (`SparTestCleanup.CurrentTest()`). An app that a fixture starts belongs to no test and takes no turn: its turn would never end while the tests that use it wait for theirs. Without the hook there are no turns.
+   - Windows takes no turns: its test windows are offscreen and never activated, so they take no focus.
+   - Everything else in the test run stays parallel: command, browser and black-box tests run beside the window tests, and only the window tests wait for each other.
+2. **Not taken:**
+   - A wait in the hook's `Before`, for every test with the trait `Surface=Window`: xUnit's `Before` is synchronous, so each waiting test would block a thread.
+   - A gate per window, held while the window is open: a test that closed its app and started it again would lose its turn mid-test, and a window a fixture holds open would make every test wait for ever.
+3. **`eng/linux-ci/run.sh`** runs the `window` and `windowaot` steps in parallel again (no `--parallel none`).
+4. **Measured** in the CI image (`spar-linux-ci:m4a`, Docker Desktop's WSL 2 VM), parallel mode:
+
+   | Run | Result | Time |
+   |---|---|---|
+   | `Spar.WindowTests`, Surface=Window | 166 tests, 0 failed, 29 skipped | 156 s (151 s with `--parallel none`) |
+   | Notebook window journeys, looped | 13 of 13 runs passed (the step's run and 12 looped, 26 tests each); no missed press or release in `linux-input.log` in the 12 looped | 56–58 s each (56–57 s with `--parallel none`; 9 of 12 failed in parallel before) |
+   | NativeAOT lane (`windowaot`) | `Spar.WindowTests` 163 tests, 0 failed (5 skipped, 24 not run); the Notebook 23, 0 failed | 147 s and 23 s |
