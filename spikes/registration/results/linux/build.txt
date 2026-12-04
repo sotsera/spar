@@ -1,0 +1,44 @@
+Downloading sources
+Initializing build dir
+Committing stage init to cache
+Starting build of com.example.RegProbe
+========================================================================
+Building module regprobe in /home/spar/regprobe-build/.flatpak-builder/build/regprobe-1
+========================================================================
+Running: install -Dm755 regprobe.py /app/bin/regprobe
+Running: install -Dm644 com.example.RegProbe.desktop /app/share/applications/com.example.RegProbe.desktop
+Running: install -Dm644 com.example.RegProbe.Exec.desktop /app/share/applications/com.example.RegProbe.Exec.desktop
+Running: install -Dm644 com.example.RegProbe.xml /app/share/mime/packages/com.example.RegProbe.xml
+Running: install -Dm644 com.example.RegProbe.service /app/share/dbus-1/services/com.example.RegProbe.service
+Running: install -Dm644 com.example.RegProbe.png /app/share/icons/hicolor/64x64/apps/com.example.RegProbe.png
+Committing stage build-regprobe to cache
+Cleaning up
+Committing stage cleanup to cache
+Finishing app
+Exporting share/applications/com.example.RegProbe.desktop
+Exporting share/applications/com.example.RegProbe.Exec.desktop
+Exporting share/mime/packages/com.example.RegProbe.xml
+Exporting share/icons/hicolor/64x64/apps/com.example.RegProbe.png
+Exporting share/dbus-1/services/com.example.RegProbe.service
+Please review the exported files and the metadata
+Committing stage finish to cache
+Exporting com.example.RegProbe to repo
+Commit: 1dee67015b5287cd614627cf9d9ded6b88611a815cd3e496dd6c359446882a64
+Metadata Total: 49
+Metadata Written: 2
+Content Total: 13
+Content Written: 0
+Content Bytes Written: 0 (0 bytes)
+Installing app/com.example.RegProbe/x86_64/master
+
+Note that '/home/spar/.local/share/flatpak/exports/share' is not in the search path
+set by the XDG_DATA_HOME and XDG_DATA_DIRS
+environment variables, so applications may not
+be able to find it until you set them. The
+directories currently searched are:
+
+- /home/spar/.local/share
+- /usr/local/share/
+- /usr/share/
+
+Pruning cache

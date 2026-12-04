@@ -1,0 +1,10 @@
+
+(/usr/libexec/xdg-desktop-portal:2327): xdg-desktop-portal-WARNING **: 21:50:53.535: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:2327): xdg-desktop-portal-WARNING **: 21:50:53.535: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:2327): xdg-desktop-portal-WARNING **: 21:50:53.536: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+[W][03037.334386] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][03037.334392] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:2327): xdg-desktop-portal-WARNING **: 21:50:53.540: Failed connect to PipeWire: Couldn't create PipeWire context

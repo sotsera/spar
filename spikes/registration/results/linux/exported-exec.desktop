@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=RegProbe (Exec)
+Comment=The registration spike's probe, started through Exec rather than D-Bus activation
+Exec=/usr/bin/flatpak run --branch=master --arch=x86_64 --command=regprobe --file-forwarding com.example.RegProbe @@u %u @@
+Icon=com.example.RegProbe
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/sparregexec;application/x-sparregexec;
+X-Flatpak=com.example.RegProbe

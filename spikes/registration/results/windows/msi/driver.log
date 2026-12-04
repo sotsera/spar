@@ -1,0 +1,24 @@
+22:43:30.698 exit 0 {   "Id": "3f8f2672-b07f-452b-abb8-d72fdb403f7f" } 
+22:43:31.263 ready as System after 564 ms
+22:43:34.422 ready as ExistingLogin after 3133 ms
+22:43:43.022 01-demote: 3598 ms exit 0 {   "ExitCode": 0 } 
+22:43:43.600 sign out: 578 ms exit 0 {   "ExitCode": 0 } 
+22:43:56.774 ready as ExistingLogin after 3138 ms
+22:44:06.195 02-user: 4419 ms exit 0 {   "ExitCode": 0 } 
+22:44:06.766 exit 0 {   "ExitCode": 0 } 
+22:46:09.131 install per user: 122364 ms exit 0 {   "ExitCode": 0 } 
+22:46:15.957 step snapshot 10-installed: 6825 ms exit 0 {   "ExitCode": 0 } 
+22:46:16.607 probe toast com.example.RegProbe protocol t1: 649 ms exit 0 {   "ExitCode": 0 } 
+22:46:33.132 step click 11-protocol-body-not-running: 16525 ms exit 0 {   "ExitCode": 0 } 
+22:46:33.752 probe toast com.example.RegProbe com t2: 619 ms exit 0 {   "ExitCode": 0 } 
+22:46:49.978 step click 12-com-body-not-running: 16225 ms exit 0 {   "ExitCode": 0 } 
+22:47:10.533 exit 0 {   "ExitCode": 0 } 
+22:47:13.134 probe toast com.example.RegProbe com t3: 589 ms exit 0 {   "ExitCode": 0 } 
+22:47:31.498 step click 13-com-button-running: 18364 ms exit 0 {   "ExitCode": 0 } 
+22:47:32.163 exit 0 {   "ExitCode": 0 } 
+22:47:39.719 step open 14-link: 7555 ms exit 0 {   "ExitCode": 0 } 
+22:47:47.345 step open 15-file-open-with-only: 7626 ms exit 0 {   "ExitCode": 0 } 
+22:47:47.922 exit 0 {   "ExitCode": 128 } 
+22:47:49.229 uninstall: 1306 ms exit 0 {   "ExitCode": 0 } 
+22:47:55.293 step snapshot 16-removed: 6064 ms exit 0 {   "ExitCode": 0 } 
+22:47:56.459 exit 0  

@@ -1,0 +1,56 @@
+<!-- The probe as a dual-purpose MSI (RESULTS.md), built with WiX 6: -d Payload=<folder>. Per user by default, as Spar's
+     MSI; HKMU is HKCU then. It registers what the bare executable writes for itself: the protocol, the file type ("Open
+     with" only), the AppUserModelId key with its CustomActivator, the activator's COM server, and the Start menu shortcut
+     with the AUMID and the ToastActivatorCLSID. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RegProbe" Manufacturer="Spar spike" Version="1.0.0" Scope="perUserOrMachine"
+    UpgradeCode="0C7A3E52-1B9D-4F6E-8A2C-3D4E5F6A7B8C">
+    <MajorUpgrade DowngradeErrorMessage="A newer RegProbe is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Feature Id="Main">
+      <ComponentGroupRef Id="Probe" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="RegProbe" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="Probe" Directory="INSTALLFOLDER">
+      <Component Id="ProbePng" Guid="5B1C2D3E-4F5A-4B6C-8D7E-9F0A1B2C3D4E">
+        <File Id="RegProbePng" Source="$(Payload)\RegProbe.png" KeyPath="yes" />
+      </Component>
+      <Component Id="ProbeExe" Guid="6C2D3E4F-5A6B-4C7D-9E8F-0A1B2C3D4E5F">
+        <File Id="RegProbeExe" Source="$(Payload)\RegProbe.exe" KeyPath="yes">
+          <Shortcut Id="StartMenu" Name="RegProbe" Directory="ProgramMenuFolder" Advertise="no" WorkingDirectory="INSTALLFOLDER">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="com.example.RegProbe" />
+            <ShortcutProperty Key="System.AppUserModel.ToastActivatorCLSID" Value="{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}" />
+          </Shortcut>
+        </File>
+        <RegistryKey Root="HKMU" Key="Software\Classes\sparreg">
+          <RegistryValue Value="URL:RegProbe" Type="string" />
+          <RegistryValue Name="URL Protocol" Value="" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#RegProbeExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\.sparreg">
+          <RegistryValue Key="OpenWithProgids" Name="com.example.RegProbe.sparreg" Value="" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\com.example.RegProbe.sparreg">
+          <RegistryValue Value="RegProbe file" Type="string" />
+          <RegistryValue Name="AppUserModelID" Value="com.example.RegProbe" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#RegProbeExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\AppUserModelId\com.example.RegProbe">
+          <RegistryValue Name="DisplayName" Value="RegProbe" Type="string" />
+          <RegistryValue Name="IconUri" Value="[#RegProbePng]" Type="string" />
+          <RegistryValue Name="CustomActivator" Value="{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKMU" Key="Software\Classes\CLSID\{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}\LocalServer32">
+          <RegistryValue Value="&quot;[#RegProbeExe]&quot; -ToastActivated" Type="string" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

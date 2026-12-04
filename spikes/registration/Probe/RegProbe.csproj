@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The registration spike's app (RESULTS.md). -p:ProbeToast=false leaves the toast code out, for its size. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <ProbeToast Condition="'$(ProbeToast)' == ''">true</ProbeToast>
+    <DefineConstants Condition="'$(ProbeToast)' == 'true'">$(DefineConstants);TOAST</DefineConstants>
+  </PropertyGroup>
+</Project>

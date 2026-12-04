@@ -1,0 +1,56 @@
+Skipping: org.gnome.Platform/x86_64/51 is already installed
+Skipping: org.gnome.Sdk/x86_64/51 is already installed
+flatpak-builder exit 0 in 1310 ms
+- /usr/share/
+
+Pruning cache
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1000 pid=2327 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2338 comm="/usr/libexec/xdg-document-portal" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'org.freedesktop.portal.Documents'
+Ignoring invalid max threads value 4294967295 > max (100000).
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1000 pid=2327 comm="/usr/libexec/xdg-desktop-portal" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='org.a11y.Bus' requested by ':1.5' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[2362]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[2362]: Successfully activated service 'org.a11y.atspi.Registry'
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+dbus-daemon[2307]: [session uid=1000 pid=2307] Connection :1.9 (uid=1000 pid=2375 comm="dbus-monitor --session interface='org.freedesktop." label="kernel") became a monitor.
+== 21:51:00 H1 fdo, the probe running, the body clicked
+== 21:51:13 H2 fdo, the probe running, the Open button
+== 21:51:25 H3 fdo, the probe gone, the body clicked
+== 21:51:34 H4 portal (host app), the probe running, the body clicked
+
+(xdg-desktop-portal-gtk:2354): GLib-GIO-CRITICAL **: 21:51:36.083: g_dbus_connection_call_internal: assertion 'bus_name == NULL || g_dbus_is_name (bus_name)' failed
+== 21:51:46 H5 portal (host app), the Open button
+
+(xdg-desktop-portal-gtk:2354): GLib-GIO-CRITICAL **: 21:51:48.098: g_dbus_connection_call_internal: assertion 'bus_name == NULL || g_dbus_is_name (bus_name)' failed
+== 21:51:58 H6 portal (host app), the probe gone, the body clicked
+
+(xdg-desktop-portal-gtk:2354): GLib-GIO-CRITICAL **: 21:52:00.068: g_dbus_connection_call_internal: assertion 'bus_name == NULL || g_dbus_is_name (bus_name)' failed
+== 21:52:07 H7 GNotification on the host, running
+== 21:52:27 F1 the Flatpak's handlers
+== 21:52:31 F2 a link opened
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='org.freedesktop.Flatpak' requested by ':1.36' (uid=1000 pid=2596 comm="/usr/bin/flatpak run --branch=master --arch=x86_64" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'org.freedesktop.Flatpak'
+== 21:52:40 F3 a file opened
+== 21:52:49 F3b a link and a file through the Exec desktop file (file forwarding, the document portal)
+== 21:53:03 F4 fdo from the sandbox (no talk-name)
+== 21:53:10 F5 portal from the sandbox, running, the body, then the button
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='com.example.RegProbe' requested by ':1.7' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'com.example.RegProbe'
+== 21:53:29 F5c portal from the sandbox, the app gone, the body
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='com.example.RegProbe' requested by ':1.7' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'com.example.RegProbe'
+== 21:53:48 F6 GNotification from the sandbox, running, the body
+== 21:54:13 F7 GNotification from the sandbox, the app gone, the body
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='com.example.RegProbe' requested by ':1.7' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'com.example.RegProbe'
+== 21:54:36 F8 GNotification from the sandbox, the app gone, the button
+dbus-daemon[2307]: [session uid=1000 pid=2307] Activating service name='com.example.RegProbe' requested by ':1.7' (uid=1000 pid=2354 comm="/usr/libexec/xdg-desktop-portal-gtk" label="kernel")
+dbus-daemon[2307]: [session uid=1000 pid=2307] Successfully activated service 'com.example.RegProbe'
+dbus-daemon[2307]: [session uid=1000 pid=2307] Monitoring connection :1.9 closed.
+== 21:54:59 done
+X connection to :99 broken (explicit kill or server shutdown).
+results in /home/spar/regprobe-out-exec-only

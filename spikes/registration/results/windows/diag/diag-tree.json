@@ -1,0 +1,382 @@
+﻿[
+    {
+        "depth":  1,
+        "name":  "DesktopWindowXamlSource",
+        "type":  "ControlType.Pane",
+        "class":  "Windows.UI.Composition.DesktopWindowContentBridge",
+        "id":  "",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "0,775,1520,48"
+    },
+    {
+        "depth":  3,
+        "name":  "",
+        "type":  "ControlType.Pane",
+        "class":  "Taskbar.TaskbarFrameAutomationPeer",
+        "id":  "TaskbarFrame",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "0,775,1520,48"
+    },
+    {
+        "depth":  4,
+        "name":  "",
+        "type":  "ControlType.Group",
+        "class":  "",
+        "id":  "TaskbarFrameRepeater",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "591,775,929,48"
+    },
+    {
+        "depth":  5,
+        "name":  "Start",
+        "type":  "ControlType.Button",
+        "class":  "ToggleButton",
+        "id":  "StartButton",
+        "pid":  0,
+        "toggle":  "Off",
+        "rect":  "591,775,45,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Image",
+        "class":  "Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer",
+        "id":  "Icon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "602,787,24,24"
+    },
+    {
+        "depth":  5,
+        "name":  "Search",
+        "type":  "ControlType.Button",
+        "class":  "Button",
+        "id":  "ComposerControlTaskbarUx",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "636,775,162,48"
+    },
+    {
+        "depth":  6,
+        "name":  "Search",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "ComposerControlTextBlockNormalTemplate",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "693,789,60,18"
+    },
+    {
+        "depth":  6,
+        "name":  "Search",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "ComposerControlTextBlockNormalTemplate",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "674,790,122,19"
+    },
+    {
+        "depth":  5,
+        "name":  "Task View",
+        "type":  "ControlType.Button",
+        "class":  "ToggleButton",
+        "id":  "TaskViewButton",
+        "pid":  0,
+        "toggle":  "Off",
+        "rect":  "798,775,44,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Image",
+        "class":  "Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer",
+        "id":  "Icon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "808,787,24,24"
+    },
+    {
+        "depth":  5,
+        "name":  "File Explorer pinned",
+        "type":  "ControlType.Button",
+        "class":  "Taskbar.TaskListButtonAutomationPeer",
+        "id":  "Appid: Microsoft.Windows.Explorer",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "842,775,44,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Image",
+        "class":  "Image",
+        "id":  "Icon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "852,787,24,24"
+    },
+    {
+        "depth":  5,
+        "name":  "Microsoft Edge pinned",
+        "type":  "ControlType.Button",
+        "class":  "Taskbar.TaskListButtonAutomationPeer",
+        "id":  "Appid: MSEdge",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "886,775,44,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Image",
+        "class":  "Image",
+        "id":  "Icon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "896,787,24,24"
+    },
+    {
+        "depth":  5,
+        "name":  "Network No internet access\nNo connections available",
+        "type":  "ControlType.Button",
+        "class":  "SystemTray.AccentButton",
+        "id":  "SystemTrayIcon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1381,775,24,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1385,791,16,16"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  5,
+        "name":  "Volume Remote Audio: 100%",
+        "type":  "ControlType.Button",
+        "class":  "SystemTray.OmniButtonRight",
+        "id":  "SystemTrayIcon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1409,775,24,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1413,791,16,16"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  5,
+        "name":  "Clock 10:21 PM\n‎12/‎4/‎2026",
+        "type":  "ControlType.Button",
+        "class":  "SystemTray.OmniButton",
+        "id":  "SystemTrayIcon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1441,775,63,48"
+    },
+    {
+        "depth":  6,
+        "name":  "10∶21 PM",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "TimeInnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1445,782,56,16"
+    },
+    {
+        "depth":  6,
+        "name":  "‎12/‎4/‎2026",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "DateInnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1445,798,56,16"
+    },
+    {
+        "depth":  5,
+        "name":  "Show Desktop",
+        "type":  "ControlType.Button",
+        "class":  "SystemTray.ShowDesktopButton",
+        "id":  "SystemTrayIcon",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "1508,775,12,48"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  6,
+        "name":  "",
+        "type":  "ControlType.Text",
+        "class":  "TextBlock",
+        "id":  "InnerTextBlock",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  ",,,"
+    },
+    {
+        "depth":  1,
+        "name":  "",
+        "type":  "ControlType.Pane",
+        "class":  "ReBarWindow32",
+        "id":  "40965",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "636,775,206,48"
+    },
+    {
+        "depth":  2,
+        "name":  "Rebar Band",
+        "type":  "ControlType.Custom",
+        "class":  "",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "638,775,204,40"
+    },
+    {
+        "depth":  3,
+        "name":  "Running applications",
+        "type":  "ControlType.Pane",
+        "class":  "MSTaskSwWClass",
+        "id":  "",
+        "pid":  0,
+        "toggle":  null,
+        "rect":  "636,775,206,48"
+    },
+    {
+        "depth":  0,
+        "name":  "Program Manager",
+        "type":  "ControlType.Pane",
+        "class":  "Progman",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "0,0,1520,823"
+    },
+    {
+        "depth":  2,
+        "name":  "Desktop",
+        "type":  "ControlType.List",
+        "class":  "SysListView32",
+        "id":  "1",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "0,0,1520,823"
+    },
+    {
+        "depth":  3,
+        "name":  "Recycle Bin",
+        "type":  "ControlType.ListItem",
+        "class":  "",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "0,5,76,70"
+    },
+    {
+        "depth":  3,
+        "name":  "Learn about this picture",
+        "type":  "ControlType.ListItem",
+        "class":  "",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "532,5,76,85"
+    },
+    {
+        "depth":  3,
+        "name":  "Microsoft Edge",
+        "type":  "ControlType.ListItem",
+        "class":  "",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "0,111,76,85"
+    },
+    {
+        "depth":  3,
+        "name":  "Microsoft Edge",
+        "type":  "ControlType.ListItem",
+        "class":  "",
+        "id":  "",
+        "pid":  7024,
+        "toggle":  null,
+        "rect":  "0,217,76,85"
+    }
+]

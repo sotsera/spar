@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RegProbe
+Comment=The registration spike's probe
+Exec=/usr/bin/flatpak run --branch=master --arch=x86_64 --command=regprobe --file-forwarding com.example.RegProbe @@u %u @@
+Icon=com.example.RegProbe
+Terminal=false
+MimeType=x-scheme-handler/sparreg;application/x-sparreg;
+X-Flatpak=com.example.RegProbe

@@ -6817,3 +6817,81 @@ Context: item 5 of "Linux window tests one at a time on CI" left open who serial
    | `Spar.WindowTests`, Surface=Window | 166 tests, 0 failed, 29 skipped | 156 s (151 s with `--parallel none`) |
    | Notebook window journeys, looped | 13 of 13 runs passed (the step's run and 12 looped, 26 tests each); no missed press or release in `linux-input.log` in the 12 looped | 56–58 s each (56–57 s with `--parallel none`; 9 of 12 failed in parallel before) |
    | NativeAOT lane (`windowaot`) | `Spar.WindowTests` 163 tests, 0 failed (5 skipped, 24 not run); the Notebook 23, 0 failed | 147 s and 23 s |
+
+## 2026-12-04, M4b's decide-first questions (user decision)
+
+The user accepted all ten recommendations of the plan's M4b section ("Decide first"):
+1. **Where:** PR sotsera/spar#8 (M4a) is merged by the user once its CI is green; M4b branches from `main` as `m4b`,
+   with its own pull request.
+2. **A spike first, `spikes/registration`:** in Windows Sandbox as a standard user, the bare executable's registration
+   and removal (also with the installed-apps page hidden by policy), a toast from NativeAOT through hand-written WinRT
+   COM and its size, and a click on a toast through protocol activation and through a COM activator, the app running
+   and not, on the bare executable, the MSIX and the MSI; on Linux, `org.freedesktop.Notifications` against a real
+   server and its actions, and inside a Flatpak the notification portal and the export of a scheme and file types.
+3. **Declarations in `Program.cs`,** read by the build: `spar.DeepLinks(d => d.Scheme(…))` with an analyzer refusing
+   schemes the system or the browser owns, and `spar.FileTypes(f => f.Add(extension, description))`, "Open with" only
+   unless `.Default()`, a Linux MIME type and the app's icon by default; each designed with a compiled
+   `docs/app-model.md` example first.
+4. **Arrival:** Spar registers its own arguments (`--spar-link`, `--spar-file`) and calls `spar.OnOpen((request,
+   services) => …)` on the first launch, once the main window's page is ready, and on every relaunch; Spar checks only
+   the declared scheme and that a file exists, the rest is the app's.
+5. **Notifications:** `INotifications.ShowAsync` in C#, `notifications.show` in the page only with
+   `spar.Notifications()` declared; title, body, the app's icon, up to three buttons, an id; clicks through
+   `spar.OnNotification`, also when the click starts the app; a recording fake in the test host.
+6. **The bare executable's registration:** `spar.Registration(r => r.OnFirstStart().InstalledAppsEntry())`,
+   `IAppRegistration` and `--spar-unregister`; skipped with package identity or an MSI's `HKMU\Software\Spar\<app id>`;
+   rewritten when the path changes; on Linux the user's own desktop file and MIME types.
+7. **The packages** register the declared schemes and file types (MSIX manifest, MSI keys, the Linux desktop files'
+   `MimeType` and a shared-mime-info file), with the toast activation the spike settles.
+8. **Tests** leave the developer's machine as it was: a faked store in unit tests, real writes only in Windows Sandbox
+   (a standard-user lane of its own) and Linux containers, a fake notification server on the private D-Bus session.
+9. **Steps:** the spike; declarations and packages; `OnOpen`; the bare executable's registration; notifications on
+   Windows; notifications on Linux; the Notebook and the exit's proof.
+10. **The exit's proof:** the Notebook's scheme, "Open with" for `.md` without the default, and a notification when an
+    export finishes, checked on every format through its black-box tests; GNOME's and KDE's notifications and the
+    Flatpak's exports on a real desktop are checks that need the user.
+
+## 2026-12-04, The registration spike's proposals (user decision)
+
+Spike: `spikes/registration/RESULTS.md` (M4b step 1; decision "M4b's decide-first questions", item 2). Windows Sandbox
+26100 with its user taken out of Administrators (Medium integrity), and Spar's Linux CI image with dunst 1.9.2,
+xdg-desktop-portal 1.18.4 (GTK backend), Flatpak 1.14.6 and GNOME 51. Observed: every link, file type and toast click
+reached the app on the bare executable, the MSIX and the MSI; the bare executable's `HKCU` keys took 3–4 ms (the Start
+menu shortcut 80 ms more) and its removal through the installed-apps entry 5–8 ms, also with that page hidden by
+policy; the toast and COM activator code added 14,848 bytes to a NativeAOT executable; a COM activator got the click
+inside the running process, a protocol toast always started a second one; inside a Flatpak, links and files arrived
+(files readable through the document portal) and portal notification clicks reached the app running or not, through
+its exported D-Bus service file, with or without `DBusActivatable`; fdo `Notify` from the sandbox was refused, and
+outside a Flatpak an fdo click reached only a running app.
+
+The user accepted all ten proposals:
+1. **Toast clicks go through a COM activator on every Windows format,** never protocol activation: a running app gets
+   the click in-process, and an app that is not running is started with `-ToastActivated -Embedding`, which Spar turns
+   into an `OnNotification` call once the page is ready. Notification data never travels through the deep-link channel.
+2. **The activator's registration:** the `AppUserModelId` key's `CustomActivator` and `CLSID\{…}\LocalServer32` =
+   `"exe" -ToastActivated` (`HKCU` for the bare executable, `HKMU` for the MSI); `com:ExeServer` and
+   `desktop:ToastNotificationActivation` in the MSIX manifest. No Start menu shortcut is needed. The build derives the
+   CLSID from the app ID (a name-based UUID), so every format and version agree; the host registers its class object
+   at start only when notifications are declared.
+3. **A bare executable that declares `spar.Notifications()` writes its `AppUserModelId` key (name, icon) and activator
+   on start,** even without `spar.Registration(…)`: rewritten when the path changes, removed by `--spar-unregister`,
+   skipped with package identity or the MSI's marker.
+4. **`INotifications.ShowAsync` fails only when `Show` fails;** it does not read `IToastNotifier.Setting`.
+5. **Hand-written WinRT COM for toasts** (decision "CsWinRT 3.0 preview: not now").
+6. **The bare executable's registration as decided, without a Start menu shortcut;** the installed-apps entry's
+   `UninstallString` and `QuietUninstallString` run the executable with `--spar-unregister`.
+7. **"Open with" only stays the file types' default.**
+8. **Inside a Flatpak, notifications go through the portal.** Spar's Linux host owns the app ID's bus name and exports
+   `org.freedesktop.Application` itself through GDBus, without GApplication; a click arrives as `ActivateAction`. The
+   Flatpak exports `<app id>.service` so that D-Bus activation delivers a click after exit; the desktop file keeps
+   `Exec` and is not `DBusActivatable`, so links and files keep arriving through Spar's single instance.
+9. **Outside a Flatpak (deb, rpm, the bare executable), fdo `Notify` directly,** with the `desktop-entry` hint and the
+   buttons as actions; a click after the app exited is not delivered, and the documentation says so. The real-desktop
+   check (decision "M4b's decide-first questions", item 10) can move the packages to the portal later.
+10. **Tests:** the Windows Sandbox lane checks a toast through `ToastNotificationHistory`, a screenshot of its banner
+    about 1.5 s after `Show`, and a click in the notification centre by position (neither the banner nor the centre is
+    visible to UI Automation from `wsb exec`); the Linux container lane uses dunst and `dunstctl` in a container with
+    `/dev/fuse`, `SYS_ADMIN` and an `XDG_RUNTIME_DIR`; unit tests keep the fake server on the private bus.
+
+The spike stays in `spikes/registration/` until it is committed; its `RESULTS.md` and `results/` then move to
+`docs/evidence/registration/`, with the commit that holds its code named there.

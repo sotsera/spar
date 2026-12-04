@@ -1,0 +1,25 @@
+22:40:58.291 exit 0 {   "Id": "b877e034-0b01-4a28-a4f1-4900353786d4" } 
+22:40:58.619 ready as System after 327 ms
+22:41:01.556 ready as ExistingLogin after 2917 ms
+22:41:10.286 01-demote: 3720 ms exit 0 {   "ExitCode": 0 } 
+22:41:10.610 sign out: 323 ms exit 0 {   "ExitCode": 0 } 
+22:41:23.721 ready as ExistingLogin after 3077 ms
+22:41:33.106 02-user: 4379 ms exit 0 {   "ExitCode": 0 } 
+22:41:33.651 exit 0 {   "ExitCode": 0 } 
+22:41:34.229 trust the certificate (guest): 578 ms exit 0 {   "ExitCode": 0 } 
+22:41:39.010 10-install: 4780 ms exit 0 {   "ExitCode": 0 } 
+22:41:45.432 step snapshot 11-installed: 6415 ms exit 0 {   "ExitCode": 0 } 
+22:41:46.147 probe toast com.example.RegProbe_vgm383gq5ayrp!App protocol t1: 714 ms exit 0 {   "ExitCode": 0 } 
+22:42:03.000 step click 12-protocol-body-not-running: 16852 ms exit 0 {   "ExitCode": 0 } 
+22:42:03.650 probe toast com.example.RegProbe_vgm383gq5ayrp!App com t2: 650 ms exit 0 {   "ExitCode": 0 } 
+22:42:19.885 step click 13-com-body-not-running: 16234 ms exit 0 {   "ExitCode": 0 } 
+22:42:40.499 exit 0 {   "ExitCode": 0 } 
+22:42:43.146 probe toast com.example.RegProbe_vgm383gq5ayrp!App com t3: 632 ms exit 0 {   "ExitCode": 0 } 
+22:43:01.222 step click 14-com-button-running: 18075 ms exit 0 {   "ExitCode": 0 } 
+22:43:01.895 exit 0 {   "ExitCode": 0 } 
+22:43:09.793 step open 15-link: 7898 ms exit 0 {   "ExitCode": 0 } 
+22:43:17.332 step open 16-file: 7538 ms exit 0 {   "ExitCode": 0 } 
+22:43:17.897 exit 0 {   "ExitCode": 128 } 
+22:43:22.194 17-remove: 4297 ms exit 0 {   "ExitCode": 0 } 
+22:43:27.975 step snapshot 18-removed: 5780 ms exit 0 {   "ExitCode": 0 } 
+22:43:29.380 exit 0  

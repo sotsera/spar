@@ -1,0 +1,45 @@
+22:32:41.497 exit 0 {   "Id": "de7c236e-2223-4f4e-83ed-ea47a2329a60" } 
+22:32:42.076 ready as System after 578 ms
+22:32:45.260 ready as ExistingLogin after 3155 ms
+22:32:53.813 01-demote: 3551 ms exit 0 {   "ExitCode": 0 } 
+22:32:54.377 sign out: 563 ms exit 0 {   "ExitCode": 0 } 
+22:33:07.506 ready as ExistingLogin after 3088 ms
+22:33:16.522 02-user: 4014 ms exit 0 {   "ExitCode": 0 } 
+22:33:17.080 exit 0 {   "ExitCode": 0 } 
+22:33:17.659 copy: 579 ms exit 0 {   "ExitCode": 0 } 
+22:33:24.392 step snapshot 10-clean: 6732 ms exit 0 {   "ExitCode": 0 } 
+22:33:25.024 probe toast com.example.RegProbe protocol t0: 632 ms exit 0 {   "ExitCode": 0 } 
+22:33:42.169 step click 11-toast-unregistered: 17145 ms exit 0 {   "ExitCode": 0 } 
+22:33:42.734 register protocol,file,aumid: 564 ms exit 0 {   "ExitCode": 0 } 
+22:33:48.721 step snapshot 12-registered: 5986 ms exit 0 {   "ExitCode": 0 } 
+22:33:49.285 probe toast com.example.RegProbe protocol t1: 563 ms exit 0 {   "ExitCode": 0 } 
+22:34:05.530 step click 13-protocol-body-not-running: 16245 ms exit 0 {   "ExitCode": 0 } 
+22:34:06.104 probe toast com.example.RegProbe protocol t2: 573 ms exit 0 {   "ExitCode": 0 } 
+22:34:24.194 step click 14-protocol-button-not-running: 18089 ms exit 0 {   "ExitCode": 0 } 
+22:34:31.615 step open 15-link: 7421 ms exit 0 {   "ExitCode": 0 } 
+22:34:39.199 step open 16-file-open-with-only: 7583 ms exit 0 {   "ExitCode": 0 } 
+22:34:39.810 exit 0 {   "ExitCode": 128 } 
+22:34:40.384 register default: 573 ms exit 0 {   "ExitCode": 0 } 
+22:34:48.092 step open 17-file-default: 7708 ms exit 0 {   "ExitCode": 0 } 
+22:34:48.682 register aumid,activator: 589 ms exit 0 {   "ExitCode": 0 } 
+22:34:54.850 step snapshot 20-activator: 6168 ms exit 0 {   "ExitCode": 0 } 
+22:34:55.464 probe toast com.example.RegProbe com t3: 614 ms exit 0 {   "ExitCode": 0 } 
+22:35:11.750 step click 21-com-body-not-running: 16285 ms exit 0 {   "ExitCode": 0 } 
+22:35:32.304 exit 0 {   "ExitCode": 0 } 
+22:35:34.906 probe toast com.example.RegProbe com t4: 592 ms exit 0 {   "ExitCode": 0 } 
+22:35:53.351 step click 22-com-button-running: 18444 ms exit 0 {   "ExitCode": 0 } 
+22:35:55.947 probe toast com.example.RegProbe protocol t5: 590 ms exit 0 {   "ExitCode": 0 } 
+22:36:12.208 step click 23-protocol-body-running: 16260 ms exit 0 {   "ExitCode": 0 } 
+22:36:12.801 exit 0 {   "ExitCode": 128 } 
+22:36:13.448 register shortcut,activator,entry: 646 ms exit 0 {   "ExitCode": 0 } 
+22:36:19.557 step snapshot 30-shortcut-entry: 6109 ms exit 0 {   "ExitCode": 0 } 
+22:36:20.167 probe toast com.example.RegProbe com t6: 609 ms exit 0 {   "ExitCode": 0 } 
+22:36:36.626 step click 31-com-body-not-running-shortcut: 16459 ms exit 0 {   "ExitCode": 0 } 
+22:37:08.698 step settings 32-installed-apps: 12067 ms exit 0 {   "ExitCode": 0 } 
+22:37:11.927 33-policy: 3228 ms exit 0 {   "ExitCode": 0 } 
+22:37:24.054 step settings 34-installed-apps-hidden: 12126 ms exit 0 {   "ExitCode": 0 } 
+22:37:27.129 35-uninstall-string: 3075 ms exit 0 {   "ExitCode": 0 } 
+22:37:33.219 step snapshot 36-removed: 6089 ms exit 0 {   "ExitCode": 0 } 
+22:37:33.833 probe toast com.example.RegProbe com t7: 614 ms exit 0 {   "ExitCode": 0 } 
+22:37:50.211 step click 37-toast-after-removal: 16378 ms exit 0 {   "ExitCode": 0 } 
+22:37:51.423 exit 0  
