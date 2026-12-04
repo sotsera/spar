@@ -21,8 +21,36 @@ public sealed class SparProject
     /// <summary>The app id (<c>SparAppId</c>), which names its per-user folder.</summary>
     public string AppId { get; }
 
-    /// <summary>The app's Production executable beside the tests: <c>spar-apps/&lt;name&gt;/&lt;executable&gt;</c>.</summary>
-    public string ExecutablePath => _builtPath ?? Path.Combine(AppContext.BaseDirectory, AppsFolder, Name, _executable);
+    /// <summary>
+    /// The executable the black-box fixture launches: the one <see cref="InstalledVariable"/> names when it is set, so the
+    /// same tests run against an installed copy of the app (from its MSI, MSIX, deb or rpm); otherwise the app's Production
+    /// executable beside the tests, <c>spar-apps/&lt;name&gt;/&lt;executable&gt;</c>.
+    /// </summary>
+    public string ExecutablePath => _builtPath ?? Installed ?? Path.Combine(AppContext.BaseDirectory, AppsFolder, Name, _executable);
+
+    /// <summary>
+    /// The variable that points this app's black-box tests at an installed copy: <c>SPAR_BLACKBOX_EXECUTABLE_</c> and the
+    /// app's name in upper case, other characters than letters and digits as <c>_</c> (<c>SPAR_BLACKBOX_EXECUTABLE_NOTEBOOK</c>),
+    /// set to the installed executable's full path.
+    /// </summary>
+    public string InstalledVariable
+    {
+        get
+        {
+            var name = Name.Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToUpperInvariant(c) : '_');
+            return "SPAR_BLACKBOX_EXECUTABLE_" + string.Concat(name);
+        }
+    }
+
+    /// <summary>The installed executable <see cref="InstalledVariable"/> names, as a full path; null when it is not set.</summary>
+    public string? Installed
+    {
+        get
+        {
+            var path = Environment.GetEnvironmentVariable(InstalledVariable);
+            return string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path);
+        }
+    }
 
     /// <summary>The app's project folder on the machine that built the tests.</summary>
     public string ProjectDirectory { get; }

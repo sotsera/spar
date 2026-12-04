@@ -25,6 +25,7 @@ internal static class SandboxSuite
     public const string NotebookUser = "notebook/UserSession";
     public const string CleanMachine = "notebook/CleanMachine";
     public const string SignOut = "window-tests/SignOut";
+    public const string NotebookInstall = "notebook/Install";
 
     /// <summary>The deadline of the deadline check's job: its probe test outlives it, the lane's other tests do not.</summary>
     public static readonly TimeSpan DeadlineLimit = TimeSpan.FromSeconds(45);
@@ -65,6 +66,10 @@ internal static class SandboxSuite
                 FreshSandbox = true,
                 CollectAfter = TimeSpan.FromSeconds(15),
             },
+
+            // The exit's proof of M4a: the Notebook's packages installed, upgraded, refused on a downgrade and removed in a
+            // sandbox of their own (each MSI install waits about 120 s offline, pitfall "An MSI on an offline machine").
+            Job(NotebookInstall, Notebook, SandboxLane.UserSession, TimeSpan.FromMinutes(45), "Install") with { FreshSandbox = true },
         };
 
         if (allowed)
@@ -83,6 +88,14 @@ internal static class SandboxSuite
         }
 
         var folder = Path.Combine(TestArtifacts.Results("Spar.SandboxTests"), DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
+        if (allowed)
+        {
+            // The install job's packages, published and signed on the host before the sandbox starts.
+            Directory.CreateDirectory(folder);
+            var packages = await NotebookPackages.PrepareAsync(Payload(Notebook), folder, cancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder, "notebook-packages.txt"), packages + "\n", cancellationToken);
+        }
+
         var runner = new SandboxRunner(folder);
         var clock = Stopwatch.StartNew();
         var results = await runner.RunAsync(jobs, cancellationToken);

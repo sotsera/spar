@@ -6700,3 +6700,59 @@ Decision "Spar's own packages: the user's choices (M4a step 8)" built (`.github/
    trusted-publishing policy (owner `sotsera`, repository `spar`, workflow `release.yml`, environment `release`); the
    environment `release` with its reviewer and the secret `NUGET_USER`; the `Spar.` prefix reservation; the first tag
    `v0.1.0-preview.1`.
+
+## 2026-12-04, The Notebook and the exit's proof: the user's choices (M4a step 9)
+
+Plan M4a, step 9, and item 10 (the exit's proof). Three questions the step raised:
+1. **WiX's licence for the sample:** the user accepted WiX's Open Source Maintenance Fee EULA for the Notebook, which
+   references `WixToolset.Sdk` (6.0.2, central version) and sets `SparWixLicenseAccepted` in its own project, so the
+   sample builds the MSI like every other format. Spar's defaults are unchanged: an app still accepts the licence
+   itself (decision "The MSI needs the app's own WiX"). Not taken: the sample without the MSI, leaving the MSI's proof
+   to the step 5 test app.
+2. **The proof's shape:** tests plus scripts. A public option lets an app's black-box tests run against an installed
+   copy; the Windows installs run as a Windows Sandbox job of `Spar.SandboxTests`, the Linux installs as scripts in
+   stock containers, and CI builds every format. Not taken: one recorded run with no new fixture option.
+3. **The 1.0 → 2.0 migration:** pages a Notebook before 2.0 kept as plain Markdown files (no front matter) get 2.0's
+   front matter from `spar.OnUpgrade`: the title from the first `# ` heading or the file name, revision 1, the last
+   change from the file's time, under the title's id. Both versions are built from one source (`-p:Version=1.0.0` and
+   the project's 2.0.0), so the old data is a format today's store no longer writes. Not taken: renaming a front-matter
+   field (the same shape of proof, a less useful migration); moving the pages folder, which one source cannot show.
+
+## 2026-12-04, The Notebook and the exit's proof: the implementation's choices (M4a step 9)
+
+Decision "The Notebook and the exit's proof: the user's choices (M4a step 9)" built (`samples/Notebook`,
+`samples/Notebook.EndToEndTests/Sandbox/`, `tests/Spar.SandboxTests/NotebookPackages.cs`, `eng/notebook-packages/`,
+`ci.yml`; evidence `docs/evidence/m4a-exit.md`). The choices left to the implementation:
+1. **The sample's facts:** version 2.0.0, its own 512 px icon, `Company` "Spar Samples", `SparMsixPublisher`
+   "CN=Spar Samples", `SparAppCategories` Office, licence MIT; 1.0.0 is the same source published with
+   `-p:Version=1.0.0`.
+2. **The migration** (`Pages/PageUpgrade.cs`): runs only when the recorded version is below 2.0.0; a page whose id is
+   taken by another page gets `-2`, `-3`; one taken by the same markdown (a re-run after a crash between the write and
+   the delete) only loses its plain copy; on a case-insensitive file system the file that already became the page is
+   renamed to the id's casing; a title with no letter or digit has no id and its file is left as it is. It writes
+   through the Notebook's own `IPageStore`, so the front matter is exactly what 2.0 writes.
+3. **An installed app under the black-box tests:** `SPAR_BLACKBOX_EXECUTABLE_<NAME>` (the project's name in upper case,
+   other characters `_`; `SparProject.InstalledVariable`) names an executable the fixture launches in place of the
+   publish beside the tests; a missing file is an error naming the variable. Public, because an app's own installer
+   tests need it too (guide "Getting started" and the plugin's `spar-testing` skill say so). Not taken: a fixture option
+   per launch, which every test would have to pass.
+4. **Windows:** the job `notebook/Install` of `Spar.SandboxTests`, user-session lane, a fresh sandbox, 45 minutes (each
+   MSI install waits about 120 s offline). The host publishes and signs the packages before the sandbox starts, with a
+   certificate made for the run and deleted after it; the guest trusts only its `.cer`. Each format is one test:
+   install 1.0 and start it from what a user clicks (the copied file, the MSIX's Start entry through
+   `shell:AppsFolder`, the MSI's shortcut), a plain page written, install 2.0 and start it, the migration checked, the
+   black-box tests run by the payload's own executable against the installed file, 1.0 offered as a downgrade (for the
+   bare executable: 1.0 started on 2.0's data through the fixture, its message read and closed, exit 12), removal with
+   the data root kept.
+5. **Linux:** scripts, not tests: `build.sh` in Spar's CI image publishes both versions and the NativeAOT black-box
+   tests; `install.sh` runs in a stock `ubuntu:24.04`, `debian:13` or `fedora:43` container, each check a PASS or FAIL
+   line and the failures the exit code; `flatpak.sh` does the Flatpak's part in the CI image. A downgrade the manager
+   refuses (apt) is forced with `--allow-downgrades` so the app's own refusal is still checked.
+6. **CI:** the package-tests lane publishes the Notebook in every format of its OS and uploads them (14 days); Windows
+   signs with a certificate made in the job, its password masked. The installs themselves are not run in CI: the
+   hosted Windows runner is not expected to run Windows Sandbox (not tried), and the containers' install of
+   dependencies takes 3–5 minutes each.
+7. **The MSIX and the fixture** (finding): the packaged executable started by its path while another process of the
+   same package runs was refused in `CreateProcess` with 0xC0070005, in two runs. The MSIX's black-box run is one test at
+   a time and leaves out the hand-over test; the bare executable and both MSIs, the same bytes, run all seven. Whether a
+   second launch from the Start menu hands over is not known: proposed as a spike, not part of this step.

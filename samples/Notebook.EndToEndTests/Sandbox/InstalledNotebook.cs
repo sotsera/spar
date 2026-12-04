@@ -1,0 +1,211 @@
+using System.Diagnostics;
+using System.Runtime.Versioning;
+using System.Security.Cryptography.X509Certificates;
+using Spar.Testing;
+
+namespace Notebook.EndToEndTests;
+
+/// <summary>
+/// The Notebook as a user installs it in the guest, for <see cref="InstallTests"/>: its packages (the payload's
+/// <c>notebook-packages/1.0.0</c> and <c>2.0.0</c>, which Spar.SandboxTests publishes and signs with a test certificate
+/// trusted only in the guest), its real data root under the guest user's <c>%LOCALAPPDATA%</c>, its starts from the
+/// entry a user clicks, and the black-box tests run against the installed executable.
+/// </summary>
+[SupportedOSPlatform("windows")]
+internal static class InstalledNotebook
+{
+    public const string AppId = "com.example.Notebook";
+
+    private static readonly Lock Trust = new();
+    private static bool _trusted;
+
+    public static string Packages => Path.Combine(AppContext.BaseDirectory, "notebook-packages");
+
+    public static string DataRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppId);
+
+    public static string Pages => Path.Combine(DataRoot, "data", "pages");
+
+    private static string Log => Path.Combine(DataRoot, "logs", "app.log");
+
+    /// <summary>A package of one version: <c>Notebook-&lt;version&gt;-x64.&lt;format&gt;</c>.</summary>
+    public static string Package(string version, string format) =>
+        Path.Combine(Packages, version, $"Notebook-{version}-x64.{format}");
+
+    /// <summary>The test certificate in the guest machine's TrustedPeople store, which an MSIX's signature needs.</summary>
+    public static void TrustCertificate()
+    {
+        lock (Trust)
+        {
+            if (_trusted)
+            {
+                return;
+            }
+
+            using var certificate = X509CertificateLoader.LoadCertificateFromFile(Path.Combine(Packages, "notebook.cer"));
+            using var store = new X509Store(StoreName.TrustedPeople, StoreLocation.LocalMachine);
+            store.Open(OpenFlags.ReadWrite);
+            store.Add(certificate);
+            _trusted = true;
+        }
+    }
+
+    /// <summary>No data from an earlier scenario: each one starts as a first install does.</summary>
+    public static void ResetData()
+    {
+        if (Directory.Exists(DataRoot))
+        {
+            Directory.Delete(DataRoot, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Starts the app the way <paramref name="launch"/> does (its Start menu entry, or the file), waits for the host's
+    /// <c>ui-ready</c> line in its log and for its data root to record <paramref name="version"/>, and closes its window.
+    /// </summary>
+    public static async Task StartAndCloseAsync(Func<Task> launch, string version, CancellationToken cancellationToken)
+    {
+        var from = File.Exists(Log) ? new FileInfo(Log).Length : 0;
+        var clock = Stopwatch.StartNew();
+        await launch();
+
+        while (!ReadySince(from) || !Recorded(version))
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"Notebook {version} was not ready after 60 s. Log:\n{Tail()}");
+            await Task.Delay(250, cancellationToken);
+        }
+
+        SparSandbox.Note($"Notebook {version} ready {clock.ElapsedMilliseconds} ms after its start");
+        await CloseAsync(cancellationToken);
+    }
+
+    /// <summary>Closes every running Notebook through its window, as the user's close does, and waits for it to exit.</summary>
+    public static async Task CloseAsync(CancellationToken cancellationToken)
+    {
+        foreach (var process in Process.GetProcessesByName("Notebook"))
+        {
+            using (process)
+            {
+                process.CloseMainWindow();
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                limit.CancelAfter(TimeSpan.FromSeconds(20));
+                await process.WaitForExitAsync(limit.Token);
+            }
+        }
+    }
+
+    /// <summary>Stops whatever a failed scenario left running, so the next one starts clean.</summary>
+    public static void Kill()
+    {
+        foreach (var process in Process.GetProcessesByName("Notebook"))
+        {
+            using (process)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(10_000);
+            }
+        }
+    }
+
+    /// <summary>A plain Markdown file in the pages folder, as a Notebook before 2.0 kept a page.</summary>
+    public static void SeedPlainPage()
+    {
+        Directory.CreateDirectory(Pages);
+        File.WriteAllText(Path.Combine(Pages, "Groceries.md"), "- Bread\n- Olives\n");
+    }
+
+    /// <summary>2.0's upgrade gave the plain file a front matter, under the page's id, and logged it.</summary>
+    public static void AssertMigrated()
+    {
+        Assert.Equal(["groceries.md"], Directory.GetFiles(Pages).Select(Path.GetFileName));
+        var page = File.ReadAllText(Path.Combine(Pages, "groceries.md"));
+        Assert.StartsWith("---\ntitle: Groceries\nrevision: 1\nupdated: ", page, StringComparison.Ordinal);
+        Assert.EndsWith("---\n- Bread\n- Olives\n", page, StringComparison.Ordinal);
+        Assert.Contains("Gave 1 pages from before 2.0 a front matter (groceries)", ReadShared(Log), StringComparison.Ordinal);
+    }
+
+    /// <summary>The data root a removal leaves: 2.0's record and the migrated page.</summary>
+    public static void AssertDataKept()
+    {
+        Assert.True(Recorded("2.0.0"), "The data root still records 2.0.0.");
+        Assert.True(File.Exists(Path.Combine(Pages, "groceries.md")), "The page stays after the removal.");
+    }
+
+    /// <summary>
+    /// The black-box tests (trait Surface=BlackBox) run by this payload's own executable against
+    /// <paramref name="executable"/>, which <c>SPAR_BLACKBOX_EXECUTABLE_NOTEBOOK</c> names, with the runner's
+    /// <paramref name="runnerArguments"/> added; their whole output goes to <c>blackbox-<paramref name="label"/>.txt</c>
+    /// in the results. Null when they pass, otherwise the failure's message.
+    /// </summary>
+    public static async Task<string?> RunBlackBoxTestsAsync(
+        string label, string executable, CancellationToken cancellationToken, params string[] runnerArguments)
+    {
+        List<string> arguments = ["-trait", "Surface=BlackBox", .. runnerArguments];
+        var start = new ProcessStartInfo(Environment.ProcessPath!, arguments)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = AppContext.BaseDirectory,
+        };
+        start.Environment[Projects.Notebook.InstalledVariable] = executable;
+
+        var clock = Stopwatch.StartNew();
+        var result = await Process.RunAndCaptureTextAsync(start, cancellationToken);
+        var summary = result.StandardOutput.Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0).TakeLast(8);
+        var failed = result.StandardOutput.Split('\n').Select(line => line.Trim()).Where(line => line.EndsWith("[FAIL]", StringComparison.Ordinal));
+        var output = Path.Combine(TestArtifacts.Results("Notebook.EndToEndTests"), $"blackbox-{label}.txt");
+        await File.WriteAllTextAsync(output, result.StandardOutput + "\n" + result.StandardError, cancellationToken);
+        SparSandbox.Note($"black-box tests against {executable} ({string.Join(' ', arguments)}): exit {result.ExitStatus.ExitCode} in {clock.Elapsed.TotalSeconds:0.0} s; failed: [{string.Join(", ", failed)}]; {string.Join(" / ", summary)}");
+        return result.ExitStatus.ExitCode == 0
+            ? null
+            : $"The black-box tests failed against {executable}: {string.Join(", ", failed)}; their output is {output}.";
+    }
+
+    /// <summary>Runs a tool to its end; its exit code and output.</summary>
+    public static async Task<(int ExitCode, string Output)> RunAsync(string file, IEnumerable<string> arguments, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        var result = await Process.RunAndCaptureTextAsync(new ProcessStartInfo(file, arguments)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        }, cancellationToken);
+        var output = (result.StandardOutput + result.StandardError).Trim();
+        SparSandbox.Note($"{Path.GetFileName(file)} {string.Join(' ', arguments)}: exit {result.ExitStatus.ExitCode} in {clock.Elapsed.TotalSeconds:0.0} s");
+        return (result.ExitStatus.ExitCode, output);
+    }
+
+    /// <summary>Windows PowerShell, for the Appx module.</summary>
+    public static Task<(int ExitCode, string Output)> PowerShellAsync(string script, CancellationToken cancellationToken) =>
+        RunAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], cancellationToken);
+
+    /// <summary>The installed executable's file version, as the installer left it.</summary>
+    public static string? FileVersion(string executable) =>
+        File.Exists(executable) ? FileVersionInfo.GetVersionInfo(executable).FileVersion : null;
+
+    private static bool Recorded(string version)
+    {
+        var record = Path.Combine(DataRoot, "app-version.json");
+        return File.Exists(record) && ReadShared(record).Contains($"\"{version}\"", StringComparison.Ordinal);
+    }
+
+    private static bool ReadySince(long from)
+    {
+        if (!File.Exists(Log))
+        {
+            return false;
+        }
+
+        var text = ReadShared(Log);
+        return text.Length > from && text[(int)Math.Min(from, text.Length)..].Contains(" ui-ready at ", StringComparison.Ordinal);
+    }
+
+    private static string Tail() => File.Exists(Log) ? string.Join('\n', ReadShared(Log).Split('\n').TakeLast(20)) : "(no log)";
+
+    /// <summary>Reads a file the app may be writing.</summary>
+    private static string ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}

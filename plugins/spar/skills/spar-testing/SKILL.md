@@ -360,6 +360,8 @@ public async Task A_second_launch_hands_over_to_the_running_instance_and_exits_0
 
 Keep black-box tests few: smoke checks and what spans processes. Everything else belongs to the faster levels.
 
+The same tests run against an installed copy of the app, as after its MSI, MSIX, deb or rpm is installed in Windows Sandbox or a container: set `SPAR_BLACKBOX_EXECUTABLE_<NAME>` (the app's name in upper case, other characters than letters and digits as `_`; `Projects.MyApp.InstalledVariable` gives it) to the installed executable's full path, and the fixture launches that one instead of the one beside the tests.
+
 ## Scenes
 
 A scene is a state of the app worth looking at. You write it in the end-to-end project as a static method marked `[SparScene("name")]`, which starts the app through the scene and brings the page to that state with the window-test API. `dotnet spar snap name` captures it into `obj/spar-snap/name/`: `page.png`, the accessibility tree, the bridge calls and the problems. `dotnet test` also runs every scene as a window test (trait `Surface=Window`, CoreCLR lane only), so a scene that no longer reaches its state fails:

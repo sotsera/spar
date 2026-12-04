@@ -176,7 +176,7 @@ dotnet test --project Notes.EndToEndTests --filter-trait Surface=BlackBox
   pwsh Notes.EndToEndTests/bin/Development/Debug/net11.0/win-x64/playwright.ps1 install chromium
   ```
 - **Window:** the app's real window, offscreen and never activated (on Linux, on a private X server), so it never takes your focus.
-- **BlackBox:** the app's published Production executable, launched and read through the OS's accessibility API. The build publishes it once, beside the tests.
+- **BlackBox:** the app's published Production executable, launched and read through the OS's accessibility API. The build publishes it once, beside the tests. To run the same tests against a copy you installed (from its MSI, MSIX, deb or rpm), set `SPAR_BLACKBOX_EXECUTABLE_NOTES` to the installed executable's full path: they then launch that one.
 
 A test that starts the window or the browser without its trait fails at its start and names the trait to add. The fast tests also run published with NativeAOT, as the shipped app runs:
 
