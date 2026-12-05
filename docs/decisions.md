@@ -7107,3 +7107,8 @@ executable, which declares none of M4b's features, grew from 13,176,016 B (2026-
 1.1 %) across steps 2 to 5. Not yet verified: makeappx and WiX on a manifest and a source with toast activation, the
 MSIX's and the MSI's activation installed (step 7), the Linux suites in WSL with this change, a standard user, and the
 race in item 11.
+
+Afterwards, on the commit of this step, the Linux lane in WSL (Ubuntu 24.04; `eng/wsl`, steps client, appmodel, build,
+chromium and test): 2,115 passed, 363 skipped, and 33 failed, every one a window or black-box test of the Notebook that
+needs Xvfb, which this distribution lacks (as for step 4); the static-state test, `Spar.Tests`, `WireShapes.Tests` and
+`AppModel.Tests` passed.
