@@ -196,6 +196,10 @@ var app = SparApplication.Create(args, spar =>
         }
     });
 
+    // A link (sqltool:recipe/nightly) or a recipe file opened from Explorer or the file manager, on the launch that
+    // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
+    spar.OnOpen(OpenedRecipes.Queue);
+
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
 
@@ -1024,7 +1028,7 @@ public sealed class RecipeQueue
 - **What a relaunch does:** the second process hands its arguments and working directory to the running instance, then exits. Spar shows and focuses the main window, restoring it from the tray or from minimized, then runs the handler. Without a handler, the window is focused and the arguments are ignored.
 - **The handler** runs off the UI thread, one relaunch at a time in arrival order. It receives the app's root services, as the close guard does; for a scoped service it creates a scope. An async overload, `(relaunch, services, cancellationToken) => ValueTask`, gets a token that is cancelled at shutdown. A relaunch is acknowledged when it is queued, before the handler runs, and is never replayed.
 - **Arguments are untrusted input:** any process of the same user can start the app with any arguments, so the handler checks them, as `TryAdd` does. `ResolvePath` resolves a relative path against the relaunch's working directory, not the running instance's.
-- **The first launch** gets its arguments in `Program.cs`'s `args`, as usual. Only later launches reach the handler.
+- **The first launch** gets its arguments in `Program.cs`'s `args`, as usual. Only later launches reach the handler, and only with the app's own arguments: a launch with a link or a file reaches `spar.OnOpen` instead (3.24).
 - **The page** sees nothing unless the app passes it on, for example through a subscription.
 - **When the running instance cannot be reached,** the second process shows a native message, writes stderr and the system log, and exits with a fixed code, as start-up errors do (plan section 3):
   - 8 when the app is running but not responding: it is hung (no answer within 2 s), or still closing after about 5 s;
@@ -1465,7 +1469,54 @@ public static class RecipeUpgrade
 
 ### 3.24 Links and file types
 
-**Decided** (decisions "M4b's decide-first questions", items 3, 4 and 7, and "The registration spike's proposals"). The declarations and the packages are built in M4b step 2; how a link or a file reaches the app, `spar.OnOpen`, comes in step 3. The SQL tool declares the `sqltool` scheme, so a link such as `sqltool:recipe/nightly` in a wiki page or an email opens it, and two file types, in `Program.cs` (section 2).
+**Decided** (decisions "M4b's decide-first questions", items 3, 4 and 7, and "The registration spike's proposals"). The declarations and the packages are built in M4b step 2, and `spar.OnOpen`, through which a link or a file reaches the app, in step 3. The SQL tool declares the `sqltool` scheme, so a link such as `sqltool:recipe/nightly` in a wiki page or an email opens it, and two file types, in `Program.cs` (section 2). Its open handler queues the recipe a link names, or the recipe files opened from Explorer or the file manager.
+
+File `SqlTool/Recipes/OpenedRecipes.cs`:
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Spar;
+using SqlTool.CopyJobs;
+
+namespace SqlTool.Recipes;
+
+/// <summary>
+/// What opens the tool from outside (Program.cs): a link naming a saved recipe, or recipe files. Both are untrusted:
+/// any web page can open a link with the tool's scheme, and any file can be named.
+/// </summary>
+public static class OpenedRecipes
+{
+    private const string Prefix = "recipe/";
+
+    public static void Queue(OpenRequest request, IServiceProvider services)
+    {
+        var queue = services.GetRequiredService<RecipeQueue>();
+        if (request.Link is { } link)
+        {
+            // sqltool:recipe/nightly names a recipe saved in the tool's own folder; nothing else in a link is used.
+            var path = link.AbsolutePath;
+            var name = path.StartsWith(Prefix, StringComparison.Ordinal) ? path[Prefix.Length..] : "";
+            if (IsPlainName(name))
+            {
+                var recipes = Path.Combine(services.GetRequiredService<SparFolders>().Data, "recipes");
+                queue.TryAdd(Path.Combine(recipes, name + ".sqlrecipe"));
+            }
+
+            return;
+        }
+
+        // TryAdd takes recipes only: a SQL script opened with the tool is left to the query editor, not shown here.
+        foreach (var file in request.Files)
+        {
+            queue.TryAdd(file);
+        }
+    }
+
+    // Letters, digits, '-' and '_' only, so a link cannot name a file outside the recipes folder ("../", "C:").
+    private static bool IsPlainName(string name) =>
+        name.Length is > 0 and <= 64 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+}
+```
 
 - **Read by the build:** `DeepLinks` and `FileTypes` are each a statement of its own directly in `Create`, with constant values, as the window kinds are, so every package lists the same schemes and types. A call elsewhere, a value that is not a constant, or a name the rules below refuse is SPAR113 at its place.
 - **A scheme** is lower-case ASCII: a letter, then letters, digits, `+`, `-` or `.`, 2 to 63 characters in all. Schemes the system or the browser owns are refused: `http`, `https`, `file`, `ftp`, `ws`, `wss`, `mailto`, `tel`, `sms`, `data`, `blob`, `about`, `javascript`, `vbscript`, `view-source`, `urn`, `res`, `shell`, `search`, `spar`, and every `ms-…` and `microsoft-…` scheme. Use one that names the app.
@@ -1473,8 +1524,10 @@ public static class RecipeUpgrade
 - **"Open with" by default:** a type is offered in "Open with", and opens in the app at once when no other program handles it. `Default()` asks to be its default program: the MSI sets it, and so does the bare executable's own registration (M4b step 4); Windows still keeps a program the user chose, and an MSIX cannot set it, so Windows asks the user. On Linux the desktop environment chooses among the programs that list the type.
 - **The MIME type on Linux** is `application/x-<app id>-<extension>`, in lower case without the dot (`application/x-com.example.sqltool-sqlrecipe`), and the packages define it, with the description and the app's icon, through a shared-mime-info file. `MimeType("application/sql")` names a type the system already defines instead; Spar then defines nothing for it.
 - **What each package registers:** the MSIX manifest lists the scheme and the types; the MSI writes them under `HKMU\Software\Classes` and removes them when it is removed; the deb, the rpm and the Flatpak list them in the desktop file's `MimeType` and install the shared-mime-info file. The icon of a type is the app's icon. The bare executable registers them only when it opts in (step 4).
-- **Spar's own arguments:** a link starts the app as `--spar-link "<link>"` and a file as `--spar-file "<path>"`, one per launch, on Windows, and as `--spar-open <link or file URI>…` on Linux, where a desktop file has one placeholder for both. They never mix with the app's own arguments: `OnRelaunch` (3.14) keeps those.
-- **Untrusted input:** any web page can open a link with the app's scheme and any file can be named. Spar checks only that the scheme is declared and the file exists; what the link or the file asks for is the app's to check.
+- **Spar's own arguments:** a link starts the app as `--spar-link "<link>"` and a file as `--spar-file "<path>"`, one per launch, on Windows, and as `--spar-open <link or file URI>…` on Linux, where a desktop file has one placeholder for both. They never mix with the app's own arguments: a launch with them reaches `OnOpen`, never `OnRelaunch` (3.14), and on the launch that starts the app they are also in `Program.cs`'s `args`, where the app ignores what starts with `--spar-`.
+- **The handler, `spar.OnOpen`,** gets an `OpenRequest`: its `Link`, a `Uri`, or its `Files`, full paths, and `IsFirstLaunch`. One link is one request; the files of one launch (several on Linux, one per launch on Windows) are one request. On the launch that starts the app, the handler runs once the main window's page has called `ready()` (6.3), so what it opens can show; a page that never calls it never gets them. On a later launch, Spar first shows and focuses the main window, as for a relaunch. The handler runs off the UI thread, one launch at a time together with the relaunches, in arrival order, with the app's root services; an async overload, `(request, services, cancellationToken) => ValueTask`, gets a token cancelled at shutdown. A failing handler is logged, and the next launch still runs. Without a handler, the window is focused and the request is logged and dropped.
+- **Untrusted input:** any web page can open a link with the app's scheme and any file can be named. Spar checks only that the scheme is declared and the file exists, and drops, with a warning in the log, a link with another scheme, a file that does not exist, and arguments its packages do not pass; what the link or the file asks for is the app's to check, as `IsPlainName` does.
+- **Tests:** `o.Arguments.AddRange(["--spar-link", "sqltool:recipe/nightly"])` starts the app as a link would, and `await app.RelaunchAsync(["--spar-file", path])` launches it again; `RelaunchAsync` returns once the handler has run, and reaches `OnRelaunch` for the app's own arguments.
 
 ## 5. The generated TypeScript
 

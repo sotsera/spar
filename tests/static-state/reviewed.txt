@@ -74,6 +74,7 @@ Spar | Spar.Settings.SettingsFile.UnreadableMessage | readonly | A log message d
 Spar | Spar.SparTestSession.<IsSupported>k__BackingField | readonly | The test-host feature switch, read once from AppContext; the same for the whole process by design, and false in apps (trimmed away).
 Spar | Spar.SparTestSession.CurrentSession | readonly | An AsyncLocal: each test's own flow sees its own session, so two apps in one process never share one.
 Spar | Spar.SparTestSession.WindowCloseLimit | readonly | A TimeSpan constant: how long a test's end waits for its window's teardown.
+Spar | Spar.SparTestSession.LaunchSettleLimit | readonly | A TimeSpan constant: how long a test's end waits for a relaunch or open handler still running.
 Spar | Spar.CloseDecision.<Close>k__BackingField | readonly | An immutable answer object (decision "Two-stage close"), shared by design.
 Spar | Spar.CloseDecision.<Keep>k__BackingField | readonly | An immutable answer object, as above.
 Spar | Spar.Hosting.CloseGuard.Decided | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
@@ -92,6 +93,9 @@ Spar | Spar.Hosting.SparDevelopment.<IsSupported>k__BackingField | readonly | Th
 Spar | Spar.Hosting.RelaunchMessage.StrictUtf8 | readonly | A UTF8Encoding that throws on invalid bytes: immutable, and GetString is thread-safe.
 Spar | Spar.Hosting.RelaunchQueue.HandlerFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Hosting.RelaunchQueue.Ignored | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenDropped | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenHandlerFailed | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenIgnored | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.PageHangHook.HookFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Hosting.UiStallProbe.StalledInCallback | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.UiStallProbe.StalledOutside | readonly | A log message delegate, as above.

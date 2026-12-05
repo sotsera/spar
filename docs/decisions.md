@@ -6950,3 +6950,38 @@ validated by makeappx) and MSI (built by WiX and decompiled again): `AppPackages
 manifest holding the `uap3` elements and the MSI the `HKMU\Software\Classes` values above. Not yet verified: the Linux
 packages built by dpkg, rpmbuild and flatpak-builder with these files, `desktop-file-validate`, installing any package,
 and any link or file reaching the app, which is step 3's (`OnOpen`) and the exit's proof.
+
+## 2026-12-05, M4b step 3: `OnOpen`
+
+Built as decided (decision "M4b's decide-first questions", item 4; `docs/app-model.md` 3.24). The choices the decision
+left open, for review:
+1. **The request:** `spar.OnOpen((request, services) => …)`, and an async overload with a token cancelled at shutdown.
+   `OpenRequest` has `Link` (a `Uri`) or `Files` (full paths), and `IsFirstLaunch`. One link is one request; the files
+   of one launch are one request together (several on Linux, one per launch on Windows, where the packages ask for one
+   process per file).
+2. **Spar's arguments are Spar's only when they come first:** `--spar-link <link>` and `--spar-file <path>` take
+   exactly one item, `--spar-open` any number; both forms are read on both systems. A `--spar-open` item is a file when
+   it is a local `file:` URI, a rooted path or a path without a scheme (resolved against the launch's folder), and a
+   link otherwise. A launch with them never reaches `OnRelaunch`; on the launch that starts the app they stay in
+   `Program.cs`'s `args`, which Spar cannot shorten, and the documentation tells the app to ignore `--spar-`.
+3. **What Spar checks:** the link's scheme is declared (Uri lower-cases it), and the file exists; the file's extension
+   is not checked, as the decision says. Anything else is dropped and logged as a warning with a count only (event 34),
+   never the link or the path, which are untrusted and may be private.
+4. **When:** links and files wait for the main window's first `ready()` (the bridge's `DocumentReady`), on the first
+   launch and on later ones alike, and share the relaunches' queue, so every launch reaches the app in arrival order,
+   one at a time. A page that never calls `ready()` never gets them; the documentation says so. A later launch shows and
+   focuses the main window first, as a relaunch does. Without a handler, the request is logged and dropped.
+5. **The test host:** `o.Arguments` starts the app as a link or file would, its request handed over once `StartAsync`
+   returns; `app.RelaunchAsync(arguments, workingDirectory)` launches it again, reaching `OnOpen` or `OnRelaunch`, and
+   returns once the handler has run (no window is focused). The end of a test waits at most 5 s for a handler still
+   running, as the desktop hosts' 3 s settle does.
+6. **Not measured:** Linux's `%U` with several files from a file manager gives one request with all of them; a desktop
+   environment that starts one process per file gives one each. Neither was measured on a real desktop.
+
+Observed: `Spar.Tests` (the arguments and the queue's order and gate, 11 new tests), `WireShapes.Tests` (the test
+host's start and relaunches, 3), and on Windows `OpenBlackBoxTests` on WindowHost's Production NativeAOT executable: a
+link starting it reached the handler after `ui-ready`, and later launches with a file (in a folder with non-ASCII
+letters) and a link were handed to it, each second process exiting 0, and a link with an undeclared scheme was dropped
+with the warning and not logged. The same test passed on Linux in WSL (Ubuntu 24.04, the black box's Xvfb and private
+D-Bus session) with `--spar-open` and a `file:` URI. Not yet verified: the system starting the app from a registered
+scheme or file type (installed packages, step 4's bare executable, M4b's exit).

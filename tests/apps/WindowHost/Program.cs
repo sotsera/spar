@@ -34,6 +34,14 @@ var app = SparApplication.Create(args, spar =>
     // The file types the page opens with their default program; .bat stays refused where the OS reports it can run code.
     spar.Shell(s => s.AllowOpening(".csv", ".bat"));
 
+    // Links and files that open the app (docs/app-model.md 3.24), each written to its log for the black-box tests.
+    spar.DeepLinks(d => d.Scheme("windowhost"));
+    spar.FileTypes(f => f.Add(".winhost", "Window host file"));
+    spar.OnOpen((request, services) => services.GetRequiredService<ILogger<HostService>>().LogInformation(
+        "window host open: {What} first={First}",
+        request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName)),
+        request.IsFirstLaunch));
+
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();
 

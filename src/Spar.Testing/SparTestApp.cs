@@ -392,8 +392,30 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             throw;
         }
 
+        // Links and files from o.Arguments reach spar.OnOpen once the test has the app, its page included.
+        session.Launches?.PageReady();
         testApp.StartedAfter = clock.Elapsed;
         return testApp;
+    }
+
+    /// <summary>
+    /// Launches the app again, as a second process with these arguments would (<c>docs/app-model.md</c> 3.14 and 3.24):
+    /// the running app gets them through <c>spar.OnRelaunch</c>, or through <c>spar.OnOpen</c> when they are Spar's own,
+    /// such as <c>["--spar-link", "sqltool:recipe/nightly"]</c>. Returns once the handler has run, or Spar dropped the
+    /// launch. No window is shown or focused.
+    /// </summary>
+    public async Task RelaunchAsync(IEnumerable<string> arguments, string? workingDirectory = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var launches = _session.Launches ?? throw new InvalidOperationException("The app has not started.");
+        var handled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var relaunch = new Relaunch([.. arguments], workingDirectory ?? Environment.CurrentDirectory);
+        if (!launches.TryAdd(relaunch, handled))
+        {
+            throw new InvalidOperationException("The app is stopping and refused the launch.");
+        }
+
+        await handled.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>Runs one command through the app's real dispatch, as the bridge would.</summary>

@@ -82,3 +82,42 @@ public sealed class FileTypeOptions
         return this;
     }
 }
+
+/// <summary>A link or files that opened the app.</summary>
+public sealed record OpenRequest
+{
+    internal OpenRequest(Uri? link, IReadOnlyList<string> files, bool isFirstLaunch)
+    {
+        Link = link;
+        Files = files;
+        IsFirstLaunch = isFirstLaunch;
+    }
+
+    /// <summary>The link, when a link opened the app.</summary>
+    public Uri? Link { get; }
+
+    /// <summary>The files' full paths, when files opened the app.</summary>
+    public IReadOnlyList<string> Files { get; }
+
+    /// <summary>Whether this launch started the app.</summary>
+    public bool IsFirstLaunch { get; }
+}
+
+public sealed partial class SparBuilder
+{
+    internal Func<OpenRequest, IServiceProvider, CancellationToken, ValueTask>? OpenHandler { get; private set; }
+
+    /// <summary>Receives each link and each set of files that opens the app.</summary>
+    public SparBuilder OnOpen(Func<OpenRequest, IServiceProvider, CancellationToken, ValueTask> handler)
+    {
+        OpenHandler = handler;
+        return this;
+    }
+
+    /// <summary>The open handler when it finishes at once.</summary>
+    public SparBuilder OnOpen(Action<OpenRequest, IServiceProvider> handler) => OnOpen((request, services, _) =>
+    {
+        handler(request, services);
+        return ValueTask.CompletedTask;
+    });
+}

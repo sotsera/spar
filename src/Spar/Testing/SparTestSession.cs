@@ -23,6 +23,9 @@ internal sealed class SparTestSession
     /// <summary>How long the end of a test waits for the window's teardown, which settles calls for at most about 4 s.</summary>
     private static readonly TimeSpan WindowCloseLimit = TimeSpan.FromSeconds(20);
 
+    /// <summary>How long the end of a test waits for a relaunch or open handler still running.</summary>
+    private static readonly TimeSpan LaunchSettleLimit = TimeSpan.FromSeconds(5);
+
     private readonly TaskCompletionSource<SparRunningApp> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ManualResetEventSlim _stop = new();
 
@@ -51,6 +54,12 @@ internal sealed class SparTestSession
     public Action<SparRunningApp>? Built { get; init; }
 
     public Task<SparRunningApp> Started => _started.Task;
+
+    /// <summary>
+    /// The app's relaunches and the links and files that open it, as a desktop host queues them; Spar.Testing lets
+    /// the opens through once the test has the app, and queues the test's later launches.
+    /// </summary>
+    public RelaunchQueue? Launches { get; private set; }
 
     /// <summary>The app's window, once the host opened it (the Window surface only).</summary>
     public ISparTestWindow? OpenedWindow { get; private set; }
@@ -136,12 +145,18 @@ internal sealed class SparTestSession
             }
         }
 
+        // The dispatcher's logger writes to the app's logging and to the test's app.Log, where a dropped link shows.
+        Launches = builder.CreateLaunchQueue(app.Dispatcher.Logger);
+        Launches.Start(app.Services);
+        Launches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
         _started.TrySetResult(app);
 
         // This is the app's own thread (the test host started it for the entry point), so waiting blocks nothing else.
         _stop.Wait();
         try
         {
+            // A handler that ignores its token is left behind after a while, as the desktop hosts leave it.
+            Launches.StopAsync().Wait(LaunchSettleLimit);
             return CloseWindow();
         }
         finally

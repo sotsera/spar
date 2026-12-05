@@ -95,6 +95,10 @@ var app = SparApplication.Create(args, spar =>
         }
     });
 
+    // A link (sqltool:recipe/nightly) or a recipe file opened from Explorer or the file manager, on the launch that
+    // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
+    spar.OnOpen(OpenedRecipes.Queue);
+
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
 

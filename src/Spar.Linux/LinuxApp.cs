@@ -87,7 +87,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
         _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
-        _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
+        _relaunches = app.Builder.CreateLaunchQueue(_log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
         _promptAnswers = SparDevelopment.IsSupported ? DevelopmentTriggers.PromptAnswers() : null;
@@ -383,6 +383,12 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             using var scope = ui.Enter("window start");
             _window!.Start(ui, theme, built);
 
+            // Links and files wait for the main window's first ready page (docs/app-model.md 3.24).
+            if (_window.Bridge is { } bridge)
+            {
+                bridge.DocumentReady += _relaunches.PageReady;
+            }
+
             // The icon once the services exist, set up on the loop, whose context its bus callbacks then run in.
             _ = built.ContinueWith(
                 task => ui.Post(() => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(), "tray"),
@@ -582,6 +588,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         }
 
         _relaunches.Start(running.Services);
+        _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
         return running;
     }
 

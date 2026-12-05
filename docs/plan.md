@@ -1333,6 +1333,13 @@ registered by the MSIX (`uap3`, packed by makeappx), the MSI (`HKMU\Software\Cla
 and Flatpak (`MimeType=`, `--spar-open %U`, a shared-mime-info file). Still open: the Linux packages built with these
 files by their real tools, and a link or file reaching the app (step 3).
 
+**Step 3, `OnOpen`:** built 2026-12-05 (decision "M4b step 3: `OnOpen`"; `docs/app-model.md` 3.24). Spar's arguments
+become `OpenRequest`s (a link, or a launch's files), checked only for a declared scheme and an existing file, handed to
+`spar.OnOpen` once the main window's page is ready and in order with the relaunches; the test host starts the app with
+them and relaunches it (`app.RelaunchAsync`). WindowHost's executable got a link at start and a file and a link from
+later launches, on Windows and on Linux in WSL. Still open: the system starting the app from a registered scheme or file
+type (steps 4 and 7).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.

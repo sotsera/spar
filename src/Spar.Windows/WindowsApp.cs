@@ -68,7 +68,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _folders = app.Builder.ResolveFolders();
         _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
-        _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
+        _relaunches = app.Builder.CreateLaunchQueue(_log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
     }
 
@@ -469,6 +469,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         }
 
         _relaunches.Start(running.Services);
+        _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
         return running;
     }
 
@@ -492,6 +493,21 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             task => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(),
             CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         _instance?.Listen(OnRelaunch, _log);
+
+        // Links and files wait for the main window's first ready page (docs/app-model.md 3.24); the event is the UI thread's.
+        _ = _window!.Bridge.ContinueWith(
+            task => ui.Post(() => WatchFirstReady(task.Result)),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+    }
+
+    /// <summary>On the UI thread: lets the queued links and files through once the main window's page is ready.</summary>
+    private void WatchFirstReady(WebViewBridge bridge)
+    {
+        bridge.DocumentReady += _relaunches.PageReady;
+        if (bridge.HasReadyDocument)
+        {
+            _relaunches.PageReady();
+        }
     }
 
     /// <summary>
