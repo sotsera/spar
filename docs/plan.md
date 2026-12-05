@@ -1380,6 +1380,99 @@ icon afterwards (decision "M4b: the bare executable's icon on Linux"). Still ope
 the app running on Windows, and a real file manager on Linux; GNOME's and KDE's notifications and the Flatpak's
 exports on a real desktop (the user's table).
 
+#### M4c: platform floors
+
+The oldest systems a Spar app runs on, checked on those systems rather than read from documentation: the WebView2
+Runtime, Windows 10, WebKitGTK and GTK on the oldest distributions, and arm64 (decision "M4's decide-first questions",
+items 3 and 8). A floor Spar states is one a test has run on; the rest is documented as untested.
+
+Known:
+- **The floors today, all provisional:**
+  - Windows build 19045, Windows 10 22H2 (decision "The Windows floor stays build 19045; LTSC 2021 is not supported",
+    to be confirmed on the user's Windows 10 Enterprise 22H2 VDI, build 19045.6216);
+  - WebView2 Runtime 139.0.3405.78 (decision "M1b's remaining questions without a spike"), with no fallbacks: find in
+    page (`ICoreWebView2_28`) is the newest interface Spar needs;
+  - WebKitGTK 2.48, for the `JSC_useWasm` option's name (the APIs need 2.40);
+  - GTK 4.10, for `GtkAlertDialog` (decision "Linux start-up: prerequisites, single instance, theme and the
+    software-GPU default"), which excludes Debian 12 (GTK 4.8) and Ubuntu 22.04 (GTK 4.6) whatever their WebKitGTK;
+  - the deb and rpm require `libgtk-4-1 (>= 4.10)` and `libwebkitgtk-6.0-4 (>= 2.48)` (and the rpm's equivalents);
+  - Windows 11 for the MSIX (decision "MSIX needs Windows 11; Windows 10 gets the MSI or the bare executable").
+- **Where these are checked today:** each host's start-up check refuses an older system with its exit code (7 for the
+  OS, 4 for a runtime too old), tested with faked versions; `spar doctor` reports the same. Spar has run only on
+  current systems: Windows 11 26100 (the user's machine, Windows Sandbox), Windows Server 2025 (CI), the current
+  evergreen WebView2 Runtime, and Ubuntu 24.04, Debian 13, Fedora 43 and the GNOME 51 runtime with their current
+  WebKitGTK (2.50 or later).
+- **arm64:** `win-arm64` and `linux-arm64` are mapped by `SparPlatforms`, and the Windows tools come from the
+  build machine's `x64` or `arm64` folder, but nothing has been built or run on arm64 (plan, "Open questions").
+- **Facts read 2026-12-06:**
+  - Microsoft's WebView2 download page offers the Fixed Version Runtime only for the latest builds of the two newest
+    majors, so a 139 Fixed Version is no longer there; the Microsoft Update Catalog lists WebView2 Runtime 139 builds
+    (for example 139.0.3405.125, x64, x86 and arm64), not confirmed as Fixed Version packages;
+  - GitHub's `windows-11-arm` and `ubuntu-24.04-arm` runners are free and unlimited for public repositories, which
+    `sotsera/spar` is.
+
+**Decide first** (open; recommendations for the user):
+1. **Where M4c is built.** Recommended: on `m4c`, branched from `main` after PR sotsera/spar#9 (M4b) was merged, with
+   its own pull request. Not taken: anything stacked on an unmerged branch.
+2. **A spike first: `spikes/floors`.** Recommended, measuring before deciding:
+   - **WebView2 139:** whether a Microsoft-signed 139 build can still be had (the Update Catalog, its Authenticode
+     signature checked), and whether WindowHost and the Notebook run on it in Windows Sandbox through
+     `BrowserExecutableFolder` in a test build; if no 139 can be had, the oldest Fixed Version Microsoft still offers,
+     and which of Spar's interfaces that one has;
+   - **WebKitGTK 2.48 itself:** a container of Debian 13 pinned to `snapshot.debian.org` at a date whose packages are
+     WebKitGTK 2.48 and GTK 4.18, running the Linux window and black-box tests; GTK 4.10 itself the same way if a
+     distribution archive has it with a WebKitGTK at or above 2.48;
+   - **The distributions today:** the GTK and WebKitGTK 6.0 versions of Debian 13, Ubuntu 24.04 and 26.04, Fedora's
+     current releases, RHEL 10 (through AlmaLinux or Rocky Linux 10) and openSUSE Leap 16, and whether each installs
+     the Notebook's deb or rpm and runs it;
+   - **arm64:** a trial run on `windows-11-arm` and `ubuntu-24.04-arm`: the build, the unit tests, a NativeAOT
+     publication and one window test, with their times.
+
+   Not taken: setting the floors from release notes and package pages alone.
+3. **What "supported" means.** Recommended: a system is supported when a test ran Spar's black-box tests on it at
+   M4c's exit and a lane keeps doing so (item 6); one Spar only expects to work is listed as untested, never as
+   supported. A user-facing page, `docs/guide/platforms.md`, lists both, with the floors and the exit codes an older
+   system gets, and `spar doctor` points to it. Not taken: listing what the documentation of WebView2 and WebKitGTK
+   implies.
+4. **The WebView2 floor.** Recommended: keep 139 if the spike runs Spar on a Microsoft-signed 139; otherwise raise the
+   floor to the oldest Fixed Version Runtime that can be tested, since every interface Spar uses is older than that and
+   the Evergreen Runtime updates itself on every supported Windows. Not taken: a floor below 139 with fallbacks for
+   find in page (more code for machines whose Runtime updates are blocked by policy, and no consumer has asked).
+5. **The Linux floors and distributions.** Recommended: WebKitGTK 2.48 and GTK 4.10 stay the floors the start-up check
+   enforces; the supported distributions are the ones the spike runs the Notebook on among Debian 13, Ubuntu 24.04
+   and 26.04, Fedora's current releases and RHEL 10, plus the Flatpak on the GNOME runtime Spar's package names; older
+   ones (Debian 12, Ubuntu 22.04) are refused by GTK's version and documented as such. Not taken: lowering the GTK floor
+   to 4.6 (a fallback for `GtkAlertDialog` and the window state, for distributions whose WebKitGTK 6.0 is backported).
+6. **Keeping the floors tested.** Recommended: two lanes added to CI, both on every pull request:
+   - Linux: the pinned WebKitGTK 2.48 container from the spike, running the window and black-box tests;
+   - Windows: the window and black-box tests against the floor's WebView2 Runtime, kept in the Actions cache and
+     loaded through `BrowserExecutableFolder` in the test build (the override stays refused in Production builds,
+     level 2 of plan section 3c).
+
+   Windows 10 has no hosted runner, so it is checked once at the exit on the user's VDI and again before each release
+   (the user's table). Not taken: checking the floors once, at the exit only.
+7. **Windows 10 22H2 on the user's VDI.** Recommended: the NativeAOT test executables (`Spar.WindowTests`,
+   `Notebook.EndToEndTests`) and the Notebook's MSI and bare executable, copied as one folder, run by the user on the
+   VDI (it is the user's machine: the user's table, with the steps written out). It covers the start-up checks, the
+   window, the theme, the tray after a move (decision "The packaging spike's other proposals", item 2), toasts and
+   their clicks, the registration, and the MSI per user. If the VDI's policy refuses unsigned executables, they are
+   signed with the user's certificate first. Not taken: a Windows 10 virtual machine on this machine (the user chose
+   the VDI, decision "The Windows floor stays build 19045; LTSC 2021 is not supported"); Windows 10 left untested.
+8. **arm64.** Recommended: qualified, as decided (decision "M4's decide-first questions", item 8): the CI's `tests`,
+   `aot` and Windows window lanes run on `windows-11-arm` too, and the Linux image is built for `arm64` with its unit,
+   window and black-box tests on `ubuntu-24.04-arm`; the packages gain their arm64 forms (`win-arm64` MSIX and MSI,
+   `arm64` deb, `aarch64` rpm, the Flatpak's `aarch64`), each built and installed once in the exit's lanes. Windows
+   Sandbox runs only on the user's x64 machine, so the Sandbox lane stays x64. Not taken: arm64 documented as
+   untested (the runners are free for this repository).
+9. **One slice, in steps, with one exit.** Recommended, in this order: 1 the spike; 2 `docs/guide/platforms.md` and the
+   floors the spike settles (items 3 to 5), in the start-up checks, the packages' dependencies and `spar doctor`; 3 the
+   floor lanes (item 6); 4 arm64 in CI and the packages (item 8); 5 the exit's proof. Each step lands with its tests.
+10. **The exit's proof.** Recommended: CI green on every lane, the floor lanes and arm64 included; the Notebook's
+    packages installed and their black-box tests run on each supported distribution's container and on Windows 11
+    arm64; the floor's WebView2 Runtime and WebKitGTK running the window and black-box tests; and the user's run on
+    the Windows 10 VDI. A system Spar cannot reach (Windows 10 arm64, Linux on real arm64 hardware with a GPU) is listed
+    as untested.
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.
