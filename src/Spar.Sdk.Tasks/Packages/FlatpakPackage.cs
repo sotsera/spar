@@ -19,7 +19,8 @@ internal sealed record FlatpakFacts(
     bool HasIcon,
     IReadOnlyList<string> Categories,
     string RuntimeVersion,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    RegistrationFacts Registration);
 
 /// <summary>
 /// The files Spar writes for the app's Flatpak (decision "M4a's decide-first questions", item 3; decision "Flatpak: the

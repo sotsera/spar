@@ -6898,3 +6898,55 @@ The spike stays in `spikes/registration/` until it is committed; its `RESULTS.md
 
 Moved the same day: the spike's `RESULTS.md` and `results/` are in `docs/evidence/registration/`, and its probe and
 drivers are in git history at commit 90287e1 under `spikes/registration/`.
+
+## 2026-12-05, M4b step 2: the declarations and the packages
+
+Built as decided (decision "M4b's decide-first questions", items 3 and 7; `docs/app-model.md` 3.24). The choices the
+decision left open, for review:
+1. **The declarations:** `spar.DeepLinks(d => d.Scheme("sqltool"))` and `spar.FileTypes(f => f.Add(".sqlrecipe",
+   "SQL Server recipe", t => t.Default()))`, with `t.MimeType("application/sql")` for a type Linux already knows. The
+   build reads them like the CSP and the window kinds: each call a statement of its own directly in `Create`, every
+   value a constant, the lambdas only chains of the options' own methods. Anything else, a value the rules refuse and a
+   duplicate are **SPAR113** (error, category `PageSecurity` beside SPAR101–112), reported live by the analyzer and
+   stopping the client step; the running app throws `ArgumentException` with the same rule (`RegistrationRules`, one
+   file in `Spar`, linked into the generator).
+2. **The rules:** a scheme is lower-case ASCII, a letter then letters, digits, `+`, `-`, `.`, 2 to 63 characters, and
+   not one the system or the browser owns (`about`, `blob`, `data`, `file`, `ftp`, `http`, `https`, `javascript`,
+   `mailto`, `res`, `search`, `shell`, `sms`, `spar`, `tel`, `urn`, `vbscript`, `view-source`, `ws`, `wss`, and every
+   `ms-…` and `microsoft-…`). A file type is a dot and 1 to 30 lower-case ASCII letters and digits, and not one the
+   system runs itself or that points to another program (`.appimage`, `.appinstaller`, `.appx`, `.bat`, `.cmd`, `.com`,
+   `.cpl`, `.desktop`, `.exe`, `.hta`, `.jse`, `.lnk`, `.msc`, `.msi`, `.msix`, `.msp`, `.msu`, `.pif`, `.reg`, `.scr`,
+   `.url`, `.vbe`, `.vbs`, `.wsf`, `.wsh`). Scripts such as `.ps1`, `.py` and `.sh` are allowed: registering them opens
+   them in the app, which runs nothing. A description is 1 to 100 characters of one line without spaces at either end;
+   a MIME type lower-case `type/subtype` tokens, at most 127 characters.
+3. **The build's file:** the client step writes `obj/…/spar-registration.txt` (one line per scheme and per type,
+   tab-separated, written only when it changes), which the four package steps read; a missing or foreign file is the
+   package's own error (SPAR143 for the MSIX, SPAR146 for the MSI, SPAR147 for the deb and rpm, SPAR148 for the
+   Flatpak).
+4. **MSIX:** `uap3:Protocol` and `uap3:FileTypeAssociation` rather than the `uap:` elements the plan named, because
+   Microsoft's manifest schema reference gives `Parameters` to the `uap3` elements (the `uap:` ones were not tried),
+   and `Parameters` start the executable with Spar's own argument: `--spar-link "%1"` and `--spar-file "%1"`. `MultiSelectModel="Document"`: one process per file, each handed to the running instance.
+   `Default()` has no effect in an MSIX, which cannot make itself a type's default program; Windows asks the user.
+5. **MSI:** one component, `Registration`, keyed by `HKMU\Software\Spar\<app id>` `Registration` = 1, with the scheme
+   under `HKMU\Software\Classes\<scheme>` (`URL:<app name>`, `URL Protocol`, `DefaultIcon`, `shell\open\command` =
+   `"[#exe]" --spar-link "%1"`), and each type as the ProgID `<app id>.<extension without the dot>` (description,
+   `AppUserModelID`, `DefaultIcon`, `shell\open` `MultiSelectModel` = `Document`, command `--spar-file "%1"`), listed
+   under the extension's `OpenWithProgids`, and the extension's default value only with `Default()`. Descriptions are
+   escaped as MSI formatted text. Microsoft recommends ProgIDs of at most 39 characters; Spar does not shorten longer
+   ones, and whether Windows honours them is untested.
+6. **Linux:** the deb, rpm and Flatpak desktop files get `Exec=<exe> --spar-open %U` rather than the decision's `%u`
+   or `%F`: one field code for links and files together, so a desktop file that lists both still gets every item, and
+   Spar tells a link from a file by the URI's scheme. `MimeType=` lists `x-scheme-handler/<scheme>` per scheme and each
+   type's MIME type. A type without `MimeType(…)` gets `application/x-<app id, lower-case>-<extension>`, defined in a
+   shared-mime-info file, `/usr/share/mime/packages/<app id>.xml` (`/app/share/mime/packages/` in the Flatpak), with
+   its description, a `*.ext` glob and the app's icon; a type with `MimeType(…)` is only listed, never redefined.
+7. **Not built:** an icon per file type (every type shows the app's icon), and `Default()` on Linux, where the desktop
+   environment chooses.
+
+Observed: the generator, runtime and package-step unit tests (SPAR113 and its shapes, the rules, the file, the MSIX
+manifest, the MSI's values, the desktop file and the shared-mime-info file); `docs/app-model.md`'s example built
+through real Spar; on Windows, `Spar.PackageTests`' app with a scheme and two types published as MSIX (packed and
+validated by makeappx) and MSI (built by WiX and decompiled again): `AppPackagesTests` 4 of 4 in 1 min 19 s, the
+manifest holding the `uap3` elements and the MSI the `HKMU\Software\Classes` values above. Not yet verified: the Linux
+packages built by dpkg, rpmbuild and flatpak-builder with these files, `desktop-file-validate`, installing any package,
+and any link or file reaching the app, which is step 3's (`OnOpen`) and the exit's proof.

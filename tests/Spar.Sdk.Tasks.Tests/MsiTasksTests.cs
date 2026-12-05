@@ -110,6 +110,67 @@ public sealed class MsiTasksTests : IDisposable
     }
 
     [Fact]
+    public void The_schemes_and_file_types_are_keys_under_HKMU_that_start_the_app_with_Spar_s_arguments()
+    {
+        var task = Source(Publication(), Folder("staging"));
+        task.RegistrationFile = RegistrationFileTests.WriteDeclared(Folder("obj"));
+
+        var (succeeded, engine) = Run(task);
+
+        Assert.True(succeeded, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var package = Read(Path.Combine(task.StagingDirectory, MsiSource.SourceFile)).Root!.Element(Wix + "Package")!;
+        var component = package.Descendants(Wix + "Component").Single(c => (string?)c.Attribute("Id") == "Registration");
+        var values = component.Elements(Wix + "RegistryValue")
+            .Select(v => string.Join('|', (string?)v.Attribute("Root"), (string?)v.Attribute("Key"), (string?)v.Attribute("Name"), (string?)v.Attribute("Value")))
+            .ToList();
+        const string Exe = "\"[#AppExecutable]\"";
+        const string OpenLink = Exe + " --spar-link \"%1\"";
+        const string OpenFile = Exe + " --spar-file \"%1\"";
+        string[] expected =
+        [
+            @"HKMU|Software\Spar\com.example.Notes|Registration|1",
+            @"HKMU|Software\Classes\sqltool||URL:Contoso Notes",
+            @"HKMU|Software\Classes\sqltool|URL Protocol|",
+            @"HKMU|Software\Classes\sqltool\DefaultIcon||" + Exe + ",0",
+            @"HKMU|Software\Classes\sqltool\shell\open\command||" + OpenLink,
+            @"HKMU|Software\Classes\sqltool-beta||URL:Contoso Notes",
+            @"HKMU|Software\Classes\sqltool-beta|URL Protocol|",
+            @"HKMU|Software\Classes\sqltool-beta\DefaultIcon||" + Exe + ",0",
+            @"HKMU|Software\Classes\sqltool-beta\shell\open\command||" + OpenLink,
+            @"HKMU|Software\Classes\.sqlrecipe\OpenWithProgids|com.example.Notes.sqlrecipe|",
+            @"HKMU|Software\Classes\.sqlrecipe||com.example.Notes.sqlrecipe",
+            @"HKMU|Software\Classes\com.example.Notes.sqlrecipe||SQL Server [\[]recipe[\]]",
+            @"HKMU|Software\Classes\com.example.Notes.sqlrecipe|AppUserModelID|com.example.Notes",
+            @"HKMU|Software\Classes\com.example.Notes.sqlrecipe\DefaultIcon||" + Exe + ",0",
+            @"HKMU|Software\Classes\com.example.Notes.sqlrecipe\shell\open|MultiSelectModel|Document",
+            @"HKMU|Software\Classes\com.example.Notes.sqlrecipe\shell\open\command||" + OpenFile,
+            @"HKMU|Software\Classes\.sql\OpenWithProgids|com.example.Notes.sql|",
+            @"HKMU|Software\Classes\com.example.Notes.sql||SQL script",
+            @"HKMU|Software\Classes\com.example.Notes.sql|AppUserModelID|com.example.Notes",
+            @"HKMU|Software\Classes\com.example.Notes.sql\DefaultIcon||" + Exe + ",0",
+            @"HKMU|Software\Classes\com.example.Notes.sql\shell\open|MultiSelectModel|Document",
+            @"HKMU|Software\Classes\com.example.Notes.sql\shell\open\command||" + OpenFile,
+        ];
+        Assert.Equal(expected, values);
+        Assert.Equal("yes", (string?)component.Elements(Wix + "RegistryValue").First().Attribute("KeyPath"));
+        Assert.Equal("AppExecutable", (string?)package.Descendants(Wix + "File").Single(f => ((string)f.Attribute("Source")!).EndsWith("Notes.exe", StringComparison.Ordinal)).Attribute("Id"));
+    }
+
+    [Fact]
+    public void Without_schemes_or_file_types_the_package_registers_nothing()
+    {
+        var task = Source(Publication(), Folder("staging"));
+        var empty = Path.Combine(Folder("obj"), "spar-registration.txt");
+        File.WriteAllText(empty, "");
+        task.RegistrationFile = empty;
+
+        var (succeeded, _) = Run(task);
+
+        Assert.True(succeeded);
+        var package = Read(Path.Combine(task.StagingDirectory, MsiSource.SourceFile)).Root!;
+        Assert.DoesNotContain(package.Descendants(Wix + "Component"), c => (string?)c.Attribute("Id") == "Registration");
+    }
+    [Fact]
     public void Without_a_description_or_an_icon_the_package_names_neither()
     {
         var task = Source(Publication(), Folder("staging"));

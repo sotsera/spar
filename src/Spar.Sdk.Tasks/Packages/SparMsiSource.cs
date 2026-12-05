@@ -63,6 +63,9 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
 
     public string RuntimeIdentifier { get; set; } = "";
 
+    /// <summary>The link schemes and file types the client step read from <c>Program.cs</c> (<see cref="RegistrationFacts"/>).</summary>
+    public string RegistrationFile { get; set; } = "";
+
     /// <summary>The project WiX builds.</summary>
     [Output]
     public string Project { get; set; } = "";
@@ -140,9 +143,10 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
         }
 
         var icon = IconFile.Trim().Length > 0 ? TaskEnvironment.GetAbsolutePath(IconFile).Value : "";
-        return problems > 0
+        var registration = RegistrationFacts.Load(TaskEnvironment, RegistrationFile, Log, "SPAR146");
+        return problems > 0 || registration is null
             ? null
-            : new MsiFacts(AppId, name, company, Description.Trim(), version!, architecture!, Executable, publish.Value, PublishedFiles(publish), icon);
+            : new MsiFacts(AppId, name, company, Description.Trim(), version!, architecture!, Executable, publish.Value, PublishedFiles(publish), icon, registration);
     }
 
     /// <summary>Every published file but the debug symbols, relative to the publication, in ordinal order.</summary>

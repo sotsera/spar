@@ -221,6 +221,12 @@ internal static class Descriptors
         "{0}. The build reads the path of spar.Tray(t => t.Icon(path)) from Program.cs without running the app, to embed the PNG in the app.",
         PageSecurity);
 
+    /// <summary>{0}: what the build cannot read or refuses, and what to write instead.</summary>
+    public static readonly DiagnosticDescriptor Registration = Error(
+        "SPAR113", "Link schemes and file types must be constants the build can read",
+        "{0}. The build reads spar.DeepLinks(…) and spar.FileTypes(…) from Program.cs without running the app, so that every package registers them.",
+        PageSecurity);
+
     /// <summary>{0}: the method; {1}: what is wrong with it.</summary>
     public static readonly DiagnosticDescriptor SceneShape = Error(
         "SPAR110", "A scene is a static method that takes a SparScene and returns Task",

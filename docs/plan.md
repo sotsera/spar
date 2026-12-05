@@ -1327,6 +1327,12 @@ notification clicks, running and not. The user accepted its ten proposals (decis
 proposals"): toast clicks through a COM activator, the bare executable's notification keys written on start, the portal
 and an exported D-Bus service inside a Flatpak, fdo outside one, and the test lanes.
 
+**Step 2, the declarations and the packages:** built 2026-12-05 (decision "M4b step 2: the declarations and the
+packages"; `docs/app-model.md` 3.24). `spar.DeepLinks` and `spar.FileTypes` are read by the build (SPAR113) and
+registered by the MSIX (`uap3`, packed by makeappx), the MSI (`HKMU\Software\Classes`, built by WiX), and the deb, rpm
+and Flatpak (`MimeType=`, `--spar-open %U`, a shared-mime-info file). Still open: the Linux packages built with these
+files by their real tools, and a link or file reaching the app (step 3).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.

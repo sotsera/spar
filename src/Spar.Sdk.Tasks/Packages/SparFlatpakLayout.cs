@@ -70,6 +70,9 @@ public sealed class SparFlatpakLayout : MSBuildTask, IMultiThreadableTask
 
     public string RuntimeIdentifier { get; set; } = "";
 
+    /// <summary>The link schemes and file types the client step read from <c>Program.cs</c> (<see cref="RegistrationFacts"/>).</summary>
+    public string RegistrationFile { get; set; } = "";
+
     /// <summary>The manifest flatpak-builder builds.</summary>
     [Output]
     public string Manifest { get; set; } = "";
@@ -100,8 +103,14 @@ public sealed class SparFlatpakLayout : MSBuildTask, IMultiThreadableTask
         LinuxTree.Clear(files);
 
         var bytes = LinuxTree.CopyPublication(publish, LinuxTree.Under(files, $"/lib/{facts.AppId}"), facts.Executable);
-        var desktop = LinuxPackage.WriteDesktopFile(facts.AppId, facts.Name, facts.Description, LinuxPackage.ExecArgument(facts.Executable), facts.HasIcon, facts.Categories);
+        var desktop = LinuxPackage.WriteDesktopFile(facts.AppId, facts.Name, facts.Description, LinuxPackage.ExecArgument(facts.Executable), facts.HasIcon, facts.Categories,
+            LinuxRegistration.DesktopMimeTypes(facts.AppId, facts.Registration));
         bytes += LinuxTree.WriteFile(LinuxTree.Under(files, $"/share/applications/{facts.AppId}.desktop"), desktop);
+        if (LinuxRegistration.WriteMimeInfo(facts.AppId, facts.Registration, facts.HasIcon) is { } mimeInfo)
+        {
+            bytes += LinuxTree.WriteFile(LinuxTree.Under(files, LinuxRegistration.MimeInfoFile("", facts.AppId)), mimeInfo);
+        }
+
         var metainfo = FlatpakPackage.WriteMetainfo(facts, DateOnly.FromDateTime(DateTime.UtcNow));
         bytes += LinuxTree.WriteFile(LinuxTree.Under(files, $"/share/metainfo/{facts.AppId}.metainfo.xml"), metainfo);
         if (image is not null)
@@ -182,10 +191,11 @@ public sealed class SparFlatpakLayout : MSBuildTask, IMultiThreadableTask
             problems++;
         }
 
-        return problems > 0
+        var registration = RegistrationFacts.Load(TaskEnvironment, RegistrationFile, Log, Code);
+        return problems > 0 || registration is null
             ? null
             : new FlatpakFacts(appId, name, Company.Trim(), Description.Trim(), version, License.Trim(), architecture!,
-                Executable, hasIcon, categories!, runtimeVersion!, permissions!);
+                Executable, hasIcon, categories!, runtimeVersion!, permissions!, registration);
     }
 
     private void Invalid(string property, string value, string why) =>

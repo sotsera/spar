@@ -99,6 +99,21 @@ public sealed class FlatpakPackageTests : IDisposable
     }
 
     [Fact]
+    public void Declared_schemes_and_types_are_in_the_exported_desktop_file_and_shared_mime_info_file()
+    {
+        var task = Layout(Publication(), Folder("staging"));
+        task.RegistrationFile = RegistrationFileTests.WriteDeclared(Folder("obj"));
+
+        var (succeeded, engine) = Run(task);
+
+        Assert.True(succeeded, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var desktop = File.ReadAllText(Path.Combine(task.StagingDirectory, "files/share/applications/com.example.Notes.desktop"));
+        Assert.Contains("\nExec=Notes --spar-open %U\n", desktop, StringComparison.Ordinal);
+        Assert.Contains("\nMimeType=x-scheme-handler/sqltool;", desktop, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(task.StagingDirectory, "files/share/mime/packages/com.example.Notes.xml")));
+    }
+
+    [Fact]
     public void The_metainfo_file_names_the_app_its_developer_its_licence_and_its_release()
     {
         var task = Layout(Publication(), Folder("staging"));

@@ -7,6 +7,9 @@
 Spar | Spar.AppWindows.ModalResult.<Dismissed>k__BackingField | readonly | An immutable record of no value, made once, shared by every dismissed modal.
 Spar | Spar.AppWindows.MenuItem.<Separator>k__BackingField | readonly | An immutable record of a separator, made once, shared by every menu.
 Spar | Spar.ShellOptions.Letters | readonly | A constant set of the characters an extension may hold, built once, never written.
+Spar | Spar.RegistrationRules.ReservedSchemes | readonly | A fixed list of the schemes the system or the browser owns, filled once, never written.
+Spar | Spar.RegistrationRules.ReservedSchemePrefixes | readonly | A fixed list of the scheme prefixes Windows owns, filled once, never written.
+Spar | Spar.RegistrationRules.RefusedExtensions | readonly | A fixed list of the file types no app may declare, filled once, never written.
 Spar | Spar.TrayEntry.Separator | readonly | An immutable record: the tray menu's separator, compared by reference.
 Spar | Spar.AppWindows.TitleBarLayout.<Empty>k__BackingField | readonly | An immutable layout of no rectangles, made once, shared by every window before its page posts one.
 Spar | Spar.AppWindows.PlacementStore.Quiet | readonly | A fixed delay (500 ms), a value type set once, never written.
@@ -345,6 +348,9 @@ Spar.Testing | Spar.Testing.SparWindow.DefaultTimeout | readonly | A TimeSpan co
 # No static fields besides compiler data.
 
 # Spar.Generator (runs inside the compiler, for every project at once)
+Spar.Generator | Spar.RegistrationRules.ReservedSchemes | readonly | A fixed list of the schemes the system or the browser owns, filled once, never written.
+Spar.Generator | Spar.RegistrationRules.ReservedSchemePrefixes | readonly | A fixed list of the scheme prefixes Windows owns, filled once, never written.
+Spar.Generator | Spar.RegistrationRules.RefusedExtensions | readonly | A fixed list of the file types no app may declare, filled once, never written.
 Spar.Generator | Spar.Generator.ClientNames.LowerName | readonly | A compiled Regex, thread-safe.
 Spar.Generator | Spar.Generator.ClientNames.TypeName | readonly | A compiled Regex, thread-safe.
 Spar.Generator | Spar.Generator.ClientNames.ModuleNames | readonly | A set filled once, read only.
@@ -398,6 +404,7 @@ Spar.Generator | Spar.Generator.Descriptors.WindowColours | readonly | An immuta
 Spar.Generator | Spar.Generator.Descriptors.WindowKinds | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.BackendActions | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.TrayIcon | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.Registration | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.PageSecurityAnalysis.ReportNames | readonly | The CspReports member names by value, filled once, read only.
 Spar.Generator | Spar.Generator.WindowColorsAnalysis.Colour | readonly | A compiled Regex: thread-safe, keeps no state between matches.
 Spar.Generator | Spar.Generator.WindowKindsAnalysis.Name | readonly | A compiled Regex: thread-safe, keeps no state between matches.
@@ -408,6 +415,7 @@ Spar.Sdk.Tasks | Spar.Hosting.SparContentTypes.ByExtension | readonly | The runt
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ClientDocs.KeyFormat | readonly | An immutable SymbolDisplayFormat.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ContractSource.ReferenceCache | readonly | A ConcurrentDictionary of metadata references keyed by file path, time and size (decision "Client step"): thread-safe, and a key names one file's bytes, so projects may share entries.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.Crc32.Table | readonly | PNG's CRC table, filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.RegistrationFacts.<None>k__BackingField | readonly | An immutable record of no schemes and no file types, made once, shared by every package step.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.IconFile.Sizes | readonly | The icon file's sizes, an array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.ImageScaler.ToLinear | readonly | The sRGB-to-linear table, filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.PngReader.Passes | readonly | Adam7's seven passes, an array filled once, read only.

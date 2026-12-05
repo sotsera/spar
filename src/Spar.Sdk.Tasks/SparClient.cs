@@ -81,6 +81,12 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
     /// </summary>
     public string TrayIconFile { get; set; } = "";
 
+    /// <summary>
+    /// The file the link schemes and file types go in, for the package steps (<see cref="Packages.RegistrationFacts"/>):
+    /// empty when the app declares none. Written only when it changes.
+    /// </summary>
+    public string RegistrationFile { get; set; } = "";
+
     public override bool Execute()
     {
         var project = TaskEnvironment.GetAbsolutePath(ProjectDirectory);
@@ -117,6 +123,7 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
         var layout = ClientLayout.Plan(read.Contracts);
         WriteSnapshot(layout);
         WriteTrayIcon(read.TrayIcon);
+        WriteRegistration(read.Registration);
 
         var output = TaskEnvironment.GetAbsolutePath(OutputDirectory);
         Directory.CreateDirectory(output);
@@ -166,10 +173,6 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
             message);
     }
 
-    /// <summary>
-    /// Writes the expected snapshot on every run: it is one of the step's Outputs, so its time must be this run's. It is
-    /// the variant's own file, so no other build writes it.
-    /// </summary>
     private void WriteTrayIcon(string? icon)
     {
         if (TrayIconFile.Length == 0)
@@ -177,8 +180,36 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
             return;
         }
 
-        var path = TaskEnvironment.GetAbsolutePath(TrayIconFile);
-        var text = (icon ?? "") + "\n";
+        WriteIfChanged(TaskEnvironment.GetAbsolutePath(TrayIconFile), (icon ?? "") + "\n");
+    }
+
+    private void WriteRegistration(Spar.Generator.RegistrationRead? registration)
+    {
+        if (RegistrationFile.Length == 0)
+        {
+            return;
+        }
+
+        var facts = registration is null
+            ? Packages.RegistrationFacts.None
+            : new Packages.RegistrationFacts(registration.Schemes, registration.FileTypes);
+        WriteIfChanged(TaskEnvironment.GetAbsolutePath(RegistrationFile), facts.Write());
+    }
+
+    /// <summary>
+    /// Writes the expected snapshot on every run: it is one of the step's Outputs, so its time must be this run's. It is
+    /// the variant's own file, so no other build writes it.
+    /// </summary>
+    private void WriteSnapshot(ClientLayout layout)
+    {
+        var path = TaskEnvironment.GetAbsolutePath(SnapshotFile);
+        Directory.CreateDirectory(new AbsolutePath(Path.GetDirectoryName(path.Value)!));
+        File.WriteAllText(path, ContractSnapshot.Text(ProjectName, layout.Contracts));
+    }
+
+    /// <summary>Writes <paramref name="text"/> unless the file already holds it, so its time changes only with it.</summary>
+    private static void WriteIfChanged(AbsolutePath path, string text)
+    {
         if (File.Exists(path) && File.ReadAllText(path) == text)
         {
             return;
@@ -186,12 +217,5 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
 
         Directory.CreateDirectory(new AbsolutePath(Path.GetDirectoryName(path.Value)!));
         File.WriteAllText(path, text);
-    }
-
-    private void WriteSnapshot(ClientLayout layout)
-    {
-        var path = TaskEnvironment.GetAbsolutePath(SnapshotFile);
-        Directory.CreateDirectory(new AbsolutePath(Path.GetDirectoryName(path.Value)!));
-        File.WriteAllText(path, ContractSnapshot.Text(ProjectName, layout.Contracts));
     }
 }

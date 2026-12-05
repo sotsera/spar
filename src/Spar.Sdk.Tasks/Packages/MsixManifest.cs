@@ -14,7 +14,8 @@ internal sealed record MsixFacts(
     string Description,
     string Version,
     string Architecture,
-    string Executable);
+    string Executable,
+    RegistrationFacts Registration);
 
 /// <summary>
 /// The MSIX manifest Spar writes (decisions "MSIX needs Windows 11; Windows 10 gets the MSI or the bare executable" and
@@ -40,6 +41,7 @@ internal static partial class MsixManifest
 
     private const string Foundation = "http://schemas.microsoft.com/appx/manifest/foundation/windows10";
     private const string Uap = "http://schemas.microsoft.com/appx/manifest/uap/windows10";
+    private const string Uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
     private const string Restricted = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
     private const string Virtualization = "http://schemas.microsoft.com/appx/manifest/virtualization/windows10";
 
@@ -100,9 +102,10 @@ internal static partial class MsixManifest
             xml.WriteStartDocument();
             xml.WriteStartElement("Package", Foundation);
             xml.WriteAttributeString("xmlns", "uap", null, Uap);
+            xml.WriteAttributeString("xmlns", "uap3", null, Uap3);
             xml.WriteAttributeString("xmlns", "rescap", null, Restricted);
             xml.WriteAttributeString("xmlns", "virtualization", null, Virtualization);
-            xml.WriteAttributeString("IgnorableNamespaces", "uap rescap virtualization");
+            xml.WriteAttributeString("IgnorableNamespaces", "uap uap3 rescap virtualization");
 
             xml.WriteStartElement("Identity", Foundation);
             xml.WriteAttributeString("Name", PackageName(facts.AppId));
@@ -175,7 +178,54 @@ internal static partial class MsixManifest
         xml.WriteAttributeString("Square44x44Logo", Logos[1].File);
         xml.WriteEndElement();
 
+        WriteExtensions(xml, facts);
+
         xml.WriteEndElement();
+        xml.WriteEndElement();
+    }
+
+    /// <summary>
+    /// The link schemes and file types (<c>docs/app-model.md</c> 3.24): <c>uap3:Protocol</c> and
+    /// <c>uap3:FileTypeAssociation</c>, whose <c>Parameters</c> start the executable with Spar's own argument and one
+    /// link or path, as the MSI's keys do; one process per file (<c>MultiSelectModel</c> <c>Document</c>), handed to the
+    /// running instance. An MSIX cannot make itself a type's default program: Windows asks the user.
+    /// </summary>
+    private static void WriteExtensions(XmlWriter xml, MsixFacts facts)
+    {
+        if (facts.Registration.IsEmpty)
+        {
+            return;
+        }
+
+        xml.WriteStartElement("Extensions", Foundation);
+        foreach (var scheme in facts.Registration.Schemes)
+        {
+            xml.WriteStartElement("uap", "Extension", Uap);
+            xml.WriteAttributeString("Category", "windows.protocol");
+            xml.WriteStartElement("uap3", "Protocol", Uap3);
+            xml.WriteAttributeString("Name", scheme);
+            xml.WriteAttributeString("Parameters", "--spar-link \"%1\"");
+            xml.WriteElementString("uap", "DisplayName", Uap, facts.DisplayName);
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+
+        foreach (var type in facts.Registration.FileTypes)
+        {
+            xml.WriteStartElement("uap", "Extension", Uap);
+            xml.WriteAttributeString("Category", "windows.fileTypeAssociation");
+            xml.WriteStartElement("uap3", "FileTypeAssociation", Uap3);
+            xml.WriteAttributeString("Name", type.Extension[1..]);
+            xml.WriteAttributeString("Parameters", "--spar-file \"%1\"");
+            xml.WriteAttributeString("MultiSelectModel", "Document");
+            xml.WriteElementString("uap", "DisplayName", Uap, type.Description);
+            xml.WriteStartElement("uap", "SupportedFileTypes", Uap);
+            xml.WriteElementString("uap", "FileType", Uap, type.Extension);
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+
         xml.WriteEndElement();
     }
 

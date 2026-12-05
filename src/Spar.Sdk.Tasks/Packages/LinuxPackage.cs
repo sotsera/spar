@@ -19,7 +19,8 @@ internal sealed record LinuxFacts(
     string RpmArchitecture,
     string Executable,
     bool HasIcon,
-    IReadOnlyList<string> Categories);
+    IReadOnlyList<string> Categories,
+    RegistrationFacts Registration);
 
 /// <summary>
 /// The files Spar writes for the app's deb and rpm (decisions "M4a's decide-first questions", item 3, and "The
@@ -92,10 +93,10 @@ internal static partial class LinuxPackage
     /// <summary>
     /// The desktop file: the app's name and description, <paramref name="exec"/> (an <see cref="ExecArgument"/>: the
     /// executable by full path in the deb and the rpm, which add no command to <c>/usr/bin</c>, and the Flatpak's command,
-    /// which Flatpak rewrites on export), its icon by name, the app id as the window class GTK reports, and its menu
-    /// categories.
+    /// which Flatpak rewrites on export), its icon by name, the app id as the window class GTK reports, its menu
+    /// categories, and the link schemes and file types it opens (<see cref="LinuxRegistration"/>).
     /// </summary>
-    public static byte[] WriteDesktopFile(string appId, string name, string description, string exec, bool hasIcon, IReadOnlyList<string> categories)
+    public static byte[] WriteDesktopFile(string appId, string name, string description, string exec, bool hasIcon, IReadOnlyList<string> categories, IReadOnlyList<string> mimeTypes)
     {
         var text = new StringBuilder();
         text.Append("[Desktop Entry]\n");
@@ -106,7 +107,8 @@ internal static partial class LinuxPackage
             text.Append("Comment=").Append(DesktopText(description)).Append('\n');
         }
 
-        text.Append("Exec=").Append(DesktopText(exec)).Append('\n');
+        var opens = mimeTypes.Count > 0 ? LinuxRegistration.OpenArguments : "";
+        text.Append("Exec=").Append(DesktopText(exec + opens)).Append('\n');
         if (hasIcon)
         {
             text.Append("Icon=").Append(appId).Append('\n');
@@ -115,6 +117,11 @@ internal static partial class LinuxPackage
         text.Append("Terminal=false\n");
         text.Append("StartupWMClass=").Append(appId).Append('\n');
         text.Append("Categories=").Append(string.Join(';', categories)).Append(";\n");
+        if (mimeTypes.Count > 0)
+        {
+            text.Append("MimeType=").Append(string.Join(';', mimeTypes)).Append(";\n");
+        }
+
         return Encoding.UTF8.GetBytes(text.ToString());
     }
 

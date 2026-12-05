@@ -92,7 +92,8 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
   - the window kinds, whose names become a TypeScript union in `@spar/app/windows` (6.7);
   - the C# actions' ids, labels and shortcuts, which become `backendActions` in `@spar/app/actions` (6.4);
   - the tray's icon, a PNG the build embeds in the app (3.5);
-  - the window colours (plan 3d).
+  - the window colours (plan 3d);
+  - the link schemes and file types, which every package registers (3.24).
 - **Run at start-up, so ordinary values are fine:** every other configuration call runs when the app starts and may use run-time values. The example does so with `spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")))` and with the tray menu's lambda. `spar.ResolveFolders()` gives the configuration the folders the app's services will get, for what it builds itself (3.13).
 
 File `SqlTool/Program.cs`:
@@ -150,6 +151,13 @@ var app = SparApplication.Create(args, spar =>
 
     // File types the app may open with their default program; nothing opens by default (6.6). Decided.
     spar.Shell(s => s.AllowOpening(".csv", ".pdf"));
+
+    // Links that open the tool (sqltool:…), and the files it opens from Explorer or the file manager, listed in every
+    // package: its own recipes as their default program, SQL scripts only in "Open with" (3.24). Built in M4b step 2.
+    spar.DeepLinks(d => d.Scheme("sqltool"));
+    spar.FileTypes(f => f
+        .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
+        .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
 
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
@@ -1454,6 +1462,19 @@ public static class RecipeUpgrade
 - **Data a newer version left** stops the start with the start-up message and exit code 12, without reading or writing the app's data: an older version may not read what a newer one wrote, and writing it could lose what the newer one keeps. `spar.AllowDowngrade()` lets the older version start; the record keeps the newer version, so going back to it runs no upgrade.
 - **What Spar keeps as it is:** the browser profile (cookies, storage and cache), and the settings files, which have versions of their own (3.19). New data, with no record, records this version and runs no hook. A record that cannot be read is set aside as `app-version.json.unreadable-<time>` with a log line, and the app starts as on new data. A `Version` Spar cannot compare (more than four numbers) is logged, and nothing is checked or recorded.
 - **Tests:** `options.DataVersion = "1.0.0"` in `SparTestApp.StartAsync` records a version before the app starts, so a test runs the app's upgrade from it; a failed upgrade or a newer version's data makes `StartAsync` throw `SparStartupException`, whose `Problem` and `ExitCode` are the desktop run's.
+
+### 3.24 Links and file types
+
+**Decided** (decisions "M4b's decide-first questions", items 3, 4 and 7, and "The registration spike's proposals"). The declarations and the packages are built in M4b step 2; how a link or a file reaches the app, `spar.OnOpen`, comes in step 3. The SQL tool declares the `sqltool` scheme, so a link such as `sqltool:recipe/nightly` in a wiki page or an email opens it, and two file types, in `Program.cs` (section 2).
+
+- **Read by the build:** `DeepLinks` and `FileTypes` are each a statement of its own directly in `Create`, with constant values, as the window kinds are, so every package lists the same schemes and types. A call elsewhere, a value that is not a constant, or a name the rules below refuse is SPAR113 at its place.
+- **A scheme** is lower-case ASCII: a letter, then letters, digits, `+`, `-` or `.`, 2 to 63 characters in all. Schemes the system or the browser owns are refused: `http`, `https`, `file`, `ftp`, `ws`, `wss`, `mailto`, `tel`, `sms`, `data`, `blob`, `about`, `javascript`, `vbscript`, `view-source`, `urn`, `res`, `shell`, `search`, `spar`, and every `ms-…` and `microsoft-…` scheme. Use one that names the app.
+- **A file type** is a dot and 1 to 30 lower-case ASCII letters and digits (`.tar.gz` is not one), with the description Explorer and the file manager show. Types the system runs itself or that point to other programs (`.exe`, `.bat`, `.msi`, `.lnk`, `.url`, `.desktop` and the like) are refused.
+- **"Open with" by default:** a type is offered in "Open with", and opens in the app at once when no other program handles it. `Default()` asks to be its default program: the MSI sets it, and so does the bare executable's own registration (M4b step 4); Windows still keeps a program the user chose, and an MSIX cannot set it, so Windows asks the user. On Linux the desktop environment chooses among the programs that list the type.
+- **The MIME type on Linux** is `application/x-<app id>-<extension>`, in lower case without the dot (`application/x-com.example.sqltool-sqlrecipe`), and the packages define it, with the description and the app's icon, through a shared-mime-info file. `MimeType("application/sql")` names a type the system already defines instead; Spar then defines nothing for it.
+- **What each package registers:** the MSIX manifest lists the scheme and the types; the MSI writes them under `HKMU\Software\Classes` and removes them when it is removed; the deb, the rpm and the Flatpak list them in the desktop file's `MimeType` and install the shared-mime-info file. The icon of a type is the app's icon. The bare executable registers them only when it opts in (step 4).
+- **Spar's own arguments:** a link starts the app as `--spar-link "<link>"` and a file as `--spar-file "<path>"`, one per launch, on Windows, and as `--spar-open <link or file URI>…` on Linux, where a desktop file has one placeholder for both. They never mix with the app's own arguments: `OnRelaunch` (3.14) keeps those.
+- **Untrusted input:** any web page can open a link with the app's scheme and any file can be named. Spar checks only that the scheme is declared and the file exists; what the link or the file asks for is the app's to check.
 
 ## 5. The generated TypeScript
 

@@ -1,0 +1,84 @@
+namespace Spar;
+
+public sealed partial class SparBuilder
+{
+    internal DeepLinkOptions DeepLinkOptions { get; } = new();
+
+    internal FileTypesOptions FileTypesOptions { get; } = new();
+
+    /// <summary>The link schemes that open the app; read by the build, so constants only.</summary>
+    public SparBuilder DeepLinks(Action<DeepLinkOptions> configure)
+    {
+        configure(DeepLinkOptions);
+        return this;
+    }
+
+    /// <summary>The file types that open the app; read by the build, so constants only.</summary>
+    public SparBuilder FileTypes(Action<FileTypesOptions> configure)
+    {
+        configure(FileTypesOptions);
+        return this;
+    }
+}
+
+/// <summary>The link schemes that open the app.</summary>
+public sealed class DeepLinkOptions
+{
+    private readonly List<string> _schemes = [];
+
+    internal DeepLinkOptions()
+    {
+    }
+
+    /// <summary>A scheme, lower-case, without the ':'; schemes the system or the browser owns are refused.</summary>
+    public DeepLinkOptions Scheme(string scheme)
+    {
+        _schemes.Add(scheme);
+        return this;
+    }
+}
+
+/// <summary>The file types that open the app.</summary>
+public sealed class FileTypesOptions
+{
+    private readonly List<(string Extension, string Description, FileTypeOptions Options)> _types = [];
+
+    internal FileTypesOptions()
+    {
+    }
+
+    /// <summary>A file type, offered in "Open with" unless its options ask to be the default program.</summary>
+    public FileTypesOptions Add(string extension, string description, Action<FileTypeOptions>? configure = null)
+    {
+        var options = new FileTypeOptions();
+        configure?.Invoke(options);
+        _types.Add((extension, description, options));
+        return this;
+    }
+}
+
+/// <summary>The options of one file type.</summary>
+public sealed class FileTypeOptions
+{
+    internal FileTypeOptions()
+    {
+    }
+
+    internal bool IsDefault { get; private set; }
+
+    internal string? Mime { get; private set; }
+
+    /// <summary>Asks to be the type's default program.</summary>
+    public FileTypeOptions Default()
+    {
+        IsDefault = true;
+        return this;
+    }
+
+    /// <summary>A MIME type the system already defines, for Linux.</summary>
+    public FileTypeOptions MimeType(string mimeType)
+    {
+        Mime = mimeType;
+        return this;
+    }
+}

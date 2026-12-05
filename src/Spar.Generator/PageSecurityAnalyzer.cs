@@ -26,6 +26,7 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
         Descriptors.WindowKinds,
         Descriptors.BackendActions,
         Descriptors.TrayIcon,
+        Descriptors.Registration,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -71,6 +72,11 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
                     context.ReportDiagnostic(problem);
                 }
 
+                foreach (var problem in RegistrationAnalysis.Read(invocation, context.SemanticModel, context.CancellationToken).Problems)
+                {
+                    context.ReportDiagnostic(problem);
+                }
+
                 break;
             case "Background" when isApp.Value:
                 if (WindowColorsAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } colours)
@@ -99,6 +105,13 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
                 if (TrayIconAnalysis.Problem(invocation, context.SemanticModel, context.CancellationToken, ref first) is { } icon)
                 {
                     context.ReportDiagnostic(icon);
+                }
+
+                break;
+            case "DeepLinks" or "FileTypes" when isApp.Value:
+                if (RegistrationAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } registration)
+                {
+                    context.ReportDiagnostic(registration);
                 }
 
                 break;

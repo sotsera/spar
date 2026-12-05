@@ -21,8 +21,9 @@ internal sealed record ClientInputs(
 internal sealed record ClientContract(ContractModel Model, string SourceFile, ClientDocs Docs);
 
 /// <summary>
-/// The valid contracts, the page security, the window colours, the window kinds and the C# actions Program.cs declares (null without a
-/// Create call), and every problem the analysis found: the same diagnostics the analyzers report.
+/// The valid contracts; the page security, the window colours, the window kinds, the C# actions, the tray icon and the
+/// link schemes and file types Program.cs declares (null without a Create call); and every problem the analysis found:
+/// the same diagnostics the analyzers report.
 /// </summary>
 internal sealed record ContractRead(
     IReadOnlyList<ClientContract> Contracts,
@@ -31,7 +32,8 @@ internal sealed record ContractRead(
     WindowColorsModel? WindowColors = null,
     IReadOnlyList<WindowKindName>? WindowKinds = null,
     IReadOnlyList<BackendActionName>? Actions = null,
-    string? TrayIcon = null);
+    string? TrayIcon = null,
+    RegistrationRead? Registration = null);
 
 /// <summary>
 /// Reads the project's contracts with the generator's own analysis (decision "D1: Compilation pipeline"), so the page's
@@ -79,6 +81,9 @@ internal static class ContractSource
         // The tray icon's path, for the build to embed the file.
         var trayIcon = TrayIconAnalysis.Find(compilation, cancellationToken);
 
+        // The link schemes and file types, for the packages to register.
+        var registration = RegistrationAnalysis.Find(compilation, cancellationToken);
+
         // Warnings, such as DateTime on the wire, leave the contract valid; the compiler's analyzer reports them.
         var errors = found.All
             .Concat(security?.Problems ?? [])
@@ -86,10 +91,11 @@ internal static class ContractSource
             .Concat(kinds?.Problems ?? [])
             .Concat(actions?.Problems ?? [])
             .Concat(trayIcon.Problems)
+            .Concat(registration?.Problems ?? [])
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .ToList();
         var ordered = contracts.OrderBy(c => c.Model.WireName, StringComparer.Ordinal).ToList();
-        return new ContractRead(ordered, errors, security?.Model, colours?.Model, kinds?.Kinds, actions?.Actions, trayIcon.Path);
+        return new ContractRead(ordered, errors, security?.Model, colours?.Model, kinds?.Kinds, actions?.Actions, trayIcon.Path, registration);
     }
 
     private static CSharpCompilation Compile(ClientInputs inputs, CancellationToken cancellationToken)

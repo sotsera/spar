@@ -51,6 +51,13 @@ var app = SparApplication.Create(args, spar =>
     // File types the app may open with their default program; nothing opens by default (6.6). Decided.
     spar.Shell(s => s.AllowOpening(".csv", ".pdf"));
 
+    // Links that open the tool (sqltool:…), and the files it opens from Explorer or the file manager, listed in every
+    // package: its own recipes as their default program, SQL scripts only in "Open with" (3.24). Built in M4b step 2.
+    spar.DeepLinks(d => d.Scheme("sqltool"));
+    spar.FileTypes(f => f
+        .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
+        .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
+
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));

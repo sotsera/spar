@@ -16,7 +16,8 @@ internal sealed record MsiFacts(
     string Executable,
     string PublishDirectory,
     IReadOnlyList<string> Files,
-    string Icon);
+    string Icon,
+    RegistrationFacts Registration);
 
 /// <summary>
 /// The WiX source and project Spar writes for the app's MSI (decisions "M4a's decide-first questions", item 5, "The MSI
@@ -24,8 +25,9 @@ internal sealed record MsiFacts(
 /// (<c>%LOCALAPPDATA%\Programs\&lt;name&gt;</c>, no administrator rights) and per machine with <c>ALLUSERS=1</c>; its
 /// upgrade code a name-based GUID of the app id, so every version upgrades the last, and a major upgrade on every
 /// version, the same version included; a Start menu shortcut carrying the app id as its AppUserModelID, as the host
-/// sets it for the process. The project builds with the app's own <c>WixToolset.Sdk</c>, imported from its restored
-/// folder, so no restore and none of the app's <c>Directory.Build.*</c> files take part.
+/// sets it for the process; and the link schemes and file types the app declares, under <c>HKMU\Software\Classes</c>.
+/// The project builds with the app's own <c>WixToolset.Sdk</c>, imported from its restored folder, so no restore and
+/// none of the app's <c>Directory.Build.*</c> files take part.
 /// </summary>
 internal static class MsiSource
 {
@@ -137,6 +139,7 @@ internal static class MsiSource
         xml.WriteAttributeString("Id", "App");
         WriteFiles(xml, facts);
         WriteShortcut(xml, facts);
+        WriteRegistration(xml, facts);
         xml.WriteEndElement();
 
         xml.WriteEndElement();
@@ -301,6 +304,99 @@ internal static class MsiSource
         xml.WriteEndElement();
 
         xml.WriteEndElement();
+    }
+
+    /// <summary>
+    /// The link schemes and file types (<c>docs/app-model.md</c> 3.24), as the registration spike registered them, in a
+    /// component of their own whose key path is a value under <c>HKMU</c>, as the shortcut's is. Each scheme and each
+    /// type's ProgID (<c>&lt;app id&gt;.&lt;extension&gt;</c>) starts the executable with Spar's own argument and one link
+    /// or path; a type is offered in "Open with", and is its extension's default program only when the app asks.
+    /// Windows Installer removes every value when the package is removed.
+    /// </summary>
+    private static void WriteRegistration(XmlWriter xml, MsiFacts facts)
+    {
+        if (facts.Registration.IsEmpty)
+        {
+            return;
+        }
+
+        var executable = $"\"[#{ExecutableId}]\"";
+        xml.WriteStartElement("Component", Wix);
+        xml.WriteAttributeString("Id", "Registration");
+        xml.WriteAttributeString("Directory", "INSTALLFOLDER");
+
+        WriteValue(xml, $"Software\\Spar\\{facts.AppId}", "Registration", "1", keyPath: true);
+        foreach (var scheme in facts.Registration.Schemes)
+        {
+            var key = $"Software\\Classes\\{scheme}";
+            WriteValue(xml, key, null, $"URL:{Formatted(facts.Name)}");
+            WriteValue(xml, key, "URL Protocol", "");
+            WriteValue(xml, key + "\\DefaultIcon", null, executable + ",0");
+            WriteValue(xml, key + "\\shell\\open\\command", null, $"{executable} --spar-link \"%1\"");
+        }
+
+        foreach (var type in facts.Registration.FileTypes)
+        {
+            var progId = ProgId(facts.AppId, type.Extension);
+            var extensionKey = $"Software\\Classes\\{type.Extension}";
+            WriteValue(xml, extensionKey + "\\OpenWithProgids", progId, "");
+            if (type.IsDefault)
+            {
+                WriteValue(xml, extensionKey, null, progId);
+            }
+
+            var key = $"Software\\Classes\\{progId}";
+            WriteValue(xml, key, null, Formatted(type.Description));
+            WriteValue(xml, key, "AppUserModelID", facts.AppId);
+            WriteValue(xml, key + "\\DefaultIcon", null, executable + ",0");
+            WriteValue(xml, key + "\\shell\\open", "MultiSelectModel", "Document");
+            WriteValue(xml, key + "\\shell\\open\\command", null, $"{executable} --spar-file \"%1\"");
+        }
+
+        xml.WriteEndElement();
+    }
+
+    /// <summary>The ProgID of a declared file type: the app id and the extension without its dot.</summary>
+    public static string ProgId(string appId, string extension) => appId + "." + extension[1..];
+
+    /// <summary>A string value under <c>HKMU</c>; <paramref name="name"/> null for the key's default value.</summary>
+    private static void WriteValue(XmlWriter xml, string key, string? name, string value, bool keyPath = false)
+    {
+        xml.WriteStartElement("RegistryValue", Wix);
+        xml.WriteAttributeString("Root", "HKMU");
+        xml.WriteAttributeString("Key", key);
+        if (name is not null)
+        {
+            xml.WriteAttributeString("Name", name);
+        }
+
+        xml.WriteAttributeString("Type", "string");
+        xml.WriteAttributeString("Value", Text(value));
+        if (keyPath)
+        {
+            xml.WriteAttributeString("KeyPath", "yes");
+        }
+
+        xml.WriteEndElement();
+    }
+
+    /// <summary>Text a registry value holds as it is: Windows Installer would otherwise read <c>[…]</c> and <c>{…}</c> in it.</summary>
+    private static string Formatted(string value)
+    {
+        var escaped = new StringBuilder(value.Length);
+        foreach (var c in value)
+        {
+            if (c is '[' or ']' or '{' or '}')
+            {
+                escaped.Append("[\\").Append(c).Append(']');
+            }
+            else
+            {
+                escaped.Append(c);
+            }
+        }
+
+        return escaped.ToString();
     }
 
     private static void WriteProperty(XmlWriter xml, string id, string value)

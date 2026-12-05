@@ -248,7 +248,7 @@
     <SparMsixLayout PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparMsixStaging)" Executable="$(_SparPackageExecutable)"
                     Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Publisher="$(SparMsixPublisher)"
                     Company="$(_SparProjectCompany)" Description="$(_SparProjectDescription)" FileVersion="$(FileVersion)"
-                    RuntimeIdentifier="$(RuntimeIdentifier)" />
+                    RuntimeIdentifier="$(RuntimeIdentifier)" RegistrationFile="$(SparRegistrationFile)" />
     <MakeDir Directories="$(SparPackagesDirectory)" />
     <Exec Command="&quot;@(_SparMakeAppx)&quot; pack /o /d &quot;$(_SparMsixStaging.TrimEnd('\'))&quot; /p &quot;$(_SparMsixPackage)&quot;"
           StandardOutputImportance="low" />
@@ -270,7 +270,8 @@
     <SparMsiSource PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparMsiStaging)" WixSdk="$(PkgWixToolset_Sdk)"
                    OutputName="$(_SparPackageName)" Executable="$(_SparPackageExecutable)" IconFile="$(SparAppIconFile)"
                    AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
-                   Description="$(_SparProjectDescription)" FileVersion="$(FileVersion)" RuntimeIdentifier="$(RuntimeIdentifier)">
+                   Description="$(_SparProjectDescription)" FileVersion="$(FileVersion)" RuntimeIdentifier="$(RuntimeIdentifier)"
+                   RegistrationFile="$(SparRegistrationFile)">
       <Output TaskParameter="Project" PropertyName="_SparMsiProject" />
       <Output TaskParameter="Package" PropertyName="_SparMsiBuilt" />
     </SparMsiSource>
@@ -293,7 +294,8 @@
     <SparLinuxLayout PublishDirectory="$(PublishDir)" StagingDirectory="$(_SparLinuxStaging)" Executable="$(_SparPackageExecutable)"
                      Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
                      Description="$(_SparProjectDescription)" Version="$(Version)" License="$(PackageLicenseExpression)"
-                     Categories="$(SparAppCategories)" RuntimeIdentifier="$(RuntimeIdentifier)">
+                     Categories="$(SparAppCategories)" RuntimeIdentifier="$(RuntimeIdentifier)"
+                     RegistrationFile="$(SparRegistrationFile)">
       <Output TaskParameter="Root" PropertyName="_SparLinuxRoot" />
       <Output TaskParameter="Spec" PropertyName="_SparRpmSpec" />
     </SparLinuxLayout>
@@ -343,7 +345,8 @@
                        Icon="$(SparAppIcon)" AppId="$(SparAppId)" AppName="$(SparAppName)" Company="$(_SparProjectCompany)"
                        Description="$(_SparProjectDescription)" Version="$(Version)" License="$(PackageLicenseExpression)"
                        Categories="$(SparAppCategories)" RuntimeVersion="$(SparFlatpakRuntimeVersion)"
-                       Permissions="$(SparFlatpakPermissions)" RuntimeIdentifier="$(RuntimeIdentifier)">
+                       Permissions="$(SparFlatpakPermissions)" RuntimeIdentifier="$(RuntimeIdentifier)"
+                       RegistrationFile="$(SparRegistrationFile)">
       <Output TaskParameter="Manifest" PropertyName="_SparFlatpakManifest" />
       <Output TaskParameter="Architecture" PropertyName="_SparFlatpakBuiltArchitecture" />
     </SparFlatpakLayout>

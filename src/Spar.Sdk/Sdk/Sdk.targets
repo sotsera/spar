@@ -659,6 +659,8 @@
     <SparClientStamp>$(IntermediateOutputPath)spar-client.stamp</SparClientStamp>
     <!-- The tray icon's path in the project as the client step read it from Program.cs; empty without a tray. -->
     <SparTrayIconFile>$(IntermediateOutputPath)spar-tray-icon.txt</SparTrayIconFile>
+    <!-- The link schemes and file types the client step read from Program.cs, for the package steps; empty without any. -->
+    <SparRegistrationFile>$(IntermediateOutputPath)spar-registration.txt</SparRegistrationFile>
     <!-- The SDK's version, an input of the client step (plan section 1), in the package's sparSdk field; 0.0.0 from source. -->
     <SparClientVersion Condition="'$(SparSdkVersion)' != ''">$(SparSdkVersion)</SparClientVersion>
     <SparClientVersion Condition="'$(SparClientVersion)' == ''">0.0.0</SparClientVersion>
@@ -706,7 +708,7 @@
       <_SparClientInventoryLine Include="contracts=$(SparContractAssemblies)" />
       <_SparClientInventoryLine Include="sdk=$(SparClientVersion)" />
       <_SparClientInventoryLine Include="telemetry=$(SparPageTelemetry)" />
-      <FileWrites Include="$(SparClientInventory);$(SparClientStamp);$(SparTrayIconFile)" />
+      <FileWrites Include="$(SparClientInventory);$(SparClientStamp);$(SparTrayIconFile);$(SparRegistrationFile)" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(SparClientInventory)" Lines="@(_SparClientInventoryLine)"
@@ -715,6 +717,7 @@
     <!-- The package's files change only when their content does, so they cannot be Outputs; a deleted one reruns the step. -->
     <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparClientDirectory)package.json')" />
     <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparTrayIconFile)')" />
+    <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparRegistrationFile)')" />
   </Target>
 
   <Target Name="SparClient"
@@ -736,7 +739,8 @@
                 SdkVersion="$(SparClientVersion)"
                 ProjectFile="$(MSBuildProjectFullPath)"
                 PageTelemetry="$(SparPageTelemetry)"
-                TrayIconFile="$(SparTrayIconFile)" />
+                TrayIconFile="$(SparTrayIconFile)"
+                RegistrationFile="$(SparRegistrationFile)" />
 
     <Touch Files="$(SparClientStamp)" AlwaysCreate="true" />
   </Target>
