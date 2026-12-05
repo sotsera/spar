@@ -20,7 +20,7 @@ internal sealed record NotificationsDeclaration(bool Declared);
 
 /// <summary>
 /// Spar's <see cref="INotifications"/>: the app's declaration and the fields' rules, then the host's notifications. A
-/// host without any (a page in a browser during development, Linux before M4b step 6) answers
+/// host without any (a page in a browser during development) answers
 /// <see cref="NotificationError.Failed"/>.
 /// </summary>
 internal sealed class SparNotifications(NotificationsDeclaration declaration, INativeNotifications? native = null) : INotifications

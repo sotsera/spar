@@ -22,15 +22,22 @@ internal static class OpenArguments
     /// </summary>
     public const string ToastActivated = ToastActivatorId.Argument;
 
+    /// <summary>
+    /// What D-Bus starts the app with on Linux when a click on a notification inside a Flatpak finds it not running
+    /// (the Flatpak's exported <c>&lt;app id&gt;.service</c>): the click itself arrives through D-Bus, so the launch
+    /// carries nothing for the app. The Flatpak's build step writes the same text.
+    /// </summary>
+    public const string DBusActivated = "--spar-dbus-activated";
+
     /// <summary>The requests of a launch with Spar's arguments; null when the arguments are the app's own.</summary>
     public static OpenLaunch? Read(IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyList<string> schemes, bool isFirstLaunch)
     {
-        if (arguments.Count == 0 || arguments[0] is not (Link or File or Open or ToastActivated))
+        if (arguments.Count == 0 || arguments[0] is not (Link or File or Open or ToastActivated or DBusActivated))
         {
             return null;
         }
 
-        if (arguments[0] == ToastActivated)
+        if (arguments[0] is ToastActivated or DBusActivated)
         {
             return new OpenLaunch([], 0);
         }

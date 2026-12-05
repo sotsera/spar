@@ -113,6 +113,11 @@ public sealed class SparFlatpakLayout : MSBuildTask, IMultiThreadableTask
 
         var metainfo = FlatpakPackage.WriteMetainfo(facts, DateOnly.FromDateTime(DateTime.UtcNow));
         bytes += LinuxTree.WriteFile(LinuxTree.Under(files, $"/share/metainfo/{facts.AppId}.metainfo.xml"), metainfo);
+        if (facts.Registration.Notifications)
+        {
+            var service = FlatpakPackage.WriteDBusService(facts.AppId, facts.Executable);
+            bytes += LinuxTree.WriteFile(LinuxTree.Under(files, $"/share/dbus-1/services/{facts.AppId}.service"), service);
+        }
         if (image is not null)
         {
             foreach (var size in LinuxPackage.IconSizes.Where(size => size <= image.Width))

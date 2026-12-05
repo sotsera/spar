@@ -7112,3 +7112,52 @@ Afterwards, on the commit of this step, the Linux lane in WSL (Ubuntu 24.04; `en
 chromium and test): 2,115 passed, 363 skipped, and 33 failed, every one a window or black-box test of the Notebook that
 needs Xvfb, which this distribution lacks (as for step 4); the static-state test, `Spar.Tests`, `WireShapes.Tests` and
 `AppModel.Tests` passed.
+
+## 2026-12-05, M4b step 6: notifications on Linux
+
+Built as decided (decision "The registration spike's proposals", items 8 to 10; `docs/app-model.md` 3.26), with the
+shape, rules and queue of step 5. The choices the decisions left open, for review:
+1. **Which way:** the portal inside a Flatpak (`/.flatpak-info`), the notification server's `Notify` everywhere else,
+   chosen once at start. No fallback from one to the other: the sandbox refuses `Notify` (the spike), and outside a
+   Flatpak the portal finds no app id for a host process without systemd.
+2. **`Notify`'s fields:** the app's name as people see it (`RegistrationSetup.Name`), no icon name (the server takes the
+   icon from the `desktop-entry` hint, the app's channel id), the title, the body, and the server's own timeout. The
+   server's `GetCapabilities` is read once: the body's `&`, `<` and `>` become entities only where it reads markup, and
+   the actions (`default` with the title for the body, then `id=…&button=…` with each label) are sent only where it
+   shows them.
+3. **Ids:** the app's id maps to the server's, so a later notification with the same id sends `replaces_id` and
+   `RemoveAsync` calls `CloseNotification`; `NotificationClosed` forgets the pair. A notification without an id is
+   never replaced. Inside a Flatpak the portal takes the app's id itself (a random `spar-…` without one).
+4. **A click outside a Flatpak:** the server's `ActionInvoked`, subscribed from the thread pool so it arrives on the
+   main loop, counts only for a server id this process showed and only with the body's key or a button key naming that
+   same notification; anything else is dropped and logged. The `ActivationToken` that comes before it is handed to the
+   window's `BringForward`, which takes the focus with it. A click after the app exited does nothing, as decided.
+5. **A click inside a Flatpak:** the app exports `org.freedesktop.Application` at its id's path (`.` to `/`, `-` to
+   `_`) and then owns its id's name, both through GDBus without GApplication; every notification's click and buttons
+   use the one action `app.notification`, whose target is `id=…&button=…`, so `ActivateAction` with another action or
+   target is dropped. `Activate` and `Open` only bring the window forward: links and files keep coming through the
+   desktop file's `Exec` and the single instance. The platform data's `activation-token` (or `desktop-startup-id`)
+   goes to the window.
+6. **Started for a click:** the Flatpak exports `share/dbus-1/services/<app id>.service` only when the app declares
+   notifications, with `Exec=/app/bin/<command> --spar-dbus-activated`; that argument, like `-ToastActivated`, gives the
+   app no open request, and the first click of a process it started is `IsFirstLaunch`. No new sandbox permission: a
+   Flatpak may own its own id's name.
+7. **`Unavailable` is never set on Linux:** a notification leaves nothing on the machine, so a black-box run shows them
+   too, on the bus it was given.
+8. **At exit,** after the services, the name is released before the object is unregistered, so a later click finds no
+   owner and D-Bus starts a new process.
+
+Observed, in WSL (Ubuntu 24.04; `docs/evidence/m1c-blackbox/wsl.sh`, steps sync, client, appmodel, build, test and
+window): the non-window suite 2,217 tests, 2,119 passed, 98 skipped, none failed, with the 15 new unit tests of the
+messages and clicks (GLib parsing both texts to `(susssasa{sv}i)` and `(sa{sv})`), the Flatpak's service file (only
+when notifications are declared, `Exec=/app/bin/<command> --spar-dbus-activated`, the desktop file still not
+`DBusActivatable`) and the static-state test. WindowHost's Production executable, in the black box with a fake
+notification server on a private session bus: `Notify` with the desktop entry `com.example.tests.WindowHost`, the body
+and the button as actions; the same id again sent `replaces_id`; the body's click reached `OnNotification` as
+`hello/-` and the button's as `hello/open`; a key Spar did not send was dropped and logged, and a click on an id the
+app never showed ignored; after `NotificationClosed`, the next one was new; the system-services black-box tests passed
+beside it, and the run left no process. On Windows: `Spar.Tests`' open arguments (13, the D-Bus argument opening
+nothing), `Spar.Sdk.Tasks.Tests`' Flatpak tests (24) and the size check. Not yet verified: the portal inside a real
+Flatpak and a click starting the app through the exported service, a real server (dunst) and its buttons (step 7's
+container lane), the activation token taking the focus on a real desktop, and GNOME's and KDE's servers (the user's
+table).

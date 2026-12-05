@@ -58,6 +58,9 @@ internal static partial class FlatpakPackage
         "--system-talk-name=org.freedesktop.login1",
     ];
 
+    /// <summary>The argument the D-Bus service file starts the app with, so it knows D-Bus started it for a click.</summary>
+    public const string DBusActivatedArgument = "--spar-dbus-activated";
+
     /// <summary>The manifest's file name in the staging folder.</summary>
     public static string ManifestFile(string appId) => appId + ".json";
 
@@ -98,6 +101,19 @@ internal static partial class FlatpakPackage
     {
         var version = value.Trim();
         return BranchName().IsMatch(version) ? version : null;
+    }
+
+    /// <summary>
+    /// The session bus's service file for the app's id (decision "The registration spike's proposals", item 8), which
+    /// Flatpak exports when the app declares notifications: a click on one of its notifications after the app exited
+    /// starts it through D-Bus, with <see cref="DBusActivatedArgument"/>. Flatpak rewrites <c>Exec</c> on export, as it
+    /// does the desktop file's. The command is quoted for the service file's shell-like parser when it needs it.
+    /// </summary>
+    public static byte[] WriteDBusService(string appId, string executable)
+    {
+        var command = "/app/bin/" + executable;
+        var quoted = command.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '.' or '_' or '-') ? command : LinuxPackage.ShellQuote(command);
+        return Encoding.UTF8.GetBytes($"[D-BUS Service]\nName={appId}\nExec={quoted} {DBusActivatedArgument}\n");
     }
 
     /// <summary>

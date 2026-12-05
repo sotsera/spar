@@ -574,6 +574,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(new SystemServices.WebKitProcesses());
         builder.Services.TryAddSingleton(RegistrationStore);
         builder.Services.TryAddSingleton(new SystemServices.LauncherEntry(_identity, _log));
+        AddNotifications(builder.Services);
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -603,9 +604,10 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         return running;
     }
 
-    /// <summary>The power and session events and the network status, on the pool once the services exist.</summary>
+    /// <summary>The notifications' clicks, the power and session events and the network status, on the pool once the services exist.</summary>
     private void StartSystemServices(MainLoop ui, SparRunningApp running)
     {
+        StartNotifications(running);
         _network = SystemServices.LinuxNetwork.Start(ui, running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
         _logind = SystemServices.LogindEvents.Start(running.Services.GetRequiredService<Machine.SystemEventHub>(), _log, _title);
     }
@@ -660,6 +662,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             _network?.Stop();
             _logind?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            StopNotifications();
             _log.Step("services disposed");
         }
         catch (Exception exception)

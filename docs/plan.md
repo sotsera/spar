@@ -1359,6 +1359,14 @@ MSIX declares and the MSI installs. The test host records them (`app.Notificatio
 reached it running and started it after it ended. Still open: the same on Linux (step 6), and a click on an installed
 MSIX's and MSI's toast (step 7).
 
+**Step 6, notifications on Linux:** built 2026-12-05 (decision "M4b step 6: notifications on Linux"; `docs/app-model.md`
+3.26). Outside a Flatpak the app calls the notification server's `Notify` with its desktop entry, its buttons as actions
+where the server shows them, and gets a click through `ActionInvoked` while it runs; inside one it calls the
+notification portal and answers `ActivateAction` on its id's bus name, which the Flatpak's exported service file lets
+D-Bus start. WindowHost's executable, in the black box against a fake notification server on a private bus in WSL,
+showed, replaced and closed a notification and got its body's and its button's clicks. Still open: dunst and the
+Flatpak's portal in the exit's container lane (step 7), and GNOME's and KDE's own servers (the user's table).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.

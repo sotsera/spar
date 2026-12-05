@@ -114,6 +114,31 @@ public sealed class FlatpakPackageTests : IDisposable
     }
 
     [Fact]
+    public void Declared_notifications_export_a_D_Bus_service_file_that_starts_the_app_for_a_click()
+    {
+        var task = Layout(Publication(), Folder("staging"));
+        var registration = Path.Combine(Folder("obj"), "spar-registration.txt");
+        File.WriteAllText(registration, new RegistrationFacts([], []) { Notifications = true }.Write());
+        task.RegistrationFile = registration;
+
+        var (succeeded, engine) = Run(task);
+
+        Assert.True(succeeded, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var service = File.ReadAllText(Path.Combine(task.StagingDirectory, "files/share/dbus-1/services/com.example.Notes.service"));
+        Assert.Equal("[D-BUS Service]\nName=com.example.Notes\nExec=/app/bin/Notes --spar-dbus-activated\n", service);
+
+        // The desktop file stays an Exec one: links and files keep arriving through the app's single instance.
+        var desktop = File.ReadAllText(Path.Combine(task.StagingDirectory, "files/share/applications/com.example.Notes.desktop"));
+        Assert.DoesNotContain("DBusActivatable", desktop, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_command_with_a_space_is_quoted_in_the_service_file() =>
+        Assert.Equal(
+            "[D-BUS Service]\nName=com.example.Notes\nExec='/app/bin/My Notes' --spar-dbus-activated\n",
+            System.Text.Encoding.UTF8.GetString(FlatpakPackage.WriteDBusService("com.example.Notes", "My Notes")));
+
+    [Fact]
     public void The_metainfo_file_names_the_app_its_developer_its_licence_and_its_release()
     {
         var task = Layout(Publication(), Folder("staging"));

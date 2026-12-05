@@ -56,6 +56,16 @@ public sealed class OpenArgumentsTests : IDisposable
     }
 
     [Theory]
+    [InlineData("-ToastActivated", "-Embedding")]
+    [InlineData("--spar-dbus-activated")]
+    public void A_launch_for_a_notification_s_click_is_Spar_s_and_opens_nothing(params string[] arguments)
+    {
+        var launch = Read(arguments);
+
+        Assert.Equal((0, 0), (launch.Requests.Count, launch.Ignored));
+    }
+
+    [Theory]
     [InlineData("--spar-link")]
     [InlineData("--spar-file")]
     public void A_windows_argument_takes_exactly_one_item(string flag)
