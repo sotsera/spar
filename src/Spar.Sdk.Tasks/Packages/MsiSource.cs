@@ -17,7 +17,11 @@ internal sealed record MsiFacts(
     string PublishDirectory,
     IReadOnlyList<string> Files,
     string Icon,
-    RegistrationFacts Registration);
+    RegistrationFacts Registration)
+{
+    /// <summary>The PNG the app's notifications show, in the staging folder; empty when it declares none or has no icon.</summary>
+    public string NotificationIcon { get; init; } = "";
+}
 
 /// <summary>
 /// The WiX source and project Spar writes for the app's MSI (decisions "M4a's decide-first questions", item 5, "The MSI
@@ -39,6 +43,11 @@ internal static class MsiSource
 
     /// <summary>The executable's file id, which the shortcut's component does not name (ICE69): it targets the folder's path.</summary>
     private const string ExecutableId = "AppExecutable";
+
+    /// <summary>The notifications' icon, a PNG the package installs beside the executable.</summary>
+    public const string NotificationIconFile = "notification-icon.png";
+
+    private const string NotificationIconId = "NotificationIcon";
 
     private const string Wix = "http://wixtoolset.org/schemas/v4/wxs";
 
@@ -292,6 +301,14 @@ internal static class MsiSource
         xml.WriteAttributeString("Key", "System.AppUserModel.ID");
         xml.WriteAttributeString("Value", facts.AppId);
         xml.WriteEndElement();
+        if (facts.Registration.Notifications)
+        {
+            xml.WriteStartElement("ShortcutProperty", Wix);
+            xml.WriteAttributeString("Key", "System.AppUserModel.ToastActivatorCLSID");
+            xml.WriteAttributeString("Value", ToastActivatorId.For(facts.AppId).ToString("B").ToUpperInvariant());
+            xml.WriteEndElement();
+        }
+
         xml.WriteEndElement();
 
         xml.WriteStartElement("RegistryValue", Wix);
@@ -353,7 +370,46 @@ internal static class MsiSource
             WriteValue(xml, key + "\\shell\\open\\command", null, $"{executable} --spar-file \"%1\"");
         }
 
+        if (facts.Registration.Notifications)
+        {
+            WriteToastActivator(xml, facts, executable);
+        }
+
         xml.WriteEndElement();
+
+        if (facts.NotificationIcon.Length > 0)
+        {
+            xml.WriteStartElement("Component", Wix);
+            xml.WriteAttributeString("Directory", "INSTALLFOLDER");
+            xml.WriteStartElement("File", Wix);
+            xml.WriteAttributeString("Id", NotificationIconId);
+            xml.WriteAttributeString("Name", NotificationIconFile);
+            xml.WriteAttributeString("Source", Text(facts.NotificationIcon));
+            xml.WriteAttributeString("KeyPath", "yes");
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+    }
+
+    /// <summary>
+    /// The notifications' name, icon and activator (decision "The registration spike's proposals", items 1 and 2;
+    /// <c>docs/app-model.md</c> 3.26), as the spike's MSI wrote them: the AppUserModelId key with its
+    /// <c>CustomActivator</c>, and the activator's COM server, the executable with <c>-ToastActivated</c>, under the app
+    /// id's CLSID (<see cref="ToastActivatorId"/>), as the MSIX's and the bare executable's are. The running app finds the
+    /// installer's marker and writes none of these itself.
+    /// </summary>
+    private static void WriteToastActivator(XmlWriter xml, MsiFacts facts, string executable)
+    {
+        var clsid = ToastActivatorId.For(facts.AppId).ToString("B").ToUpperInvariant();
+        var app = $"Software\\Classes\\AppUserModelId\\{facts.AppId}";
+        WriteValue(xml, app, "DisplayName", Formatted(facts.Name));
+        WriteValue(xml, app, "CustomActivator", clsid);
+        if (facts.NotificationIcon.Length > 0)
+        {
+            WriteValue(xml, app, "IconUri", $"[#{NotificationIconId}]");
+        }
+
+        WriteValue(xml, $"Software\\Classes\\CLSID\\{clsid}\\LocalServer32", null, $"{executable} {ToastActivatorId.Argument}");
     }
 
     /// <summary>The ProgID of a declared file type: the app id and the extension without its dot.</summary>

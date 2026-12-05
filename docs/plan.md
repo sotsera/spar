@@ -1350,6 +1350,15 @@ private registry hive and a temporary folder, the test host's in memory, and Win
 black box on both OSes. Still open: the real registry and a standard user (Windows Sandbox), and the app's icon in the
 Linux desktop file (step 7).
 
+**Step 5, notifications on Windows:** built 2026-12-05 (decision "M4b step 5: notifications on Windows";
+`docs/app-model.md` 3.26 and 6.18). `spar.Notifications()` lets C# (`INotifications`) and the page
+(`notifications.show`) show toasts, through hand-written WinRT COM off the UI thread, and `spar.OnNotification` gets a
+click, also when the click started the app, through a COM activator whose keys the bare executable writes on start, the
+MSIX declares and the MSI installs. The test host records them (`app.Notifications`); a black-box run with a moved
+`LOCALAPPDATA` shows none. In Windows Sandbox, WindowHost's executable showed a toast from its page, and a real click
+reached it running and started it after it ended. Still open: the same on Linux (step 6), and a click on an installed
+MSIX's and MSI's toast (step 7).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.

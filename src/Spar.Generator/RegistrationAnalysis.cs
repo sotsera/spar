@@ -11,10 +11,14 @@ namespace Spar.Generator;
 internal sealed record FileTypeRead(string Extension, string Description, bool IsDefault, string? MimeType);
 
 /// <summary>The link schemes and file types one <c>Create</c> call declares, in order, and the located problems found reading them.</summary>
-internal sealed record RegistrationRead(IReadOnlyList<string> Schemes, IReadOnlyList<FileTypeRead> FileTypes, IReadOnlyList<Diagnostic> Problems);
+internal sealed record RegistrationRead(IReadOnlyList<string> Schemes, IReadOnlyList<FileTypeRead> FileTypes, IReadOnlyList<Diagnostic> Problems)
+{
+    /// <summary>Whether the configuration declares <c>spar.Notifications()</c>, for which the packages register a toast's activation.</summary>
+    public bool Notifications { get; init; }
+}
 
 /// <summary>
-/// Reads the link schemes and file types <c>Program.cs</c> declares (<c>spar.DeepLinks(d =&gt; d.Scheme("sqltool"))</c>,
+/// Reads the link schemes, the file types and the notifications <c>Program.cs</c> declares (<c>spar.DeepLinks(d =&gt; d.Scheme("sqltool"))</c>,
 /// <c>spar.FileTypes(f =&gt; f.Add(".sqlrecipe", "SQL Server recipe", t =&gt; t.Default()))</c>; decision "M4b's
 /// decide-first questions", item 3) without running code, for every package to list them (SPAR113): each call a
 /// statement of its own directly in the <c>SparApplication.Create</c> configuration, its lambda only chains of the
@@ -63,7 +67,7 @@ internal static class RegistrationAnalysis
             }
         }
 
-        return new RegistrationRead(reader.Schemes, reader.FileTypes, reader.Problems);
+        return new RegistrationRead(reader.Schemes, reader.FileTypes, reader.Problems) { Notifications = reader.Notifications };
     }
 
     /// <summary>Every <c>DeepLinks</c> or <c>FileTypes</c> call of an app that sits where the build cannot read it.</summary>
@@ -87,7 +91,7 @@ internal static class RegistrationAnalysis
         }
     }
 
-    /// <summary>SPAR113 for a <c>DeepLinks</c> or <c>FileTypes</c> call that is not directly in the <c>Create</c> configuration.</summary>
+    /// <summary>SPAR113 for a <c>DeepLinks</c>, <c>FileTypes</c> or <c>Notifications</c> call that is not directly in the <c>Create</c> configuration.</summary>
     public static Diagnostic? MisplacedCall(InvocationExpressionSyntax invocation, SemanticModel model, CancellationToken cancellationToken)
     {
         if (BuilderCall(invocation, model, cancellationToken) is not { } name
@@ -101,9 +105,9 @@ internal static class RegistrationAnalysis
             $"This spar.{name}(…) call is not where the build reads it: write it as a statement of its own directly in the SparApplication.Create configuration, on its builder parameter; not inside a condition, a loop, a helper method or another lambda");
     }
 
-    /// <summary>The name of a <c>SparBuilder.DeepLinks</c> or <c>SparBuilder.FileTypes</c> call, or null.</summary>
+    /// <summary>The name of a <c>SparBuilder.DeepLinks</c>, <c>FileTypes</c> or <c>Notifications</c> call, or null.</summary>
     private static string? BuilderCall(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellationToken) =>
-        call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "DeepLinks" or "FileTypes" } access
+        call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "DeepLinks" or "FileTypes" or "Notifications" } access
         && OwnerOf(call, model, cancellationToken) == "Spar.SparBuilder"
             ? access.Name.Identifier.ValueText
             : null;
@@ -120,12 +124,20 @@ internal static class RegistrationAnalysis
 
         public List<Diagnostic> Problems { get; } = [];
 
-        /// <summary>One call of the configuration's chains; only <c>DeepLinks</c> and <c>FileTypes</c> are read here.</summary>
+        public bool Notifications { get; private set; }
+
+        /// <summary>One call of the configuration's chains; only <c>DeepLinks</c>, <c>FileTypes</c> and <c>Notifications</c> are read here.</summary>
         public void Builder(InvocationExpressionSyntax call)
         {
             var name = BuilderCall(call, model, cancellationToken);
             if (name is null)
             {
+                return;
+            }
+
+            if (name == "Notifications")
+            {
+                Notifications = true;
                 return;
             }
 

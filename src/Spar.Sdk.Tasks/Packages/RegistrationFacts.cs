@@ -14,22 +14,30 @@ namespace Spar.Sdk.Tasks.Packages;
 internal sealed record PackageFileType(string Extension, string Description, bool IsDefault, string MimeType, bool DefinesMimeType);
 
 /// <summary>
-/// The link schemes and file types <c>Program.cs</c> declares (<c>docs/app-model.md</c> 3.24), passed from the client
-/// step, which reads them, to the package steps, which register them, through one file under the variant's
-/// <c>obj/</c>: a line per scheme (<c>scheme&#9;sqltool</c>) and per file type (<c>type&#9;.sqlrecipe&#9;default&#9;-&#9;SQL Server
-/// recipe</c>: the extension, <c>default</c> or <c>open-with</c>, the app's MIME type or <c>-</c>, the description
-/// last). The rules (<see cref="RegistrationRules"/>) keep tabs and line breaks out of every value.
+/// The link schemes, file types and notifications <c>Program.cs</c> declares (<c>docs/app-model.md</c> 3.24 and 3.26),
+/// passed from the client step, which reads them, to the package steps, which register them, through one file under
+/// the variant's <c>obj/</c>: a line <c>notifications</c> when it declares them, a line per scheme
+/// (<c>scheme&#9;sqltool</c>) and per file type (<c>type&#9;.sqlrecipe&#9;default&#9;-&#9;SQL Server recipe</c>: the
+/// extension, <c>default</c> or <c>open-with</c>, the app's MIME type or <c>-</c>, the description last). The rules (<see cref="RegistrationRules"/>) keep tabs and line breaks out of every value.
 /// </summary>
 internal sealed record RegistrationFacts(IReadOnlyList<string> Schemes, IReadOnlyList<FileTypeRead> FileTypes)
 {
     public static RegistrationFacts None { get; } = new([], []);
 
-    public bool IsEmpty => Schemes.Count == 0 && FileTypes.Count == 0;
+    /// <summary>Whether <c>Program.cs</c> declares <c>spar.Notifications()</c>: the Windows packages then register the toast's COM activator.</summary>
+    public bool Notifications { get; init; }
+
+    public bool IsEmpty => Schemes.Count == 0 && FileTypes.Count == 0 && !Notifications;
 
     /// <summary>The file's text, LF line ends; empty when nothing is declared.</summary>
     public string Write()
     {
         var text = new StringBuilder();
+        if (Notifications)
+        {
+            text.Append("notifications\n");
+        }
+
         foreach (var scheme in Schemes)
         {
             text.Append("scheme\t").Append(scheme).Append('\n');
@@ -51,11 +59,15 @@ internal sealed record RegistrationFacts(IReadOnlyList<string> Schemes, IReadOnl
     {
         var schemes = new List<string>();
         var types = new List<FileTypeRead>();
+        var notifications = false;
         foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var fields = line.TrimEnd('\r').Split('\t');
             switch (fields)
             {
+                case ["notifications"]:
+                    notifications = true;
+                    break;
                 case ["scheme", var scheme]:
                     schemes.Add(scheme);
                     break;
@@ -67,7 +79,7 @@ internal sealed record RegistrationFacts(IReadOnlyList<string> Schemes, IReadOnl
             }
         }
 
-        return new RegistrationFacts(schemes, types);
+        return new RegistrationFacts(schemes, types) { Notifications = notifications };
     }
 
     /// <summary>

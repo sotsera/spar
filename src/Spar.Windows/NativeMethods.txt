@@ -200,3 +200,7 @@ GetSysColor
 GdiFlush
 GetCurrentPackageFullName
 SHChangeNotify
+FindResource
+LoadResource
+LockResource
+SizeofResource

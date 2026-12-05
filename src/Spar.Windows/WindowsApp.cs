@@ -452,6 +452,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(_processes);
         builder.Services.TryAddSingleton(RegistrationStore);
+        AddNotifications(builder.Services);
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
@@ -481,6 +482,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         // The bare executable's own registration settles on the thread pool; a failure is logged there.
         _ = running.Services.GetRequiredService<Spar.Registration.AppRegistration>().StartAsync();
+        StartNotifications(running);
         return running;
     }
 
@@ -560,6 +562,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         // The icon first, on every way out: a close, Quit, the session's end and Ctrl+C all end here.
         _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
+        StopNotifications();
 
         try
         {

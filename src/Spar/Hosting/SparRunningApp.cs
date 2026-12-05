@@ -52,6 +52,9 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
             Environment.ProcessPath ?? "",
             provider.GetRequiredService<ILoggerFactory>().CreateLogger("Spar.Registration")));
         services.TryAddSingleton<IAppRegistration>(provider => provider.GetRequiredService<Registration.AppRegistration>());
+        services.TryAddSingleton<INotifications>(provider => new Notifications.SparNotifications(
+            provider.GetService<Notifications.NotificationsDeclaration>() ?? new Notifications.NotificationsDeclaration(false),
+            provider.GetService<Notifications.INativeNotifications>()));
         services.TryAddSingleton<IClipboard, NoClipboard>();
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
         services.TryAddSingleton(_ => Health.AppHealth.Loaded(folders, catalog));

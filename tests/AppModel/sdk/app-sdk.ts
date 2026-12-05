@@ -303,6 +303,29 @@ export const shell: {
   openExternal: (url, options) => invoke("spar.shell.openExternal", url, options),
 };
 
+/** Why a notification was not shown. */
+export interface NotificationError {
+  readonly notAllowed: { readonly reason: string };
+  readonly failed: { readonly reason: string };
+}
+
+/** A notification; the system adds the app's name and icon. A click reaches the app's C# OnNotification. */
+export interface NotificationOptions {
+  readonly title: string;
+  readonly body?: string;
+  readonly id?: string;
+  readonly buttons?: readonly { readonly id: string; readonly label: string }[];
+}
+
+/** The app's notifications, when Program.cs declares spar.Notifications(). */
+export const notifications: {
+  show(notification: NotificationOptions, options?: CallOptions): Call<void, NotificationError>;
+  remove(id: string, options?: CallOptions): Call<void>;
+} = {
+  show: (notification, options) => invoke("spar.notifications.show", notification, options),
+  remove: (id, options) => invoke("spar.notifications.remove", id, options),
+};
+
 /** Taskbar progress and badge of this window. Where unsupported the calls do nothing. */
 export const taskbar: {
   setProgress(value: number | "indeterminate" | "paused" | "error"): void;

@@ -103,6 +103,10 @@ var app = SparApplication.Create(args, spar =>
     // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
     spar.OnOpen(OpenedRecipes.Queue);
 
+    // A notification when a queued recipe's copy finishes, and its "Run again" button (3.26). Built in M4b step 5.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<CopyNotices>().Clicked(click));
+
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
 
@@ -144,6 +148,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<IMonitor, InstanceMonitor>();
     spar.Services.AddSingleton<RunningCopies>();
     spar.Services.AddSingleton<RecipeQueue>();
+    spar.Services.AddSingleton<CopyNotices>();
     spar.Services.AddSingleton(new HangLog(folders.Logs));
     spar.Services.AddSingleton<ICopyHistory, CopyHistory>();
     spar.Services.AddSingleton<IActivityCharts, ActivityCharts>();

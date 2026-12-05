@@ -5,16 +5,18 @@ namespace Spar.Hosting;
 
 /// <summary>
 /// The relaunches handed to the running instance (decision "The relaunch handler"; <c>docs/app-model.md</c> 3.14), and
-/// the links and files that open the app (3.24), for every host: a relaunch is acknowledged as soon as it is queued here
-/// and never replayed. The app's handlers run off the window's UI thread, one launch at a time in arrival order, with
-/// the app's root services; launches that arrive before the services exist wait for them, and links and files also
-/// wait for the main window's first ready page. The token the handlers get is cancelled when the app stops.
+/// the links and files that open the app (3.24) and the clicks on its notifications (3.26), for every host: a relaunch
+/// is acknowledged as soon as it is queued here and never replayed. The app's handlers run off the window's UI thread,
+/// one launch at a time in arrival order, with the app's root services; launches that arrive before the services exist
+/// wait for them, and links and files also wait for the main window's first ready page. The token the handlers get is
+/// cancelled when the app stops.
 /// </summary>
 internal sealed class RelaunchQueue(
     Func<Relaunch, IServiceProvider, CancellationToken, ValueTask>? handler,
     ILogger logger,
     Func<OpenRequest, IServiceProvider, CancellationToken, ValueTask>? openHandler = null,
-    IReadOnlyList<string>? schemes = null)
+    IReadOnlyList<string>? schemes = null,
+    Func<NotificationActivation, IServiceProvider, CancellationToken, ValueTask>? notificationHandler = null)
 {
     private static readonly Action<ILogger, int, Exception?> Ignored = LoggerMessage.Define<int>(
         LogLevel.Information, new EventId(30, "RelaunchIgnored"), "A relaunch with {Count} arguments: the app has no relaunch handler");
@@ -33,6 +35,12 @@ internal sealed class RelaunchQueue(
         new EventId(34, "OpenDropped"),
         "{Count} links or files that opened the app were dropped: a link whose scheme the app does not declare, a file that does not exist, or arguments Spar's packages do not pass");
 
+    private static readonly Action<ILogger, Exception?> NotificationIgnored = LoggerMessage.Define(
+        LogLevel.Information, new EventId(60, "NotificationIgnored"), "A notification was clicked: the app has no notification handler");
+
+    private static readonly Action<ILogger, Exception?> NotificationHandlerFailed = LoggerMessage.Define(
+        LogLevel.Error, new EventId(61, "NotificationHandlerFailed"), "The app's notification handler failed");
+
     private readonly Channel<Launch> _launches = Channel.CreateUnbounded<Launch>(new UnboundedChannelOptions { SingleReader = true });
     private readonly TaskCompletionSource _pageReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stopping = new();
@@ -48,7 +56,7 @@ internal sealed class RelaunchQueue(
     {
         if (OpenArguments.Read(relaunch.Arguments, relaunch.WorkingDirectory, _schemes, isFirstLaunch: false) is not { } open)
         {
-            return _launches.Writer.TryWrite(new Launch(relaunch, null, handled));
+            return _launches.Writer.TryWrite(new Launch(relaunch, null, handled, null));
         }
 
         return AddOpen(open, handled);
@@ -62,6 +70,14 @@ internal sealed class RelaunchQueue(
             AddOpen(open, null);
         }
     }
+
+    /// <summary>
+    /// Queues a click on one of the app's notifications, which reaches the app once the main window's page is ready, as
+    /// links and files do. False once the app is stopping. <paramref name="handled"/>, for the test host, completes once
+    /// its handler has run.
+    /// </summary>
+    public bool AddNotification(NotificationActivation activation, TaskCompletionSource? handled = null) =>
+        _launches.Writer.TryWrite(new Launch(null, null, handled, activation));
 
     /// <summary>The main window's page reported ready for the first time: links and files may reach the app.</summary>
     public void PageReady() => _pageReady.TrySetResult();
@@ -101,7 +117,7 @@ internal sealed class RelaunchQueue(
         for (var i = 0; i < open.Requests.Count; i++)
         {
             var last = i == open.Requests.Count - 1;
-            queued &= _launches.Writer.TryWrite(new Launch(null, open.Requests[i], last ? handled : null));
+            queued &= _launches.Writer.TryWrite(new Launch(null, open.Requests[i], last ? handled : null, null));
         }
 
         return queued;
@@ -140,6 +156,18 @@ internal sealed class RelaunchQueue(
             return;
         }
 
+        if (launch.Notification is { } activation)
+        {
+            // A click waits for the page as links do, so a click that started the app finds it ready.
+            await _pageReady.Task.WaitAsync(token);
+            await RunAsync(
+                notificationHandler is null ? null : () => notificationHandler(activation, services, token),
+                NotificationIgnored,
+                NotificationHandlerFailed,
+                token);
+            return;
+        }
+
         var relaunch = launch.Relaunch!;
         if (handler is null)
         {
@@ -174,6 +202,6 @@ internal sealed class RelaunchQueue(
         }
     }
 
-    /// <summary>One queued launch: a relaunch with the app's own arguments, or a link or files.</summary>
-    private sealed record Launch(Relaunch? Relaunch, OpenRequest? Open, TaskCompletionSource? Handled);
+    /// <summary>One queued launch: a relaunch with the app's own arguments, a link or files, or a notification's click.</summary>
+    private sealed record Launch(Relaunch? Relaunch, OpenRequest? Open, TaskCompletionSource? Handled, NotificationActivation? Notification);
 }

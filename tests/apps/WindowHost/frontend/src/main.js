@@ -2,7 +2,7 @@
 // fields of every kind, an element that loads late, a dialog that animates in, a button covered for a moment, one far
 // down a scroll container) and the calls of the required host tests.
 import "./styles.css";
-import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, print, shell, system, taskbar, zoom } from "@spar/app/sdk";
+import { actions, capture, connectSpar, dialogs, files, find, hostChannel, menus, notifications, print, shell, system, taskbar, zoom } from "@spar/app/sdk";
 import { fingerprint } from "@spar/app/spar";
 import { host } from "@spar/app/host";
 import { windows } from "@spar/app/windows";
@@ -417,6 +417,23 @@ on("show-progress", () => {
 on("pause-taskbar", () => host.pauseTaskbar(4).match({
   success: () => { taskbarStatus.textContent = "Taskbar: paused from C#"; },
   failure: error => { taskbarStatus.textContent = `Taskbar: ${error.kind} ${error.code}`; },
+}));
+
+// A notification with a button (docs/app-model.md 6.18), whose clicks the backend logs (Program.cs); the result says
+// whether the system took it.
+const notifyStatus = document.getElementById("notify-status");
+on("notify", () => notifications.show({
+  title: "Window host",
+  body: "Click me, or my button.",
+  id: "hello",
+  buttons: [{ id: "open", label: "Open" }],
+}).match({
+  success: () => { notifyStatus.textContent = "Notification: shown"; },
+  errors: {
+    notAllowed: error => { notifyStatus.textContent = `Notification: not allowed, ${error.reason}`; },
+    failed: error => { notifyStatus.textContent = `Notification: failed, ${error.reason}`; },
+  },
+  failure: error => { notifyStatus.textContent = `Notification: ${error.kind} ${error.code}`; },
 }));
 
 // Resources (docs/app-model.md 3.9): the app's memory through a latest-only subscription, its engine processes' kinds

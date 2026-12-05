@@ -118,7 +118,7 @@ public sealed class PackageTasksTests : IDisposable
 
         var package = XDocument.Parse(System.Text.Encoding.UTF8.GetString(MsixManifest.Write(facts))).Root!;
 
-        Assert.Equal("uap uap3 rescap virtualization", (string?)package.Attribute("IgnorableNamespaces"));
+        Assert.Equal("uap uap3 rescap virtualization desktop com", (string?)package.Attribute("IgnorableNamespaces"));
         var extensions = package.Descendants(Foundation + "Application").Single().Element(Foundation + "Extensions")!.Elements(Uap + "Extension").ToList();
         Assert.Equal(["windows.protocol", "windows.fileTypeAssociation"], extensions.Select(e => (string?)e.Attribute("Category")));
 
@@ -131,6 +131,27 @@ public sealed class PackageTasksTests : IDisposable
             ((string?)type.Attribute("Name"), (string?)type.Attribute("Parameters"), (string?)type.Attribute("MultiSelectModel")));
         Assert.Equal("SQL Server recipe", type.Element(Uap + "DisplayName")!.Value);
         Assert.Equal([".sqlrecipe"], type.Element(Uap + "SupportedFileTypes")!.Elements(Uap + "FileType").Select(f => f.Value));
+    }
+
+    [Fact]
+    public void Notifications_add_the_toast_activator_s_com_server_and_activation_under_the_app_id_s_clsid()
+    {
+        XNamespace com = "http://schemas.microsoft.com/appx/manifest/com/windows10";
+        XNamespace desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
+        var registration = RegistrationFacts.None with { Notifications = true };
+        var facts = new MsixFacts("com.example.SqlTool", "SQL Tool", "CN=Contoso", "Contoso", "A tool", "1.0.0.0", "x64", "SqlTool.exe", registration);
+
+        var package = XDocument.Parse(System.Text.Encoding.UTF8.GetString(MsixManifest.Write(facts))).Root!;
+
+        // The app id's CLSID (ToastActivatorId), which every package and the running app name.
+        const string clsid = "1D7FDC65-1E4F-5B2D-9EC0-C1F30CEA7CD5";
+        var extensions = package.Descendants(Foundation + "Application").Single().Element(Foundation + "Extensions")!.Elements().ToList();
+        Assert.Equal(["windows.comServer", "windows.toastNotificationActivation"], extensions.Select(e => (string?)e.Attribute("Category")));
+
+        var server = extensions[0].Element(com + "ComServer")!.Element(com + "ExeServer")!;
+        Assert.Equal(("SqlTool.exe", "-ToastActivated"), ((string?)server.Attribute("Executable"), (string?)server.Attribute("Arguments")));
+        Assert.Equal([clsid], server.Elements(com + "Class").Select(c => (string?)c.Attribute("Id")));
+        Assert.Equal(clsid, (string?)extensions[1].Element(desktop + "ToastNotificationActivation")!.Attribute("ToastActivatorCLSID"));
     }
 
     [Fact]

@@ -18,5 +18,10 @@ internal sealed partial class WindowsApp
         : RegistryRegistrationStore.ForProcess(_app.AppId);
 
     /// <summary><c>--spar-unregister</c>: removes the registration and returns the exit code, before any window or check.</summary>
-    private int Unregister() => Unregistration.Run(RegistrationStore, _log.Info, _log.Warn);
+    private int Unregister()
+    {
+        var exitCode = Unregistration.Run(RegistrationStore, _log.Info, _log.Warn);
+        UnregisterToasts();
+        return exitCode;
+    }
 }

@@ -204,6 +204,10 @@ var app = SparApplication.Create(args, spar =>
     // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
     spar.OnOpen(OpenedRecipes.Queue);
 
+    // A notification when a queued recipe's copy finishes, and its "Run again" button (3.26). Built in M4b step 5.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<CopyNotices>().Clicked(click));
+
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
 
@@ -245,6 +249,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<IMonitor, InstanceMonitor>();
     spar.Services.AddSingleton<RunningCopies>();
     spar.Services.AddSingleton<RecipeQueue>();
+    spar.Services.AddSingleton<CopyNotices>();
     spar.Services.AddSingleton(new HangLog(folders.Logs));
     spar.Services.AddSingleton<ICopyHistory, CopyHistory>();
     spar.Services.AddSingleton<IActivityCharts, ActivityCharts>();
@@ -1583,6 +1588,73 @@ public sealed class ThisPc(IAppRegistration registration)
 - **Not in every run:** a Development build is never registered, so a debug run never takes the installed app's links and file types; nor is a run whose `LOCALAPPDATA` was moved from the user's own folder, as a black-box test's is, since the registry cannot follow it. `State` is then `Unavailable`, as it is without `spar.Registration(…)`, and the log says why. On Linux the desktop file follows `XDG_DATA_HOME`, so a black-box test's registration stays in its own folder.
 - **Tests:** the test host writes nothing: its registration is kept in memory, so `app.Services.GetRequiredService<IAppRegistration>().State` is `Registered` after a start with `OnFirstStart()`, and `RegisterAsync` and `RemoveAsync` change it.
 
+### 3.26 Notifications
+
+**Decided** (decisions "M4b's decide-first questions", item 5, and "The registration spike's proposals", items 1 to 4); built on Windows in M4b step 5. The SQL tool runs queued recipes while its window sits in the tray, so it tells the user when one finishes, with a button that runs the same recipe again. `Program.cs` declares notifications and hands their clicks to the same class (section 2).
+
+File `SqlTool/CopyJobs/CopyNotices.cs`:
+
+```csharp
+using System.Collections.Concurrent;
+using Spar;
+
+namespace SqlTool.CopyJobs;
+
+/// <summary>
+/// The notification a finished recipe shows, and what a click on it does (Program.cs). A click carries only the ids
+/// the notification was shown with, so the recipe each one names is kept here.
+/// </summary>
+public sealed class CopyNotices(INotifications notifications, RecipeQueue queue)
+{
+    private readonly ConcurrentDictionary<string, string> _recipes = new();
+
+    public async Task FinishedAsync(Guid jobId, string recipe, long rows, CancellationToken cancellationToken)
+    {
+        // An id holds letters, digits, '.', '_' and '-'; a later notification with the same id replaces this one.
+        var id = $"copy-{jobId:N}";
+        _recipes[id] = recipe;
+        var shown = await notifications.ShowAsync(
+            new Notification($"Copy finished: {Path.GetFileNameWithoutExtension(recipe)}", $"{rows:N0} rows copied.")
+            {
+                Id = id,
+                Buttons = [new NotificationButton("again", "Run again")],
+            },
+            cancellationToken);
+
+        switch (shown)
+        {
+            case Success:
+                break;
+            case NotificationError.NotAllowed or NotificationError.Failed:
+                // Nothing will be clicked: the copies view still lists the job.
+                _recipes.TryRemove(id, out _);
+                break;
+        }
+    }
+
+    /// <summary>A click, once the page is ready; Spar has already brought the main window forward.</summary>
+    public void Clicked(NotificationActivation click)
+    {
+        // Any program of the user can send a click, and one that starts the tool finds nothing kept: only ids shown by
+        // this run count.
+        if (click.Id is { } id && _recipes.TryRemove(id, out var recipe) && click.Button == "again")
+        {
+            queue.TryAdd(recipe);
+        }
+    }
+}
+```
+
+- **Declared, or refused:** `spar.Notifications()` is read by the build, a statement of its own directly in `Create` (SPAR113 elsewhere), because the packages register what a click needs (below). Without it, `ShowAsync` answers `NotAllowed` and the page's calls are refused the same way (6.18).
+- **A notification** has a `Title`, one line of 1 to 256 characters; an optional `Body`, at most 1,024 characters, whose line breaks are kept; an optional `Id`; and up to three `Buttons`, each an `Id` and a one-line `Label` of 1 to 64 characters. Ids are 1 to 64 letters, digits, `.`, `_` and `-`, and a notification's buttons have distinct ids. A field that breaks a rule throws `ArgumentException`. The system adds the app's name and icon.
+- **The same id replaces** the shown notification, and `RemoveAsync(id)` takes it away; an id nothing shows changes nothing.
+- **`ShowAsync`'s result** is `Success`, `NotAllowed` with its reason (no declaration, or a run that may show none, as a black-box test's: a notification would register its sender with Windows for good), or `Failed` when the system refused it. Notifications the user turned off, or a focus mode holds back, are the system's to decide: they are still `Success`.
+- **A click,** on the body or a button, reaches `spar.OnNotification` with a `NotificationActivation`: the notification's `Id`, the `Button`'s id or null for the body, and `IsFirstLaunch`. Spar first brings the main window forward, restoring it from the tray. The handler runs as `OnOpen`'s does (3.24): off the UI thread, once the main window's page is ready, one launch at a time with the relaunches and opens, with an async overload; a failing handler is logged. A click on a notification of a tool that is not running starts it, and the click arrives with `IsFirstLaunch` true.
+- **Untrusted, like a link:** any program of the user can send the app a click with any ids. Spar drops what its notifications never carry; which ids the app showed, and what they may do, is the app's to check, as `Clicked` does.
+- **On Windows** a notification is a toast under the app id, and its click reaches a COM class the running app registers; a click on a closed app starts the executable with `-ToastActivated`, which `Program.cs`'s `args` holds and the app ignores. The MSIX and the MSI register that class and the app's name and icon for notifications when they install it. A bare executable writes them for the current user when it starts, as it does its own registration (3.25), but without `spar.Registration(…)`, and `--spar-unregister` removes them. A Development build uses its own id, named "(Development)" in Windows' settings, and removes it when it exits.
+- **On Linux** notifications are built in M4b step 6; until then `ShowAsync` answers `Failed`.
+- **Tests:** the test host shows nothing on the machine. `app.Notifications.Shown` lists what the app showed, and `Current` what a person would find now; `await app.Notifications.ClickAsync("copy-…", "again")` clicks one, or one of its buttons, and returns once the handler has run; `Unavailable("…")` makes `ShowAsync` answer `NotAllowed`.
+
 ## 5. The generated TypeScript
 
 **Decided:** results are opaque; `Call` is a `Promise` subclass (decision "TypeScript SDK: `Call` as a `Promise` subclass, `toStringTag`, Vue augmentation"); and the modules ship as `.js` + `.d.ts` + a `.d.ts.map` into the C# file.
@@ -2578,6 +2650,34 @@ export async function copyRows(jobId: string): Promise<string> {
 - **Release what the page no longer shows:** a handle holds its data on the backend until then, or until the document goes; an image that renders again reads the same address.
 - **Below about 64 KB** a `byte[]` in the result is as fast and needs no release.
 - **Page tests** reply with `spar.blob(bytes, "text/csv", "rows.csv")`, whose bytes the fake keeps; a resource's address is built as on the host, and nothing serves it in a page test.
+
+### 6.18 Notifications from the page
+
+**Decided** (decision "M4b's decide-first questions", item 5); built in M4b step 5. The page shows a notification through the app's notifications (3.26), with the same fields and rules; only an app that declares `spar.Notifications()` shows any. A click reaches the app's C# `OnNotification`, never the page, so a notification the page shows keeps working when the click starts the app.
+
+File `frontend/src/exportNotice.ts`:
+
+```ts
+import { notifications } from "@spar/app/sdk";
+
+/** Tells the user a long export finished while the window was in the background. */
+export async function exportFinished(file: string): Promise<void> {
+  if (document.hasFocus()) {
+    return;
+  }
+
+  await notifications.show({ title: "Export finished", body: file, id: "export" }).match({
+    success: () => undefined,
+    errors: {
+      notAllowed: () => undefined,
+      failed: error => console.warn(`No notification: ${error.reason}`),
+    },
+  });
+}
+```
+
+- **`show`** returns a `Call` with the declared errors `notAllowed` and `failed`, each with its `reason`; a field that breaks the rules fails the call as `rejected` / `invalid-request`. `remove(id)` takes one away.
+- **Page tests:** `fakeSpar()` answers `show` and `remove` with no value, `spar.calls(notifications.show)` lists what the page showed, and `spar.on(notifications.show).fail("notAllowed", { reason: "…" })` scripts a refusal.
 
 ## 7. Still open in this model
 

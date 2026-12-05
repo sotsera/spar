@@ -50,9 +50,15 @@ public sealed class WebView2SlotTests
 
     /// <summary>
     /// The interfaces from the Windows SDK's headers rather than WebView2's: the file dialogs' (Interop/Shell.cs), the taskbar's
-    /// list (Interop/TaskbarList.cs) and UI Automation's provider (Interop/Automation.cs).
+    /// list (Interop/TaskbarList.cs), UI Automation's provider (Interop/Automation.cs), and the toasts and their activator (Interop/Toasts.cs).
     /// </summary>
-    private static readonly string[] SdkInterfaces = ["IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple", "ITaskbarList3"];
+    private static readonly string[] SdkInterfaces =
+    [
+        "IFileDialog", "IFileOpenDialog", "IShellItem", "IShellItemArray", "IOleWindow", "IRawElementProviderSimple", "ITaskbarList3",
+        "IXmlDocumentIO", "IToastNotificationFactory", "IToastNotification2", "IToastNotificationManagerStatics",
+        "IToastNotificationManagerStatics2", "IToastNotifier", "IToastNotificationHistory", "IClassFactory",
+        "INotificationActivationCallback",
+    ];
 
     [Fact]
     public void Every_declared_method_sits_in_its_header_slot()
@@ -67,7 +73,7 @@ public sealed class WebView2SlotTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    /// <summary>The newest Windows SDK's <c>um/ShObjIdl_core.h</c>, <c>um/oleidl.h</c> and <c>um/UIAutomationCore.h</c>, or none where there is no SDK.</summary>
+    /// <summary>The newest Windows SDK's <c>um/ShObjIdl_core.h</c>, <c>um/oleidl.h</c> and <c>um/UIAutomationCore.h</c>, the COM and WinRT headers of the toasts, or none where there is no SDK.</summary>
     private static List<string> SdkHeaders()
     {
         var kits = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Windows Kits", "10", "Include");
@@ -77,10 +83,21 @@ public sealed class WebView2SlotTests
         }
 
         var newest = Directory.GetDirectories(kits)
-            .Where(version => File.Exists(Path.Combine(version, "um", "ShObjIdl_core.h")) && File.Exists(Path.Combine(version, "um", "UIAutomationCore.h")))
+            .Where(version => File.Exists(Path.Combine(version, "um", "ShObjIdl_core.h")) && File.Exists(Path.Combine(version, "um", "UIAutomationCore.h"))
+                && File.Exists(Path.Combine(version, "winrt", "windows.ui.notifications.h")))
             .Order(StringComparer.Ordinal)
             .LastOrDefault();
-        return newest is null ? [] : [Path.Combine(newest, "um", "ShObjIdl_core.h"), Path.Combine(newest, "um", "oleidl.h"), Path.Combine(newest, "um", "UIAutomationCore.h")];
+        if (newest is null)
+        {
+            return [];
+        }
+
+        string[] headers =
+        [
+            "um/ShObjIdl_core.h", "um/oleidl.h", "um/UIAutomationCore.h", "um/unknwnbase.h", "um/notificationactivationcallback.h",
+            "winrt/windows.ui.notifications.h", "winrt/windows.data.xml.dom.h",
+        ];
+        return [.. headers.Select(header => Path.Combine(newest, header))];
     }
 
     [Fact]

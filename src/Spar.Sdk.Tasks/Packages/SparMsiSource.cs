@@ -90,6 +90,16 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
             return false;
         }
 
+        // The notifications' icon: the 256 px PNG of the app's .ico, beside the executable once installed.
+        var iconWritten = false;
+        if (facts.Registration.Notifications && facts.Icon.Length > 0
+            && Icons.IconFile.LargestPng(File.ReadAllBytes(TaskEnvironment.GetAbsolutePath(facts.Icon))) is { } png)
+        {
+            var path = new AbsolutePath(MsiSource.NotificationIconFile, staging);
+            iconWritten = WriteIfChanged(path, png);
+            facts = facts with { NotificationIcon = path.Value };
+        }
+
         var wixSdk = TaskEnvironment.GetAbsolutePath(WixSdk);
         var project = new AbsolutePath(MsiSource.ProjectFile, staging);
         var sourceWritten = WriteIfChanged(new AbsolutePath(MsiSource.SourceFile, staging), MsiSource.WriteSource(facts));
@@ -99,7 +109,7 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
         Package = new AbsolutePath(Path.Combine("bin", OutputName + ".msi"), staging).Value;
         Log.LogMessage(MessageImportance.Normal, "Spar: MSI source of {0} {1} ({2}, {3}) in {4}: {5} published files; {6}.",
             facts.AppId, facts.Version, facts.Manufacturer, facts.Architecture, staging.Value, facts.Files.Count,
-            sourceWritten || projectWritten ? "written" : "unchanged");
+            sourceWritten || projectWritten || iconWritten ? "written" : "unchanged");
         return true;
     }
 

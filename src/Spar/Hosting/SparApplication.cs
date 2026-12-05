@@ -32,6 +32,7 @@ public static class SparApplication
         builder.ResolveWindows(catalog);
         builder.ResolveTray(catalog);
         builder.ResolveRegistration(catalog);
+        builder.ResolveNotifications();
         return new SparApp(builder, catalog, session);
     }
 }

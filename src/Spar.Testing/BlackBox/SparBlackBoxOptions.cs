@@ -82,8 +82,9 @@ public sealed class SparBlackBoxOptions
     internal bool OutlivesTest { get; set; }
 
     /// <summary>
-    /// A <c>LOCALAPPDATA</c> in place of the data root's, for Spar's own test of the host's refusal of a network path.
-    /// Internal: an app's test never moves the app's folders outside its disposable root.
+    /// A <c>LOCALAPPDATA</c> in place of the data root's, for Spar's own tests: the host's refusal of a network
+    /// path, and the real toasts in Windows Sandbox, which the host shows only when LOCALAPPDATA is the user's own (there
+    /// the guest's, thrown away with it). Internal: an app's test never moves the app's folders outside its disposable root.
     /// </summary>
     internal string? LocalAppData { get; set; }
 

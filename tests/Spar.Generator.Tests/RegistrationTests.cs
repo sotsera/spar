@@ -22,6 +22,7 @@ public sealed class RegistrationTests
             var app = SparApplication.Create(args, spar =>
             {
                 spar.DeepLinks(d => d.Scheme("sqltool").Scheme("sqltool-beta"));
+                spar.Notifications();
                 spar.FileTypes(f =>
                 {
                     f.Add(Recipe, "SQL Server recipe", t => t.Default());
@@ -45,6 +46,7 @@ public sealed class RegistrationTests
                 if (args.Length > 0)
                 {
                     spar.DeepLinks(d => d.Scheme("sqltool"));
+                    spar.Notifications();
                 }
 
                 Register(spar);
@@ -54,7 +56,7 @@ public sealed class RegistrationTests
             static void Register(SparBuilder spar) => spar.FileTypes(f => f.Add(".sqlrecipe", "SQL Server recipe"));
             """;
 
-        Assert.Equal(["SPAR113: DeepLinks", "SPAR113: FileTypes"], await GeneratorHarness.AnalyzeAsync(source));
+        Assert.Equal(["SPAR113: DeepLinks", "SPAR113: Notifications", "SPAR113: FileTypes"], await GeneratorHarness.AnalyzeAsync(source));
     }
 
     [Fact]

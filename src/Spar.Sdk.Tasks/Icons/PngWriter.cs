@@ -9,7 +9,7 @@ namespace Spar.Sdk.Tasks.Icons;
 /// </summary>
 internal static class PngWriter
 {
-    private static ReadOnlySpan<byte> Signature => [137, 80, 78, 71, 13, 10, 26, 10];
+    internal static ReadOnlySpan<byte> Signature => [137, 80, 78, 71, 13, 10, 26, 10];
 
     public static byte[] Write(RgbaImage image)
     {

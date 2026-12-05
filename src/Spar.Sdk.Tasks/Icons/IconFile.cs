@@ -51,6 +51,38 @@ internal static class IconFile
         return file;
     }
 
+    /// <summary>
+    /// The 256 px image of an icon file <see cref="Make"/> wrote, which is a PNG: what Windows shows beside the app's
+    /// notifications. Null when the file has none, or is not one Spar made.
+    /// </summary>
+    public static byte[]? LargestPng(ReadOnlySpan<byte> file)
+    {
+        if (file.Length < HeaderSize || BinaryPrimitives.ReadUInt16LittleEndian(file[2..]) != 1)
+        {
+            return null;
+        }
+
+        var count = BinaryPrimitives.ReadUInt16LittleEndian(file[4..]);
+        for (var i = 0; i < count && HeaderSize + (i + 1) * EntrySize <= file.Length; i++)
+        {
+            var entry = file.Slice(HeaderSize + i * EntrySize, EntrySize);
+            var length = BinaryPrimitives.ReadUInt32LittleEndian(entry[8..]);
+            var offset = BinaryPrimitives.ReadUInt32LittleEndian(entry[12..]);
+            if (entry[0] != 0 || offset > (uint)file.Length || length > (uint)file.Length - offset)
+            {
+                continue;
+            }
+
+            var image = file.Slice((int)offset, (int)length);
+            if (image.StartsWith(PngWriter.Signature))
+            {
+                return image.ToArray();
+            }
+        }
+
+        return null;
+    }
+
     private static byte[] Encode(RgbaImage image) => image.Width >= 256 ? PngWriter.Write(image) : Bitmap(image);
 
     /// <summary>

@@ -221,7 +221,9 @@ public static class SparBlackBox
             throw;
         }
 
-        return new SparBlackBoxApp(project, options, folders, root.Owned, process, automation, clock);
+        // A moved LOCALAPPDATA is where the app writes its folder and its log, which the ready signal reads.
+        var seen = options.LocalAppData is { } moved ? folders with { LocalAppData = moved } : folders;
+        return new SparBlackBoxApp(project, options, seen, root.Owned, process, automation, clock);
     }
 }
 

@@ -44,6 +44,8 @@ internal static partial class MsixManifest
     private const string Uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
     private const string Restricted = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
     private const string Virtualization = "http://schemas.microsoft.com/appx/manifest/virtualization/windows10";
+    private const string Desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
+    private const string Com = "http://schemas.microsoft.com/appx/manifest/com/windows10";
 
     /// <summary>
     /// The package's name: the app id, its underscores as hyphens (MSIX allows letters, digits, dots and hyphens; an app
@@ -105,7 +107,9 @@ internal static partial class MsixManifest
             xml.WriteAttributeString("xmlns", "uap3", null, Uap3);
             xml.WriteAttributeString("xmlns", "rescap", null, Restricted);
             xml.WriteAttributeString("xmlns", "virtualization", null, Virtualization);
-            xml.WriteAttributeString("IgnorableNamespaces", "uap uap3 rescap virtualization");
+            xml.WriteAttributeString("xmlns", "desktop", null, Desktop);
+            xml.WriteAttributeString("xmlns", "com", null, Com);
+            xml.WriteAttributeString("IgnorableNamespaces", "uap uap3 rescap virtualization desktop com");
 
             xml.WriteStartElement("Identity", Foundation);
             xml.WriteAttributeString("Name", PackageName(facts.AppId));
@@ -226,6 +230,45 @@ internal static partial class MsixManifest
             xml.WriteEndElement();
         }
 
+        if (facts.Registration.Notifications)
+        {
+            WriteToastActivator(xml, facts);
+        }
+
+        xml.WriteEndElement();
+    }
+
+    /// <summary>
+    /// The toast activator (decision "The registration spike's proposals", items 1 and 2; <c>docs/app-model.md</c> 3.26):
+    /// a COM server, the executable with <c>-ToastActivated</c>, whose one class the running app registers itself, and the
+    /// toasts' activation naming that class. Its CLSID is the app id's (<see cref="ToastActivatorId"/>), as the MSI's and
+    /// the bare executable's are.
+    /// </summary>
+    private static void WriteToastActivator(XmlWriter xml, MsixFacts facts)
+    {
+        var clsid = ToastActivatorId.For(facts.AppId).ToString("D").ToUpperInvariant();
+        var name = facts.DisplayName + " notifications";
+
+        xml.WriteStartElement("com", "Extension", Com);
+        xml.WriteAttributeString("Category", "windows.comServer");
+        xml.WriteStartElement("com", "ComServer", Com);
+        xml.WriteStartElement("com", "ExeServer", Com);
+        xml.WriteAttributeString("Executable", facts.Executable);
+        xml.WriteAttributeString("Arguments", ToastActivatorId.Argument);
+        xml.WriteAttributeString("DisplayName", name);
+        xml.WriteStartElement("com", "Class", Com);
+        xml.WriteAttributeString("Id", clsid);
+        xml.WriteAttributeString("DisplayName", name);
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+
+        xml.WriteStartElement("desktop", "Extension", Desktop);
+        xml.WriteAttributeString("Category", "windows.toastNotificationActivation");
+        xml.WriteStartElement("desktop", "ToastNotificationActivation", Desktop);
+        xml.WriteAttributeString("ToastActivatorCLSID", clsid);
+        xml.WriteEndElement();
         xml.WriteEndElement();
     }
 

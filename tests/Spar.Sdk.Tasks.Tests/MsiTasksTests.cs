@@ -157,6 +157,65 @@ public sealed class MsiTasksTests : IDisposable
     }
 
     [Fact]
+    public void Notifications_register_the_app_s_name_icon_and_toast_activator_as_the_spike_s_msi_did()
+    {
+        var task = Source(Publication(), Folder("staging"));
+        var icon = Spar.Sdk.Tasks.Icons.IconFile.Make(new Spar.Sdk.Tasks.Icons.RgbaImage(256, 256, new byte[256 * 256 * 4]));
+        File.WriteAllBytes(task.IconFile, icon);
+        task.RegistrationFile = Path.Combine(Folder("obj"), "spar-registration.txt");
+        File.WriteAllText(task.RegistrationFile, "notifications\n");
+
+        var (succeeded, engine) = Run(task);
+
+        Assert.True(succeeded, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var package = Read(Path.Combine(task.StagingDirectory, MsiSource.SourceFile)).Root!.Element(Wix + "Package")!;
+        // The app id's CLSID (ToastActivatorId), which every package and the running app name.
+        const string clsid = "{9FB07829-591E-55C7-8655-01C8291CBA40}";
+        var values = package.Descendants(Wix + "Component").Single(c => (string?)c.Attribute("Id") == "Registration").Elements(Wix + "RegistryValue")
+            .Select(v => string.Join('|', (string?)v.Attribute("Root"), (string?)v.Attribute("Key"), (string?)v.Attribute("Name"), (string?)v.Attribute("Value")));
+        Assert.Equal(
+            [
+                @"HKMU|Software\Spar\com.example.Notes|Registration|1",
+                @"HKMU|Software\Classes\AppUserModelId\com.example.Notes|DisplayName|Contoso Notes",
+                @"HKMU|Software\Classes\AppUserModelId\com.example.Notes|CustomActivator|" + clsid,
+                @"HKMU|Software\Classes\AppUserModelId\com.example.Notes|IconUri|[#NotificationIcon]",
+                $@"HKMU|Software\Classes\CLSID\{clsid}\LocalServer32||""[#AppExecutable]"" -ToastActivated",
+            ],
+            values);
+
+        var properties = package.Descendants(Wix + "ShortcutProperty").Select(p => $"{(string?)p.Attribute("Key")}={(string?)p.Attribute("Value")}");
+        Assert.Equal(["System.AppUserModel.ID=com.example.Notes", "System.AppUserModel.ToastActivatorCLSID=" + clsid], properties);
+
+        var file = package.Descendants(Wix + "File").Single(f => (string?)f.Attribute("Id") == "NotificationIcon");
+        Assert.Equal(MsiSource.NotificationIconFile, (string?)file.Attribute("Name"));
+        Assert.Equal(Spar.Sdk.Tasks.Icons.IconFile.LargestPng(icon), File.ReadAllBytes((string)file.Attribute("Source")!));
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], File.ReadAllBytes((string)file.Attribute("Source")!)[..4]);
+    }
+
+    [Fact]
+    public void Notifications_without_a_PNG_in_the_icon_have_no_icon_and_without_notifications_no_activator()
+    {
+        var task = Source(Publication(), Folder("staging"));
+        task.RegistrationFile = Path.Combine(Folder("obj"), "spar-registration.txt");
+        File.WriteAllText(task.RegistrationFile, "notifications\n");
+
+        var (succeeded, _) = Run(task);
+
+        Assert.True(succeeded);
+        var package = Read(Path.Combine(task.StagingDirectory, MsiSource.SourceFile)).Root!.Element(Wix + "Package")!;
+        Assert.DoesNotContain(package.Descendants(Wix + "RegistryValue"), v => (string?)v.Attribute("Name") == "IconUri");
+        Assert.DoesNotContain(package.Descendants(Wix + "File"), f => (string?)f.Attribute("Id") == "NotificationIcon");
+        Assert.Contains(package.Descendants(Wix + "RegistryValue"), v => (string?)v.Attribute("Name") == "CustomActivator");
+
+        var declared = Source(Publication(), Folder("staging-links"));
+        declared.RegistrationFile = RegistrationFileTests.WriteDeclared(Folder("obj-links"));
+        Assert.True(Run(declared).Succeeded);
+        var links = Read(Path.Combine(declared.StagingDirectory, MsiSource.SourceFile)).Root!;
+        Assert.DoesNotContain(links.Descendants(Wix + "RegistryValue"), v => ((string?)v.Attribute("Key"))!.Contains("AppUserModelId", StringComparison.Ordinal));
+        Assert.Single(links.Descendants(Wix + "ShortcutProperty"));
+    }
+
+    [Fact]
     public void Without_schemes_or_file_types_the_package_registers_nothing()
     {
         var task = Source(Publication(), Folder("staging"));

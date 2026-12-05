@@ -332,7 +332,7 @@ internal sealed class RegistryRegistrationStore : IRegistrationStore
     }
 
     /// <summary>Whether <c>LOCALAPPDATA</c> names another folder than the user's known one.</summary>
-    private static bool MovedLocalAppData()
+    internal static bool MovedLocalAppData()
     {
         var variable = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (string.IsNullOrEmpty(variable))
@@ -345,7 +345,7 @@ internal sealed class RegistryRegistrationStore : IRegistrationStore
     }
 
     /// <summary>Whether the process runs with package identity: <c>GetCurrentPackageFullName</c> answers anything but "no package".</summary>
-    private static bool HasPackageIdentity()
+    internal static bool HasPackageIdentity()
     {
         uint length = 0;
         var result = PInvoke.GetCurrentPackageFullName(ref length, Span<char>.Empty);

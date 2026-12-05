@@ -7037,3 +7037,73 @@ with no registry write; on Linux the first start wrote the desktop file and the 
 was removed and wrote nothing. The full `Spar.WindowTests` on Windows: 207 passed, 130 skipped (other OS, Sandbox).
 Not yet verified: the real registry (a link or a file from the shell starting the bare executable, the installed-apps entry's
 "Uninstall"), a standard user, and a real desktop's file manager on Linux (M4b's exit, step 7); the executable's size.
+
+## 2026-12-05, M4b step 5: notifications on Windows
+
+Built as decided (decisions "M4b's decide-first questions", item 5, and "The registration spike's proposals", items 1
+to 5 and 10; `docs/app-model.md` 3.26 and 6.18). The choices the decisions left open, for review:
+1. **The shape:** `spar.Notifications()` declares them and `spar.OnNotification((click, services) => …)` gets a click,
+   with the notification's id, the button's id (null for the body) and `IsFirstLaunch` when the click started the app.
+   `INotifications` (`ShowAsync`, `RemoveAsync`) for C#, `notifications.show` and `notifications.remove` from
+   `@spar/app/sdk` for the page, through two service commands of Spar's own. `ShowAsync` returns
+   `Result<NotificationError>`: `NotAllowed` with a reason (no `spar.Notifications()` in `Program.cs`; a run that may
+   not show toasts) or `Failed` (the system refused it). The user turning the app's toasts off is not reported, as the
+   spike found `IToastNotifier.Setting` unreliable. `spar.Notifications()` outside `Program.cs`'s top level is SPAR113,
+   as for links and file types.
+2. **The fields' rules,** the same for C# and the page, broken ones an `ArgumentException` in C# and `rejected` /
+   `invalid-request` for the page: a title of 1 to 256 characters on one line, a body of at most 1,024, ids of 1 to 64
+   letters, digits, `.`, `_` and `-` (a toast's tag holds 64), at most three buttons with distinct ids and labels of 1
+   to 64 characters on one line, no control characters but the body's line breaks.
+   No images, sounds, progress or scheduling.
+3. **What a click hands back** is `id=<id>&button=<id>`, both optional, in the toast's `launch` and each button's
+   `arguments`, at most 139 characters; anything else reaching the activator is dropped and logged, since any process
+   of the user can call it.
+4. **A toast's tag is the notification's id,** in a group `spar` of Spar's own, so a second one with the same id
+   replaces the first and `RemoveAsync` finds it. A notification without an id gets a random tag of its own and is
+   never replaced.
+5. **A click:** the activator, a COM class registered from the multithreaded apartment once the services exist, hands
+   it to the queue of relaunches and opens (`RelaunchQueue`), in order with them, and brings the main window forward.
+   A process started by a click (`-ToastActivated -Embedding`) marks its first click `IsFirstLaunch`. At exit the class
+   is revoked first, so a later click starts a new process.
+6. **The keys.** A bare executable writes `HKCU\Software\Classes\AppUserModelId\<app id>` (`DisplayName`,
+   `CustomActivator`, and `IconUri`, the 256 px PNG of its own icon resource written to the data root) and
+   `CLSID\{…}\LocalServer32` = `"<exe>" -ToastActivated` on every start, only when a value differs, off the UI thread,
+   even without `spar.Registration(…)`: without them a toast shows under the raw id and its click does nothing (the
+   spike). Skipped with package identity and where the MSI registered the app. A Development build writes its own,
+   with " (Development)" in the name, and removes them at exit, as its tray icon's entry; `--spar-unregister` removes a
+   bare executable's. The toast settings key Windows adds under `Notifications\Settings` is Windows', never touched.
+7. **The packages:** the MSIX gets `com:ExeServer` (with `-ToastActivated`) and
+   `desktop:ToastNotificationActivation` with the CLSID; the MSI writes the same keys under `HKMU`, its icon the PNG of
+   the app's `.ico`, installed beside the executable, and its shortcut gets `System.AppUserModel.ToastActivatorCLSID`.
+   The CLSID is the name-based UUID (version 5) of the app id in a namespace of Spar's own.
+8. **A run with a moved `LOCALAPPDATA`** (a black-box test's) shows no toast and writes nothing: `NotAllowed` with the
+   reason, since a toast registers its sender with Windows for good. Spar's own Sandbox test points the black box at the
+   guest's own folder (an internal option).
+9. **The test host** replaces the toasts with `app.Notifications`, a fake that records what was shown and removed, and
+   `app.Notifications.ClickAsync(id, button)` hands a click to the app through the same queue.
+10. **Hand-written WinRT COM,** as the spike: `RoGetActivationFactory` for `ToastNotificationManager`,
+    `ToastNotification` and `XmlDocument`, the slots checked against the Windows SDK's WinRT headers by the slot test
+    (which now reads their `__x_ABI_C…` vtables), a toast shown and removed on a pool thread.
+11. **Not measured:** a click that arrives while the running app is stopping, after the class was revoked, starts a
+    second process, which hands its launch to the first through the single-instance pipe and exits; COM then waits for
+    a class that never comes, and the click is lost. The window is the app's own shutdown.
+
+Observed, on Windows 11 (26320) and in Windows Sandbox: `Spar.Tests` 1335 passed (53 for notifications: the rules, the
+arguments, the CLSID with RFC 9562's vector, the commands, the queue's order; the keys in a private hive loaded with
+`RegLoadAppKey`, the activator through its COM vtable), the slot test over the WinRT headers with its mutation check,
+`Spar.Generator.Tests` (SPAR113 for a misplaced `Notifications()`), `Spar.Sdk.Tasks.Tests` 267 (the MSIX's and the
+MSI's toast activation, the icon's PNG), the SDK's 532 Vitest tests and `npm run check`, `WireShapes.Tests` 113 (the
+fake and a click through the test host), `AppModel.Tests` 49 blocks, and the full `Spar.WindowTests` on the host (207
+passed, 132 skipped: other OS, Sandbox). In Windows Sandbox (the runner's 59 tests, user session allowed, 1,087 s),
+WindowHost's Production NativeAOT executable, run on the guest's own `LOCALAPPDATA`, wrote its keys (`DisplayName`
+"Spar Window Host", its icon in the data root, the activator `{1d3738c1-a90d-51f5-9e79-a794ed60a9a4}`), showed a toast
+from the page that the notification centre lists under its name and icon, and got a real click on the toast's body in
+its handler 588 ms later; after the app ended, a click on the toast's button started it through COM and reached its
+handler with `IsFirstLaunch` 892 ms later. Two earlier runs failed in the test, not in Spar: the page's status line was
+read while the page replaced it (the black-box fixture now leaves out an element that left the tree) and the first
+limits were too short. The same runs found the install job's data-root check failing on WebView2's late write into the
+installed app's profile; the install job now waits for the browser to leave (pitfalls, "Windows host"). The Notebook's
+executable, which declares none of M4b's features, grew from 13,176,016 B (2026-12-04) to 13,327,056 B (+151,040 B,
+1.1 %) across steps 2 to 5. Not yet verified: makeappx and WiX on a manifest and a source with toast activation, the
+MSIX's and the MSI's activation installed (step 7), the Linux suites in WSL with this change, a standard user, and the
+race in item 11.

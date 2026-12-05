@@ -162,6 +162,7 @@ public sealed class AppIconTests : IDisposable
                 var png = PngReader.Read(image);
                 Assert.Equal(256, png.Width);
                 Assert.Equal([200, 40, 40, 255], png.Pixels.AsSpan(0, 4).ToArray());
+                Assert.Equal(image.ToArray(), IconFile.LargestPng(icon));
                 continue;
             }
 

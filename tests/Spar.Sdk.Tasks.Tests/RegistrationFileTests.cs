@@ -32,12 +32,14 @@ public sealed class RegistrationFileTests : IDisposable
             {
                 spar.FileTypes(f => f.Add(".sqlrecipe", "SQL Server recipe", t => t.Default()).Add(".sql", "SQL script", t => t.MimeType("application/sql")));
                 spar.DeepLinks(d => d.Scheme("sqltool"));
+                spar.Notifications();
             });
             return app.Run();
             """);
 
         Assert.Empty(read.Problems);
-        Assert.Equal(["sqltool"], read.Registration!.Schemes);
+        Assert.True(read.Registration!.Notifications);
+        Assert.Equal(["sqltool"], read.Registration.Schemes);
         Assert.Equal(
             [new FileTypeRead(".sqlrecipe", "SQL Server recipe", true, null), new FileTypeRead(".sql", "SQL script", false, "application/sql")],
             read.Registration.FileTypes);
@@ -68,8 +70,21 @@ public sealed class RegistrationFileTests : IDisposable
         var back = RegistrationFacts.Parse(text)!;
         Assert.Equal(Declared.Schemes, back.Schemes);
         Assert.Equal(Declared.FileTypes, back.FileTypes);
+        Assert.False(back.Notifications);
         Assert.Equal("", RegistrationFacts.None.Write());
         Assert.True(RegistrationFacts.Parse("")!.IsEmpty);
+    }
+
+    [Fact]
+    public void Notifications_are_a_line_of_their_own_and_alone_make_the_facts_not_empty()
+    {
+        var notifications = RegistrationFacts.None with { Notifications = true };
+
+        Assert.False(notifications.IsEmpty);
+        Assert.Equal("notifications\n", notifications.Write());
+        Assert.Equal("notifications\nscheme\tsqltool\nscheme\tsqltool-beta\n", (Declared with { Notifications = true, FileTypes = [] }).Write());
+        Assert.True(RegistrationFacts.Parse("notifications\n")!.Notifications);
+        Assert.Null(RegistrationFacts.Parse("notifications\tyes\n"));
     }
 
     [Theory]

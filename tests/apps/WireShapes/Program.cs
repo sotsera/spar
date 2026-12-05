@@ -28,6 +28,11 @@ var app = SparApplication.Create(args, spar =>
     spar.OnOpen((request, services) => services.GetRequiredService<Launches>().Add(
         $"open {request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName))} first={request.IsFirstLaunch}"));
 
+    // Notifications (docs/app-model.md 3.26), which the test host records instead of showing, and their clicks.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<Launches>().Add(
+        $"click {click.Id ?? "-"}/{click.Button ?? "-"} first={click.IsFirstLaunch}"));
+
     // The bare executable's own registration (docs/app-model.md 3.25), which the test host keeps in memory.
     spar.Registration(r => r.OnFirstStart());
 

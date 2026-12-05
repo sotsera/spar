@@ -192,7 +192,7 @@ public sealed class SparClient : MSBuildTask, IMultiThreadableTask
 
         var facts = registration is null
             ? Packages.RegistrationFacts.None
-            : new Packages.RegistrationFacts(registration.Schemes, registration.FileTypes);
+            : new Packages.RegistrationFacts(registration.Schemes, registration.FileTypes) { Notifications = registration.Notifications };
         WriteIfChanged(TaskEnvironment.GetAbsolutePath(RegistrationFile), facts.Write());
     }
 

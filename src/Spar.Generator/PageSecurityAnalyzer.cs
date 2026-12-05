@@ -108,7 +108,7 @@ public sealed class PageSecurityAnalyzer : DiagnosticAnalyzer
                 }
 
                 break;
-            case "DeepLinks" or "FileTypes" when isApp.Value:
+            case "DeepLinks" or "FileTypes" or "Notifications" when isApp.Value:
                 if (RegistrationAnalysis.MisplacedCall(invocation, context.SemanticModel, context.CancellationToken) is { } registration)
                 {
                     context.ReportDiagnostic(registration);

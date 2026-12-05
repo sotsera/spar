@@ -78,7 +78,12 @@ internal static class InstalledNotebook
         await CloseAsync(cancellationToken);
     }
 
-    /// <summary>Closes every running Notebook through its window, as the user's close does, and waits for it to exit.</summary>
+    /// <summary>
+    /// Closes every running Notebook through its window, as the user's close does, and waits for it to exit, then for
+    /// its browser: the app does not wait for WebView2's browser process, which still wrote into the data root's profile
+    /// (<c>BookmarkMergedSurfaceOrdering</c>) a second after the app exited, while the next black-box test took its
+    /// snapshot of that folder. The browser holds <c>EBWebView\lockfile</c> while it lives.
+    /// </summary>
     public static async Task CloseAsync(CancellationToken cancellationToken)
     {
         foreach (var process in Process.GetProcessesByName("Notebook"))
@@ -90,6 +95,14 @@ internal static class InstalledNotebook
                 limit.CancelAfter(TimeSpan.FromSeconds(20));
                 await process.WaitForExitAsync(limit.Token);
             }
+        }
+
+        var browserLock = Path.Combine(DataRoot, "WebView2", "EBWebView", "lockfile");
+        var clock = Stopwatch.StartNew();
+        while (File.Exists(browserLock))
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"The Notebook's browser still holds {browserLock} 20 s after the app exited.");
+            await Task.Delay(100, cancellationToken);
         }
     }
 

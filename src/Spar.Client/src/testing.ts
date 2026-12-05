@@ -15,6 +15,7 @@ import { windows, type CloseRequest, type GuardsOutcome } from "./windows.js";
 import { zoom } from "./zoom.js";
 import type { SystemEventName } from "./system.js";
 import { taskbarCallsOf, taskbarCodecs, type FakeTaskbarCalls } from "./testingTaskbar.js";
+import { notificationCodecs } from "./testingNotifications.js";
 import { find } from "./find.js";
 import { capture } from "./capture.js";
 import { menus } from "./menus.js";
@@ -278,7 +279,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
     commands.set(action, windowActionCodec);
   }
 
-  for (const [command, codec] of taskbarCodecs) {
+  for (const [command, codec] of [...taskbarCodecs, ...notificationCodecs]) {
     commands.set(command, codec);
   }
 
@@ -294,7 +295,7 @@ export function createFakeSpar(appCommands: ReadonlyMap<unknown, CommandCodec>, 
   host.script(findPreviousCodec, () => ({ kind: "value", value: { count: 0, index: 0 } }));
   host.script(findStopCodec, () => ({ kind: "value", value: undefined }));
   host.script(captureCodec, () => ({ kind: "value", value: false }));
-  taskbarCodecs.forEach(([, codec]) => host.script(codec, () => ({ kind: "value", value: undefined })));
+  [...taskbarCodecs, ...notificationCodecs].forEach(([, codec]) => host.script(codec, () => ({ kind: "value", value: undefined })));
   const menuChoices = fakeMenus();
   host.script(showMenuCodec, request => menuChoices.answer(request));
   host.script(showMessageCodec, () => ({ kind: "error", code: "dismissed", payload: undefined }));

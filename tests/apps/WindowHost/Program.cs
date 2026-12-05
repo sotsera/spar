@@ -42,6 +42,12 @@ var app = SparApplication.Create(args, spar =>
         request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName)),
         request.IsFirstLaunch));
 
+    // Notifications (docs/app-model.md 3.26), whose clicks are written to the log for the Sandbox's black-box tests: a
+    // black-box run elsewhere shows none, since a toast would leave its sender in the user's settings.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<ILogger<HostService>>().LogInformation(
+        "window host notification: {Id}/{Button} first={First}", click.Id ?? "-", click.Button ?? "-", click.IsFirstLaunch));
+
     // The bare executable's own registration (docs/app-model.md 3.25): its black-box tests run with their own per-user
     // folders, where Linux registers in their XDG_DATA_HOME and Windows, whose registry cannot follow them, does not.
     spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());

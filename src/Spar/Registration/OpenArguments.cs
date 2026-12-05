@@ -16,12 +16,23 @@ internal static class OpenArguments
     public const string File = "--spar-file";
     public const string Open = "--spar-open";
 
+    /// <summary>
+    /// What a toast's COM activator starts the app with on Windows when a click finds it not running
+    /// (<c>-ToastActivated -Embedding</c>): the click itself arrives through COM, so the launch carries nothing for the app.
+    /// </summary>
+    public const string ToastActivated = ToastActivatorId.Argument;
+
     /// <summary>The requests of a launch with Spar's arguments; null when the arguments are the app's own.</summary>
     public static OpenLaunch? Read(IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyList<string> schemes, bool isFirstLaunch)
     {
-        if (arguments.Count == 0 || arguments[0] is not (Link or File or Open))
+        if (arguments.Count == 0 || arguments[0] is not (Link or File or Open or ToastActivated))
         {
             return null;
+        }
+
+        if (arguments[0] == ToastActivated)
+        {
+            return new OpenLaunch([], 0);
         }
 
         var flag = arguments[0];

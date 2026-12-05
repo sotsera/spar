@@ -178,6 +178,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// </summary>
     public SparTestTray Tray { get; }
 
+    /// <summary>
+    /// The app's notifications: none reaches the notification centre; each one shown is kept here, and a test clicks it
+    /// as <c>await app.Notifications.ClickAsync("export-done", "open")</c>.
+    /// </summary>
+    public SparTestNotifications Notifications { get; private init; } = null!;
+
     /// <summary>The app's clipboard: text in memory, never the machine's clipboard.</summary>
     public SparTestClipboard Clipboard { get; private init; } = null!;
 
@@ -298,6 +304,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var taskbar = new SparTestTaskbar();
         var resourceUsage = new SparTestResourceUsage();
         var printing = new SparTestPrinting();
+        var notifications = new SparTestNotifications();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -313,6 +320,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
                 services.AddSingleton<Machine.IMemorySource>(resourceUsage);
                 services.AddSingleton<Spar.Printing.IPrintRecorder>(printing);
+                services.AddSingleton<Spar.Notifications.INativeNotifications>(notifications);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -366,6 +374,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
             ResourceUsage = resourceUsage,
             Printing = printing,
+            Notifications = notifications,
         };
         started = testApp;
 
@@ -391,6 +400,8 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             await testApp.DisposeAsync();
             throw;
         }
+
+        notifications.Attach(session.Launches);
 
         // Links and files from o.Arguments reach spar.OnOpen once the test has the app, its page included.
         session.Launches?.PageReady();

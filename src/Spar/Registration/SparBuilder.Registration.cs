@@ -87,5 +87,5 @@ public sealed partial class SparBuilder
 
     /// <summary>A launch queue for this app's relaunch and open handlers and its declared schemes.</summary>
     internal Hosting.RelaunchQueue CreateLaunchQueue(Microsoft.Extensions.Logging.ILogger logger) =>
-        new(RelaunchHandler, logger, OpenHandler, DeepLinkOptions.Schemes);
+        new(RelaunchHandler, logger, OpenHandler, DeepLinkOptions.Schemes, NotificationHandler);
 }
