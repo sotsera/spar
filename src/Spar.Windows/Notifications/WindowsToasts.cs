@@ -19,6 +19,9 @@ internal sealed class WindowsToasts(string appUserModelId, string? unavailable) 
 
     public string? Unavailable { get; } = unavailable;
 
+    /// <summary>The AppUserModelID the toasts are sent under, which a click names.</summary>
+    public string AppUserModelId => appUserModelId;
+
     public Task<Result<NotificationError>> ShowAsync(Notification notification, CancellationToken cancellationToken) =>
         Task.Run(() => Show(notification), cancellationToken);
 

@@ -30,7 +30,8 @@ internal sealed partial class WindowsApp
     /// <summary>The toasts, for the services: before Spar's fallbacks, so a test's or the app's own replacement wins.</summary>
     private void AddNotifications(IServiceCollection services)
     {
-        _toasts = new WindowsToasts(_identity, ToastsUnavailable());
+        // A packaged app (the MSIX) shows toasts only under the AUMID Windows gave its process, PackageFamilyName!App.
+        _toasts = new WindowsToasts(RegistryRegistrationStore.PackagedAppUserModelId() ?? _identity, ToastsUnavailable());
         services.TryAddSingleton<INativeNotifications>(_toasts);
     }
 
@@ -53,7 +54,7 @@ internal sealed partial class WindowsApp
             try
             {
                 WriteToastKeys(name);
-                var activator = new ToastActivator(_identity, startedByClick, OnNotificationClicked, why => _log.Warn("A toast's click was dropped: " + why + "."));
+                var activator = new ToastActivator(toasts.AppUserModelId, startedByClick, OnNotificationClicked, why => _log.Warn("A toast's click was dropped: " + why + "."));
                 activator.Register(ToastActivatorId.For(_identity));
                 _activator = activator;
                 _log.Info("Toast activator registered.");

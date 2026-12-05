@@ -90,10 +90,7 @@ internal static class InstalledNotebook
         {
             using (process)
             {
-                process.CloseMainWindow();
-                using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                limit.CancelAfter(TimeSpan.FromSeconds(20));
-                await process.WaitForExitAsync(limit.Token);
+                await CloseWindowsAsync(process, cancellationToken);
             }
         }
 
@@ -103,6 +100,37 @@ internal static class InstalledNotebook
         {
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"The Notebook's browser still holds {browserLock} 20 s after the app exited.");
             await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Closes the process's windows one by one, as a user would: a link or a file may have opened pages in windows of
+    /// their own, and the app ends only when its last window closes. <see cref="Process.MainWindowHandle"/> names one
+    /// window at a time, so each pass refreshes it and closes the next.
+    /// </summary>
+    private static async Task CloseWindowsAsync(Process process, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!process.HasExited)
+        {
+            if (clock.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                throw new TimeoutException($"Notebook {process.Id} still runs 20 s after its windows were closed.");
+            }
+
+            process.Refresh();
+            process.CloseMainWindow();
+
+            using var pass = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            pass.CancelAfter(TimeSpan.FromMilliseconds(500));
+            try
+            {
+                await process.WaitForExitAsync(pass.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Still running: the next pass closes the window that is now its main one.
+            }
         }
     }
 

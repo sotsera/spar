@@ -25,16 +25,6 @@ namespace Spar.WindowTests;
 [SupportedOSPlatform("windows10.0.17763")]
 public sealed partial class NotificationRealTests
 {
-    // The newest toast in the open centre, from the screen's right edge and top (the spike's 1520 x 823 screen).
-    private const int BodyFromRight = 220;
-    private const int BodyTop = 160;
-    private const int ChevronFromRight = 272;
-    private const int ChevronTop = 116;
-    private const int ButtonFromRight = 180;
-    private const int ButtonTop = 217;
-    private const int ClearAllFromRight = 61;
-    private const int ClearAllTop = 32;
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static string GuestLocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -84,7 +74,7 @@ public sealed partial class NotificationRealTests
             logFile = app.LogFile;
         }
 
-        Assert.Empty(Process.GetProcessesByName(name));
+        await NoneRunningAsync(name);
         try
         {
             var clock = await OpenCentreAndClickAsync(button: true);
@@ -104,6 +94,34 @@ public sealed partial class NotificationRealTests
                 process.WaitForExit(10_000);
             }
         }
+    }
+
+    /// <summary>
+    /// Waits up to 10 s until no process of the app runs, and names any that still does: one COM started outside the
+    /// fixture's process tree (an earlier test's click) would otherwise be taken for the start this test checks.
+    /// </summary>
+    private static async Task NoneRunningAsync(string name)
+    {
+        var clock = Stopwatch.StartNew();
+        var running = Process.GetProcessesByName(name);
+        while (running.Length > 0 && clock.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            foreach (var process in running)
+            {
+                process.Dispose();
+            }
+
+            await Task.Delay(250, Token);
+            running = Process.GetProcessesByName(name);
+        }
+
+        var described = running.Select(p => $"{p.Id} started {p.StartTime:HH:mm:ss.fff}, window \"{p.MainWindowTitle}\"").ToList();
+        foreach (var process in running)
+        {
+            process.Dispose();
+        }
+
+        Assert.True(described.Count == 0, $"{name} still runs 10 s after the fixture's app ended: {string.Join("; ", described)}");
     }
 
     /// <summary>The page's button shows the toast; the page reports the call's success.</summary>
@@ -130,46 +148,14 @@ public sealed partial class NotificationRealTests
     /// Opens the notification centre and clicks the newest toast's body, or its chevron and then its one button; a clock
     /// started at the click.
     /// </summary>
-    private static async Task<Stopwatch> OpenCentreAndClickAsync(bool button)
+    private static Task<Stopwatch> OpenCentreAndClickAsync(bool button)
     {
-        var width = GetSystemMetrics(0);
-        SandboxLane.Note($"Toasts: the screen is {width} x {GetSystemMetrics(1)}");
-        await Task.Delay(2_000, Token);
-        RealInput.Press("Meta+n");
-        await Task.Delay(2_000, Token);
-        Screen("toast-centre");
-        if (button)
-        {
-            RealInput.Click(width - ChevronFromRight, ChevronTop);
-            await Task.Delay(1_500, Token);
-            Screen("toast-expanded");
-            RealInput.Click(width - ButtonFromRight, ButtonTop);
-        }
-        else
-        {
-            RealInput.Click(width - BodyFromRight, BodyTop);
-        }
-
-        var clock = Stopwatch.StartNew();
-        await Task.Delay(500, Token);
-        Screen(button ? "toast-button-clicked" : "toast-body-clicked");
-        return clock;
+        SandboxLane.Note($"Toasts: the screen is {GetSystemMetrics(0)} x {GetSystemMetrics(1)}");
+        return SandboxNotificationCentre.ClickNewestAsync(button, Path.Combine(TestArtifacts.Results("Spar.WindowTests"), "sandbox"), Token);
     }
 
-    /// <summary>Closes the centre, then opens it again to clear every toast, so the next test's toast is the newest.</summary>
-    private static void ClearCentre()
-    {
-        RealInput.Press("Escape");
-        Thread.Sleep(1_000);
-        RealInput.Press("Meta+n");
-        Thread.Sleep(2_000);
-        RealInput.Click(GetSystemMetrics(0) - ClearAllFromRight, ClearAllTop);
-        Thread.Sleep(1_000);
-        RealInput.Press("Escape");
-    }
-
-    private static void Screen(string name) =>
-        ScreenCapture.Save(Path.Combine(TestArtifacts.Results("Spar.WindowTests"), "sandbox", name + ".png"));
+    /// <summary>Clears every toast, so the next test's toast is the newest.</summary>
+    private static void ClearCentre() => SandboxNotificationCentre.ClearAsync(CancellationToken.None).GetAwaiter().GetResult();
 
     private static async Task<string> ReadAsync(string file)
     {

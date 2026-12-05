@@ -118,6 +118,16 @@ public sealed class RegistryRegistrationStoreTests : IDisposable
         Assert.Equal("MSI", Store().Installer);
     }
 
+    [Fact]
+    public void A_process_without_package_identity_has_no_packaged_app_user_model_id()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The Windows app model.");
+
+        // The packaged case, PackageFamilyName!App, runs in Windows Sandbox: the Notebook's MSIX shows its toasts.
+        Assert.False(RegistryRegistrationStore.HasPackageIdentity());
+        Assert.Null(RegistryRegistrationStore.PackagedAppUserModelId());
+    }
+
     private RegistryKey Hive => _hive ??= Load();
 
     private RegistryRegistrationStore Store()

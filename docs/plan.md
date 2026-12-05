@@ -129,6 +129,7 @@ Agents run nothing here unattended: each check needs the user present, real hard
 | M3f's drawn taskbar badge at 125 %, 150 % and 200 %, and a metered connection reported as metered | Needs the user's display scaling and a connection the user marks metered | decision "M3f: the system-services spike's proposals" |
 | The M4a Flatpak on a real GNOME or KDE desktop (installed from the bundle with `flatpak install --user`, then removed): the menu entry and its icon, the window under Wayland, the tray icon through the sandbox's `StatusNotifierItem-2-1` name, "show in folder" through the file manager, open and save dialogs through the portal, the Settings portal's theme, logind's sleep and lock signals, a software centre's page from the metainfo | Desktops, portals and a tray host not reachable from a container; the container run had no portal, no tray and no system bus for the app | `docs/evidence/m4a-flatpak.md` |
 | The M4a exit's signing with the user's own code-signing certificate or Trusted Signing account: `SparSignCommand` with `signtool` or `dotnet sign`, the Notebook's `exe`, `msix` and `msi` signed, the signature and its timestamp checked (`Get-AuthenticodeSignature`), and the MSIX installed where the certificate's root is trusted without adding it by hand | The certificate or the account and its credentials are the user's; the runs so far used a certificate made for the run | `docs/evidence/m4a-exit.md` |
+| M4b on a real GNOME or KDE desktop, with the Notebook's deb and Flatpak: a `spar-notebook:` link from a browser and a `.md` file from the file manager's "Open with", running and not; the desktop's own notification server (the toast's look, the "Show in folder" button, the folder shown by the file manager); the activation token bringing the window forward; the Flatpak's exports | Desktops, their notification servers and file managers not reachable from a container, where dunst, the GTK portal and xdotool stood in | `docs/evidence/m4b-exit.md` |
 
 ### Definition of done
 
@@ -1366,6 +1367,17 @@ notification portal and answers `ActivateAction` on its id's bus name, which the
 D-Bus start. WindowHost's executable, in the black box against a fake notification server on a private bus in WSL,
 showed, replaced and closed a notification and got its body's and its button's clicks. Still open: dunst and the
 Flatpak's portal in the exit's container lane (step 7), and GNOME's and KDE's own servers (the user's table).
+
+**Step 7, the Notebook and the exit's proof:** run 2026-12-05 (decision "M4b step 7: the Notebook and the exit's
+proof"; `docs/evidence/m4b-exit.md`). The Notebook opens a page from `spar-notebook:page/<id>`, imports a `.md` file
+offered to it in "Open with", registers itself on first start, and notifies a finished export with "Show in folder".
+In Windows Sandbox, on the MSI per user and per machine, the MSIX and the bare executable run as a standard user (and
+removed by its installed-apps entry), and in containers on the deb (Ubuntu 24.04, Debian 13), the rpm (Fedora 43) and
+the Flatpak, a link and a file opened the app, running and not, and a click on the export's notification reached it;
+the Flatpak's click also started the app after it had ended, as the toasts' did on Windows. The exit found that an
+MSIX must send its toasts under its package's AppUserModelID. Still open: the app's icon in the bare executable's Linux
+desktop file; the toast's "Show in folder" with the app running on Windows, and a real file manager on Linux; GNOME's
+and KDE's notifications and the Flatpak's exports on a real desktop (the user's table).
 
 ## Verification
 

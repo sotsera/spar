@@ -4,9 +4,11 @@
 # Spar's CI image with flatpak added and the GNOME runtime installed per user, under Xvfb and a private session bus:
 # 1.0.0 installed and run, a plain page written as a Notebook before 2.0 kept one, 2.0.0 installed and run (its upgrade
 # gives the page a front matter), 1.0.0 installed over it (Flatpak allows it) and run, which refuses 2.0's data with
-# exit code 12, and removal with the data in ~/.var/app kept. The black-box tests do not run here: inside the sandbox
-# the app takes its data folders from Flatpak, not from the fixture. A real desktop is a check that needs the user.
-#   docker exec -u root <container> bash -c 'mkdir -p /run/dbus && dbus-daemon --system --fork'
+# exit code 12, and removal with the data in ~/.var/app kept. Before the downgrade, launches.sh checks M4b's exit:
+# links, files and notifications reaching the app through its exports and the portals. The black-box tests do not run
+# here: inside the sandbox the app takes its data folders from Flatpak, not from the fixture. A real desktop is a check
+# that needs the user.
+#   docker exec -u root <container> bash /src/eng/notebook-packages/flatpak-setup.sh
 #   docker exec <container> bash /src/eng/notebook-packages/flatpak.sh <packages folder> <label>
 # Each check prints PASS or FAIL; the script's exit code is the number of failures.
 set -uo pipefail
@@ -63,6 +65,17 @@ run 2.0.0
 check "the plain page has 2.0's front matter under its id" \
   '[ "$(ls "$pages")" = groceries.md ] && head -2 "$pages/groceries.md" | tail -1 | grep -qx "title: Groceries"'
 check "the upgrade logged it" 'grep -q "Gave 1 pages from before 2.0 a front matter (groceries)" "$log"'
+
+# The desktop's environment: Flatpak's exports among the data folders (the desktop file, the MIME types, the D-Bus
+# service a notification's click starts), and the runtime folder where the document portal mounts.
+echo "== links, files and notifications"
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+export XDG_DATA_DIRS=$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share
+update-mime-database "$HOME/.local/share/flatpak/exports/share/mime" > /dev/null 2>&1
+dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" bash /src/eng/notebook-packages/launches.sh flatpak "$data" \
+  "$out/launches" > "$out/launches.txt" 2>&1
+cat "$out/launches.txt"
+failures=$((failures + $(grep -c '^FAIL' "$out/launches.txt")))
 
 echo "== 1.0.0 installed over 2.0.0 and run on its data"
 install 1.0.0

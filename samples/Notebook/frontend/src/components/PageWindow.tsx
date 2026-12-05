@@ -4,12 +4,23 @@
 import { windows } from "@spar/app/windows";
 import { FileQuestion, X } from "lucide-react";
 import { Empty, Notice, useWindowTitle } from "../App.js";
+import { useNotebookActions } from "../actions.js";
 import type { Notebook } from "../notebook.js";
 import { PageView } from "./PageView.js";
 import { TitleBar } from "./TitleBar.js";
 
 export function PageWindow({ notebook }: { readonly notebook: Notebook }) {
   const { current } = notebook;
+
+  // The page's own shortcuts work here as in the main window: save, export, print and the settings.
+  useNotebookActions({
+    save: notebook.save,
+    settings: () => void notebook.editSettings(),
+    exportPage: () => void notebook.exportPage(),
+    print: () => void notebook.printPage(),
+    hasOpenPage: () => current.kind === "open",
+  });
+
   const title = current.kind === "open" ? current.page.title : "Notebook";
   useWindowTitle(current.kind === "open" ? `${current.page.title} — Notebook` : "Notebook");
 

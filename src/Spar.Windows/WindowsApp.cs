@@ -258,10 +258,17 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     /// spike"): the taskbar groups the app's windows by it, a Development build apart from an installed one, and
     /// WebView2 looks an administrator's policies up by it. It registers nothing with the system. Windows takes at most
     /// 128 characters; the build caps an app id at 116, so even its Development id fits, and this check only guards a
-    /// catalog built without Spar's build steps.
+    /// catalog built without Spar's build steps. A packaged process (the MSIX) keeps the AppUserModelID Windows gave it,
+    /// <c>PackageFamilyName!App</c>: its Start entry, its taskbar button and its toasts belong to that one.
     /// </summary>
     private void SetIdentity()
     {
+        if (Registration.RegistryRegistrationStore.PackagedAppUserModelId() is { } packaged)
+        {
+            _log.Info($"AppUserModelID {packaged}, the package's own.");
+            return;
+        }
+
         if (_identity.Length > MaxAppUserModelId || PInvoke.SetCurrentProcessExplicitAppUserModelID(_identity).Failed)
         {
             _log.Warn("AppUserModelID not set: the app id is too long or was refused.");

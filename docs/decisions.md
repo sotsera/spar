@@ -7161,3 +7161,62 @@ nothing), `Spar.Sdk.Tasks.Tests`' Flatpak tests (24) and the size check. Not yet
 Flatpak and a click starting the app through the exported service, a real server (dunst) and its buttons (step 7's
 container lane), the activation token taking the focus on a real desktop, and GNOME's and KDE's servers (the user's
 table).
+
+## 2026-12-05, M4b step 7: the Notebook and the exit's proof
+
+Built as decided (decision "M4b's decide-first questions", item 10; plan M4b). The choices the decisions left open, for
+review:
+1. **The Notebook's declarations** (`Program.cs`): the scheme `spar-notebook`, whose link `spar-notebook:page/<id>`
+   names a page; `.md` as `text/markdown`, offered in "Open with" without `Default()`; `Registration(r =>
+   r.OnFirstStart().InstalledAppsEntry())`, so the bare executable registers itself; `Notifications()`.
+2. **What opens it** (`Pages/NotebookLaunches.cs`): a link to a page that exists opens it in a window of its own (the
+   `page` kind); a file becomes a new page through the same import as the open dialog (`Pages/PageImporter.cs`, at
+   most 1 MiB, a taken title gets `-2`) and opens the same way; anything else opens nothing and is logged. Links, files
+   and clicks come from any program of the user, so each only names a page to show.
+3. **The notification:** a finished export shows "Exported <title>" with the file's name and one button, "Show in
+   folder"; its id is `export-<page id>` (none past 64 characters, so its click only brings the app forward). The body
+   opens the page; the button shows the file through `IShell.RevealAsync` while this run still holds the file's grant,
+   and after a restart, when only the page is left, opens the page.
+4. **A page's own window gets the page's shortcuts** (save, export, print, the settings): the actions were the main
+   window's only, so Ctrl+E did nothing there. New page and search stay with the main window, which has the list.
+5. **Standard user in Windows Sandbox:** a job with `StandardUser` (it needs `FreshSandbox` and the user-session lane)
+   gives the guest's users modify rights on `C:\spar`, removes `WDAGUtilityAccount` from Administrators, logs it off and
+   reconnects, then checks that `whoami /groups` has no `S-1-5-32-544`. The bare executable's test runs in its own job,
+   `notebook/StandardUser`.
+6. **Toast clicks in the Notebook's tests** use the same positions as Spar.WindowTests, moved into the internal
+   `SandboxNotificationCentre` of Spar.Testing (the Notebook's end-to-end project sees Spar.Testing's internals).
+7. **Closing an installed Notebook** in the tests closes its windows one at a time (`Process.MainWindowHandle` names
+   one), since a link or a file opens pages in windows of their own and the app ends with its last window.
+8. **Linux lanes:** `launches.sh` runs in the deb and rpm containers and in the Flatpak container with dunst as the
+   notification server (its `dmenu` picks "Show in folder" for `dunstctl context`), the desktop portal on its GTK
+   backend for the save dialog (and the Flatpak's notification and document portals), and xdotool for Ctrl+E and
+   Return in the portal's dialog. The Flatpak container needs `/dev/fuse` and `SYS_ADMIN` for the document portal that
+   `--file-forwarding` uses; `flatpak-setup.sh` is its root half.
+9. **An MSIX's toasts use the package's AppUserModelID** (a bug the exit found): with package identity the Windows host
+   reads `GetCurrentApplicationUserModelId` (`<PackageFamilyName>!App`), sends its toasts under it, has the activator
+   expect it in a click, and keeps it as the process's id rather than setting the app id. Under the plain app id the
+   toasts were accepted and never shown, and once shown under the package's id, the click was dropped as "for another
+   app id". The activator's CLSID stays the one derived from the app id, which the manifest declares.
+10. **The MSIX's notification check starts the app through its link,** so the process has package identity, and makes
+    the exports with real keys (Ctrl+E, then Enter): the black-box fixture starts an executable by its path, which a
+    packaged app never gets identity from.
+11. **The Linux lanes run as a desktop session would:** from the user's home (the portal's save dialog opens in the
+    session's working directory), and find windows by the name `xdotool getwindowname` reports.
+
+Observed (`docs/evidence/m4b-exit.md`):
+- **Windows Sandbox, run 7:** 60 of 60 in 22 min 50 s. On the MSI per user and per machine, the MSIX, and the bare
+  executable as a standard user, a link and a file opened the page. With the app not running this took 539 to 918 ms
+  (1,568 ms for the MSI per user's first start after its install); with it running, 115 to 156 ms, through the
+  hand-over. A click on the export's toast opened the page in the running app in 587 to 627 ms. A click on its button
+  after the app had ended started the app and opened the page in 578 to 804 ms. The bare executable's installed-apps
+  entry removed what it wrote, and the packages were removed by their installers.
+- **Linux containers:** 26 of 26 checks each on Ubuntu 24.04 and Debian 13 (deb) and Fedora 43 (rpm), and 27 of 27
+  in the Flatpak. A link and a file opened the page in 204 to 914 ms with the app not running, and in 102 to 205 ms
+  with it running. The notification's body and button clicks reached the running app in 103 or 104 ms. Inside the
+  Flatpak, the button showed the file's folder, and a body click after the app had ended started it through D-Bus in
+  813 ms. These times are upper bounds, since the log was read every 100 ms.
+- **The sample:** Notebook.Tests 30 of 30 (`LaunchTests.cs` 4) and the page tests 38 of 38.
+
+Not verified: the toast's "Show in folder" with the app running on Windows; a real file manager on Linux; the app's
+icon in the bare executable's Linux desktop file, which is still not written; and GNOME's and KDE's own notifications,
+links and files on a real desktop (the user's table).

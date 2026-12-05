@@ -26,6 +26,7 @@ internal static class SandboxSuite
     public const string CleanMachine = "notebook/CleanMachine";
     public const string SignOut = "window-tests/SignOut";
     public const string NotebookInstall = "notebook/Install";
+    public const string NotebookStandardUser = "notebook/StandardUser";
 
     /// <summary>The deadline of the deadline check's job: its probe test outlives it, the lane's other tests do not.</summary>
     public static readonly TimeSpan DeadlineLimit = TimeSpan.FromSeconds(45);
@@ -67,9 +68,18 @@ internal static class SandboxSuite
                 CollectAfter = TimeSpan.FromSeconds(15),
             },
 
-            // The exit's proof of M4a: the Notebook's packages installed, upgraded, refused on a downgrade and removed in a
-            // sandbox of their own (each MSI install waits about 120 s offline, pitfall "An MSI on an offline machine").
-            Job(NotebookInstall, Notebook, SandboxLane.UserSession, TimeSpan.FromMinutes(45), "Install") with { FreshSandbox = true },
+            // The exit's proofs of M4a and M4b: the Notebook's packages installed, upgraded, opened by links, files and
+            // notifications, refused on a downgrade and removed in a sandbox of their own (each MSI install waits about
+            // 120 s offline, pitfall "An MSI on an offline machine").
+            Job(NotebookInstall, Notebook, SandboxLane.UserSession, TimeSpan.FromMinutes(60), "Install") with { FreshSandbox = true },
+
+            // The exit's proof of M4b for the bare executable: it registers and removes itself as a standard user, in a
+            // sandbox whose user the runner took out of Administrators.
+            Job(NotebookStandardUser, Notebook, SandboxLane.UserSession, TimeSpan.FromMinutes(20), "StandardUser") with
+            {
+                FreshSandbox = true,
+                StandardUser = true,
+            },
         };
 
         if (allowed)

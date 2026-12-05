@@ -352,6 +352,28 @@ internal sealed class RegistryRegistrationStore : IRegistrationStore
         return result != WIN32_ERROR.APPMODEL_ERROR_NO_PACKAGE;
     }
 
+    /// <summary>
+    /// The AppUserModelID Windows gave a packaged process (<c>PackageFamilyName!App</c>), or null without package
+    /// identity. A packaged app's toasts show only under it: under the plain app id they are accepted and never shown.
+    /// </summary>
+    internal static string? PackagedAppUserModelId()
+    {
+        uint length = 0;
+        if (PInvoke.GetCurrentApplicationUserModelId(ref length, Span<char>.Empty) != WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER || length == 0)
+        {
+            return null;
+        }
+
+        var buffer = new char[length];
+        if (PInvoke.GetCurrentApplicationUserModelId(ref length, buffer) != WIN32_ERROR.ERROR_SUCCESS || length == 0)
+        {
+            return null;
+        }
+
+        // The length counts the terminating null.
+        return new string(buffer, 0, (int)length - 1);
+    }
+
     /// <summary>Tells the shell that file associations changed, so Explorer shows the new ones without a sign-out.</summary>
     private static unsafe void NotifyShell() =>
         PInvoke.SHChangeNotify(SHCNE_ID.SHCNE_ASSOCCHANGED, SHCNF_FLAGS.SHCNF_IDLIST, null, null);
