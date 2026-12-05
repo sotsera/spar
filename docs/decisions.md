@@ -6985,3 +6985,55 @@ letters) and a link were handed to it, each second process exiting 0, and a link
 with the warning and not logged. The same test passed on Linux in WSL (Ubuntu 24.04, the black box's Xvfb and private
 D-Bus session) with `--spar-open` and a `file:` URI. Not yet verified: the system starting the app from a registered
 scheme or file type (installed packages, step 4's bare executable, M4b's exit).
+
+## 2026-12-05, M4b step 4: the bare executable's registration
+
+Built as decided (decisions "M4b's decide-first questions", item 6, and "The registration spike's proposals", item 6;
+`docs/app-model.md` 3.25). The choices the decisions left open, for review:
+1. **The shape:** `spar.Registration(r => r.OnFirstStart().InstalledAppsEntry())`; `IAppRegistration` with `State`
+   (`NotRegistered`, `Registered`, `Installed`, `Unavailable`), `RegisterAsync` and `RemoveAsync`, which throw
+   `InvalidOperationException` when `State` is `Installed` or `Unavailable`. Without `spar.Registration(…)` nothing is
+   written or read, and `State` is `Unavailable`.
+2. **On start, off the UI thread:** the check runs on the thread pool once the app is built. It skips where an
+   installer registered the app (package identity; an MSI's `Software\Spar\<app id>` with `Installer=msi` in HKCU or
+   HKLM; inside a Flatpak; the app's desktop file in `XDG_DATA_DIRS`), and writes again whenever a fingerprint of what
+   it writes changed (the executable's path, name, publisher, version, the entry, the schemes and the types; SHA-256 of
+   a canonical text). Its failures are logged (events 50–53) and never stop the app.
+3. **The first start is a file in the app's data root** (`registration-first-start`), written with the first
+   registration and kept by a removal, so `OnFirstStart()` never registers a removed app again; only `RegisterAsync`
+   does.
+4. **Not in every run:** a Development build is never registered (a debug run would take the installed app's links and
+   types), and on Windows neither is a run whose `LOCALAPPDATA` is not the user's known folder, as in a black-box test:
+   the registry cannot follow it. Both are `Unavailable`, with the reason logged.
+5. **Windows:** the keys under `HKCU\Software\Classes` as the MSI writes them under `HKMU` (the scheme's
+   `URL Protocol` and `shell\open\command` with `--spar-link "%1"`, each type's ProgID `<app id>.<ext>` with
+   `--spar-file "%1"`, `AppUserModelID` and `MultiSelectModel=Document`, and `OpenWithProgids`), and with
+   `InstalledAppsEntry()` the `Uninstall\<app id>` entry (name, version, publisher, `DisplayIcon` the executable's
+   first icon, `NoModify`, and `UninstallString` and `QuietUninstallString` running `--spar-unregister`). A type's
+   default is taken only when it is free or already the app's own, so a rewrite never takes back a default another
+   program took since. What it writes is recorded in `Software\Spar\<app id>\Registration` before the keys (`Written`),
+   with the fingerprint last, and removal takes exactly that, deleting keys left empty. A scheme key another program
+   wrote is overwritten, as the MSI does. `SHChangeNotify(SHCNE_ASSOCCHANGED)` after each change. No `AppUserModelId`
+   key yet (step 5, with notifications) and no Start menu shortcut.
+6. **Linux:** `$XDG_DATA_HOME/applications/<app id>.desktop` with `Exec="<executable>" --spar-open %U`, `MimeType`,
+   `StartupWMClass` and `X-Spar-Registration=<fingerprint>`, and `mime/packages/<app id>.xml` for the MIME types Spar
+   defines, each written through a temporary file, then `update-desktop-database` and `update-mime-database`, whose
+   absence or failure is only logged. A desktop file without the `X-Spar-Registration` line is the user's own and is
+   never rewritten or removed. No `Icon`, `Comment` or `Categories` yet: the app's icon is not on disk on Linux (open).
+7. **`--spar-unregister`** counts only as the launch's only argument. It is handled before the single-instance check
+   and before any window, removes the registration, and exits 0, or 1 when the removal failed or the run cannot
+   register (`Unavailable`, `Installed`).
+8. **The test host** registers in memory (`MemoryRegistrationStore`), so a test sees `State` change and nothing reaches
+   the machine.
+
+Observed, on Windows 11 (26320) and in WSL (Ubuntu 24.04): `Spar.Tests` (the core on the memory store, 8 tests; the
+Windows store in a private hive loaded with `RegLoadAppKey`, 4; the XDG store in a temporary folder with fake tools, 4,
+Linux only), 1282 passed on Windows, and on Linux every non-window suite passed (the static-state test once the four new
+log delegates were reviewed); `WireShapes.Tests`, a test-host start with `OnFirstStart()` registered, removed and
+registered again; `AppModel.Tests`, 47 blocks with the new 3.25 contract; `RegistrationBlackBoxTests` on
+WindowHost's Production NativeAOT executable: on Windows the start logged the skip and `--spar-unregister` exited 1,
+with no registry write; on Linux the first start wrote the desktop file and the MIME file in the launch's own
+`XDG_DATA_HOME`, `--spar-unregister` exited 0 and removed both, and a later start on the same data root logged that it
+was removed and wrote nothing. The full `Spar.WindowTests` on Windows: 207 passed, 130 skipped (other OS, Sandbox).
+Not yet verified: the real registry (a link or a file from the shell starting the bare executable, the installed-apps entry's
+"Uninstall"), a standard user, and a real desktop's file manager on Linux (M4b's exit, step 7); the executable's size.

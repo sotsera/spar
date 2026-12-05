@@ -27,6 +27,10 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<Launches>();
     spar.OnOpen((request, services) => services.GetRequiredService<Launches>().Add(
         $"open {request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName))} first={request.IsFirstLaunch}"));
+
+    // The bare executable's own registration (docs/app-model.md 3.25), which the test host keeps in memory.
+    spar.Registration(r => r.OnFirstStart());
+
     spar.OnStartupProblem(problem =>
     {
         if (Environment.GetEnvironmentVariable("WIRESHAPES_OWN_STARTUP_MESSAGE") != "1")

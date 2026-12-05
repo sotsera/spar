@@ -1340,6 +1340,16 @@ them and relaunches it (`app.RelaunchAsync`). WindowHost's executable got a link
 later launches, on Windows and on Linux in WSL. Still open: the system starting the app from a registered scheme or file
 type (steps 4 and 7).
 
+**Step 4, the bare executable's registration:** built 2026-12-05 (decision "M4b step 4: the bare executable's
+registration"; `docs/app-model.md` 3.25). `spar.Registration(r => r.OnFirstStart().InstalledAppsEntry())` writes the
+declared schemes and types for the current user (`HKCU\Software\Classes` and the installed-apps entry on Windows; a
+desktop file and a shared-mime-info file under `XDG_DATA_HOME` on Linux), off the UI thread, again when the executable
+moved or the declarations changed, never where an installer registered the app, in a Development build or with a moved
+`LOCALAPPDATA`; `IAppRegistration` and `--spar-unregister` remove exactly what it wrote. The stores were tested in a
+private registry hive and a temporary folder, the test host's in memory, and WindowHost's Production executable in the
+black box on both OSes. Still open: the real registry and a standard user (Windows Sandbox), and the app's icon in the
+Linux desktop file (step 7).
+
 ## Verification
 
 Each milestone's exit lists observed results only. Each result has an evidence file in `docs/evidence/` giving the environment (SDK, Runtime, OS, hardware), the commands, the numbers, and what wasn't verified. Earlier results don't verify later changes.

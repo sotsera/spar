@@ -96,6 +96,10 @@ Spar | Spar.Hosting.RelaunchQueue.Ignored | readonly | A log message delegate, a
 Spar | Spar.Hosting.RelaunchQueue.OpenDropped | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.RelaunchQueue.OpenHandlerFailed | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.RelaunchQueue.OpenIgnored | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Failed | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Removed | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Skipped | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Written | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.PageHangHook.HookFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Hosting.UiStallProbe.StalledInCallback | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.UiStallProbe.StalledOutside | readonly | A log message delegate, as above.

@@ -115,6 +115,13 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         try
         {
+            // --spar-unregister removes the app's own registration and ends the run: no window, no other check.
+            if (Spar.Registration.Unregistration.IsRequested(_app.Builder.Args))
+            {
+                _endedCleanly = true;
+                return Unregister();
+            }
+
             if (Configure() is { } configurationFailed)
             {
                 return configurationFailed;
@@ -444,6 +451,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(_processes);
+        builder.Services.TryAddSingleton(RegistrationStore);
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
@@ -470,6 +478,9 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         _relaunches.Start(running.Services);
         _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
+
+        // The bare executable's own registration settles on the thread pool; a failure is logged there.
+        _ = running.Services.GetRequiredService<Spar.Registration.AppRegistration>().StartAsync();
         return running;
     }
 

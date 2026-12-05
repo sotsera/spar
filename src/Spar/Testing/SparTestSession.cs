@@ -149,6 +149,9 @@ internal sealed class SparTestSession
         Launches = builder.CreateLaunchQueue(app.Dispatcher.Logger);
         Launches.Start(app.Services);
         Launches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
+
+        // The registration settles against the test host's memory store before the test starts, so its state is known.
+        app.Services.GetRequiredService<Registration.AppRegistration>().StartAsync().Wait();
         _started.TrySetResult(app);
 
         // This is the app's own thread (the test host started it for the entry point), so waiting blocks nothing else.

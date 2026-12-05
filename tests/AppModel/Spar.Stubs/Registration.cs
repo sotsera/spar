@@ -121,3 +121,62 @@ public sealed partial class SparBuilder
         return ValueTask.CompletedTask;
     });
 }
+
+/// <summary>The bare executable's own registration.</summary>
+public sealed class RegistrationOptions
+{
+    internal RegistrationOptions()
+    {
+    }
+
+    internal bool RegistersOnFirstStart { get; private set; }
+
+    internal bool HasInstalledAppsEntry { get; private set; }
+
+    /// <summary>Registers the app on its first start, without asking.</summary>
+    public RegistrationOptions OnFirstStart()
+    {
+        RegistersOnFirstStart = true;
+        return this;
+    }
+
+    /// <summary>Adds the app to Windows Settings' installed apps.</summary>
+    public RegistrationOptions InstalledAppsEntry()
+    {
+        HasInstalledAppsEntry = true;
+        return this;
+    }
+}
+
+/// <summary>The bare executable's own registration: its state, registering and removing it.</summary>
+public interface IAppRegistration
+{
+    AppRegistrationState State { get; }
+
+    Task RegisterAsync(CancellationToken cancellationToken = default);
+
+    Task RemoveAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>The state of the bare executable's own registration.</summary>
+public enum AppRegistrationState
+{
+    NotRegistered,
+    Registered,
+    Installed,
+    Unavailable,
+}
+
+public sealed partial class SparBuilder
+{
+    internal RegistrationOptions? RegistrationChoice { get; private set; }
+
+    /// <summary>Lets the app register itself for the current user when it is shipped as a bare executable.</summary>
+    public SparBuilder Registration(Action<RegistrationOptions> configure)
+    {
+        var options = RegistrationChoice ?? new RegistrationOptions();
+        configure(options);
+        RegistrationChoice = options;
+        return this;
+    }
+}

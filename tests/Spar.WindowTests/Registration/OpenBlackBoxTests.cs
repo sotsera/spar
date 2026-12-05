@@ -20,20 +20,20 @@ public sealed class OpenBlackBoxTests
     {
         WindowSupport.SkipUnlessBlackBox();
         await using var first = await SparBlackBox.LaunchAsync(Projects.WindowHost, o => AddLink(o, "windowhost:page/1?x=y"), Token);
-        await UntilLoggedAsync(first, "window host open: windowhost:page/1?x=y first=True");
+        await BlackBoxLog.UntilLoggedAsync(first, "window host open: windowhost:page/1?x=y first=True", Token);
 
         var file = Path.Combine(first.DataRoot, "inbox ünï", "note one.winhost");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "");
         await HandOverAsync(first, OperatingSystem.IsWindows() ? ["--spar-file", file] : ["--spar-open", new Uri(file).AbsoluteUri]);
-        await UntilLoggedAsync(first, "window host open: note one.winhost first=False");
+        await BlackBoxLog.UntilLoggedAsync(first, "window host open: note one.winhost first=False", Token);
 
         await HandOverAsync(first, OperatingSystem.IsWindows() ? ["--spar-link", "https://example.com/"] : ["--spar-open", "https://example.com/"]);
-        await UntilLoggedAsync(first, "1 links or files that opened the app were dropped");
+        await BlackBoxLog.UntilLoggedAsync(first, "1 links or files that opened the app were dropped", Token);
         await HandOverAsync(first, OperatingSystem.IsWindows() ? ["--spar-link", "windowhost:page/2"] : ["--spar-open", "windowhost:page/2"]);
-        await UntilLoggedAsync(first, "window host open: windowhost:page/2 first=False");
+        await BlackBoxLog.UntilLoggedAsync(first, "window host open: windowhost:page/2 first=False", Token);
 
-        Assert.DoesNotContain("https://example.com", await ReadLogAsync(first), StringComparison.Ordinal);
+        Assert.DoesNotContain("https://example.com", await BlackBoxLog.ReadAsync(first, Token), StringComparison.Ordinal);
         Assert.Equal(0, await first.CloseAsync(Token));
     }
 
@@ -56,26 +56,5 @@ public sealed class OpenBlackBoxTests
             }
         }, Token);
         Assert.Equal(0, await second.WaitForExitAsync(Token));
-    }
-
-    private static async Task UntilLoggedAsync(SparBlackBoxApp app, string line)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (!(await ReadLogAsync(app)).Contains(line, StringComparison.Ordinal))
-        {
-            Assert.True(DateTime.UtcNow < deadline, $"The app's log has no \"{line}\" after 20 s:{Environment.NewLine}{await ReadLogAsync(app)}");
-            await Task.Delay(50, Token);
-        }
-    }
-
-    private static async Task<string> ReadLogAsync(SparBlackBoxApp app)
-    {
-        if (!File.Exists(app.LogFile))
-        {
-            return "";
-        }
-
-        using var log = new StreamReader(new FileStream(app.LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-        return await log.ReadToEndAsync(Token);
     }
 }

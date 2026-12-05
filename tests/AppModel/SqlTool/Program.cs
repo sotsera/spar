@@ -58,6 +58,10 @@ var app = SparApplication.Create(args, spar =>
         .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
         .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
 
+    // The tool reaches the team as a single executable, which no installer registers: on its first start it registers
+    // its links and file types for the user, with an entry in Settings' installed apps (3.25). Built in M4b step 4.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));

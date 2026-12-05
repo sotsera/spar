@@ -159,6 +159,10 @@ var app = SparApplication.Create(args, spar =>
         .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
         .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
 
+    // The tool reaches the team as a single executable, which no installer registers: on its first start it registers
+    // its links and file types for the user, with an entry in Settings' installed apps (3.25). Built in M4b step 4.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));
@@ -1521,13 +1525,63 @@ public static class OpenedRecipes
 - **Read by the build:** `DeepLinks` and `FileTypes` are each a statement of its own directly in `Create`, with constant values, as the window kinds are, so every package lists the same schemes and types. A call elsewhere, a value that is not a constant, or a name the rules below refuse is SPAR113 at its place.
 - **A scheme** is lower-case ASCII: a letter, then letters, digits, `+`, `-` or `.`, 2 to 63 characters in all. Schemes the system or the browser owns are refused: `http`, `https`, `file`, `ftp`, `ws`, `wss`, `mailto`, `tel`, `sms`, `data`, `blob`, `about`, `javascript`, `vbscript`, `view-source`, `urn`, `res`, `shell`, `search`, `spar`, and every `ms-…` and `microsoft-…` scheme. Use one that names the app.
 - **A file type** is a dot and 1 to 30 lower-case ASCII letters and digits (`.tar.gz` is not one), with the description Explorer and the file manager show. Types the system runs itself or that point to other programs (`.exe`, `.bat`, `.msi`, `.lnk`, `.url`, `.desktop` and the like) are refused.
-- **"Open with" by default:** a type is offered in "Open with", and opens in the app at once when no other program handles it. `Default()` asks to be its default program: the MSI sets it, and so does the bare executable's own registration (M4b step 4); Windows still keeps a program the user chose, and an MSIX cannot set it, so Windows asks the user. On Linux the desktop environment chooses among the programs that list the type.
+- **"Open with" by default:** a type is offered in "Open with", and opens in the app at once when no other program handles it. `Default()` asks to be its default program: the MSI sets it, and so does the bare executable's own registration (3.25); Windows still keeps a program the user chose, and an MSIX cannot set it, so Windows asks the user. On Linux the desktop environment chooses among the programs that list the type.
 - **The MIME type on Linux** is `application/x-<app id>-<extension>`, in lower case without the dot (`application/x-com.example.sqltool-sqlrecipe`), and the packages define it, with the description and the app's icon, through a shared-mime-info file. `MimeType("application/sql")` names a type the system already defines instead; Spar then defines nothing for it.
-- **What each package registers:** the MSIX manifest lists the scheme and the types; the MSI writes them under `HKMU\Software\Classes` and removes them when it is removed; the deb, the rpm and the Flatpak list them in the desktop file's `MimeType` and install the shared-mime-info file. The icon of a type is the app's icon. The bare executable registers them only when it opts in (step 4).
+- **What each package registers:** the MSIX manifest lists the scheme and the types; the MSI writes them under `HKMU\Software\Classes` and removes them when it is removed; the deb, the rpm and the Flatpak list them in the desktop file's `MimeType` and install the shared-mime-info file. The icon of a type is the app's icon. The bare executable registers them only when it opts in (3.25).
 - **Spar's own arguments:** a link starts the app as `--spar-link "<link>"` and a file as `--spar-file "<path>"`, one per launch, on Windows, and as `--spar-open <link or file URI>…` on Linux, where a desktop file has one placeholder for both. They never mix with the app's own arguments: a launch with them reaches `OnOpen`, never `OnRelaunch` (3.14), and on the launch that starts the app they are also in `Program.cs`'s `args`, where the app ignores what starts with `--spar-`.
 - **The handler, `spar.OnOpen`,** gets an `OpenRequest`: its `Link`, a `Uri`, or its `Files`, full paths, and `IsFirstLaunch`. One link is one request; the files of one launch (several on Linux, one per launch on Windows) are one request. On the launch that starts the app, the handler runs once the main window's page has called `ready()` (6.3), so what it opens can show; a page that never calls it never gets them. On a later launch, Spar first shows and focuses the main window, as for a relaunch. The handler runs off the UI thread, one launch at a time together with the relaunches, in arrival order, with the app's root services; an async overload, `(request, services, cancellationToken) => ValueTask`, gets a token cancelled at shutdown. A failing handler is logged, and the next launch still runs. Without a handler, the window is focused and the request is logged and dropped.
 - **Untrusted input:** any web page can open a link with the app's scheme and any file can be named. Spar checks only that the scheme is declared and the file exists, and drops, with a warning in the log, a link with another scheme, a file that does not exist, and arguments its packages do not pass; what the link or the file asks for is the app's to check, as `IsPlainName` does.
 - **Tests:** `o.Arguments.AddRange(["--spar-link", "sqltool:recipe/nightly"])` starts the app as a link would, and `await app.RelaunchAsync(["--spar-file", path])` launches it again; `RelaunchAsync` returns once the handler has run, and reaches `OnRelaunch` for the app's own arguments.
+
+### 3.25 The bare executable's own registration
+
+**Decided** (decisions "The bare executable registers itself only when the app opts in", "M4b's decide-first questions", item 6, and "The registration spike's proposals", item 6); built in M4b step 4. An MSIX, an MSI, a deb, an rpm or a Flatpak registers the app's links and file types when it is installed (3.24). A single executable that is all a user receives has no installer, so it registers itself only when the app asks, as the SQL tool does in `Program.cs` (section 2). Its settings page shows the state and lets the user register or remove the tool, through a contract of the tool's own.
+
+File `SqlTool/Setup/ThisPc.cs`:
+
+```csharp
+using Spar;
+
+namespace SqlTool.Setup;
+
+public sealed record ThisPcState(bool CanChange, bool Registered);
+
+/// <summary>The settings page's "Open SQL Tool links and recipes on this PC" switch.</summary>
+[SparContract]
+public sealed class ThisPc(IAppRegistration registration)
+{
+    [SparCommand]
+    public Task<ThisPcState> GetAsync() => Task.FromResult(Describe());
+
+    [SparCommand]
+    public async Task<ThisPcState> SetAsync(bool registered, CancellationToken cancellationToken)
+    {
+        // An installed copy, or a run that cannot register, has no switch: the page hides it when CanChange is false.
+        if (Describe().CanChange)
+        {
+            await (registered ? registration.RegisterAsync(cancellationToken) : registration.RemoveAsync(cancellationToken));
+        }
+
+        return Describe();
+    }
+
+    private ThisPcState Describe() => registration.State switch
+    {
+        AppRegistrationState.Registered => new ThisPcState(CanChange: true, Registered: true),
+        AppRegistrationState.NotRegistered => new ThisPcState(CanChange: true, Registered: false),
+        AppRegistrationState.Installed or AppRegistrationState.Unavailable => new ThisPcState(CanChange: false, Registered: false),
+        _ => new ThisPcState(CanChange: false, Registered: false),
+    };
+}
+```
+
+- **Off unless the app asks:** `spar.Registration(…)` turns it on. `OnFirstStart()` registers on the first start without asking; without it, only `IAppRegistration.RegisterAsync` registers, from a button the page offers, for instance. Registering a scheme lets any web page or program start the app with a link of its choosing (3.24, "Untrusted input").
+- **What it registers** is what the app already declares, for the current user only, without administrator rights: on Windows the link schemes and the file types under `HKCU\Software\Classes`, as the MSI writes them under `HKMU`, and with `InstalledAppsEntry()` an entry in Settings' installed apps, with the app's name, version, publisher and icon, whose "Uninstall" runs the executable with `--spar-unregister`; on Linux a desktop file, `~/.local/share/applications/<app id>.desktop` (under `XDG_DATA_HOME`), whose `Exec` names the executable and whose `MimeType` lists the schemes and types, and the MIME types Spar defines in `~/.local/share/mime/packages/<app id>.xml`, then `update-desktop-database` and `update-mime-database` when they are installed. Linux has no list of installed apps: `InstalledAppsEntry()` changes nothing there. No Start menu shortcut is made.
+- **Never where an installer registered the app:** with package identity (an MSIX), where an MSI's `Software\Spar\<app id>` says `Installer` is `msi` (per user or per machine), inside a Flatpak, and where a deb or an rpm installed the app's desktop file. `State` is then `Installed`, and registering or removing throws.
+- **It follows the file:** each start compares the registration with the executable's path and the declarations, and writes it again when either changed, so a moved executable, or a new version with another file type, keeps working.
+- **Removal** takes away what Spar wrote, which it records as it writes, and nothing else: the executable and the app's data stay. `IAppRegistration.RemoveAsync` removes it from the app, and the command line `MyApp.exe --spar-unregister` from a script, IT or the installed-apps entry; it shows no window, exits 0, and also works when policy hides Settings' installed apps. After a removal, `OnFirstStart()` does not register the app again: a record in the app's data folder says the first start is past.
+- **Not in every run:** a Development build is never registered, so a debug run never takes the installed app's links and file types; nor is a run whose `LOCALAPPDATA` was moved from the user's own folder, as a black-box test's is, since the registry cannot follow it. `State` is then `Unavailable`, as it is without `spar.Registration(…)`, and the log says why. On Linux the desktop file follows `XDG_DATA_HOME`, so a black-box test's registration stays in its own folder.
+- **Tests:** the test host writes nothing: its registration is kept in memory, so `app.Services.GetRequiredService<IAppRegistration>().State` is `Registered` after a start with `OnFirstStart()`, and `RegisterAsync` and `RemoveAsync` change it.
 
 ## 5. The generated TypeScript
 

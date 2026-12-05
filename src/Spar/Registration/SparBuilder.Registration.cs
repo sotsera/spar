@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Spar;
 
 /// <summary>The links and file types that open the app (<c>docs/app-model.md</c> 3.24; decision "M4b's decide-first questions", item 3).</summary>
@@ -11,6 +13,9 @@ public sealed partial class SparBuilder
 
     /// <summary>The app's <see cref="OnOpen(Func{OpenRequest, IServiceProvider, CancellationToken, ValueTask})"/> handler, if any.</summary>
     internal Func<OpenRequest, IServiceProvider, CancellationToken, ValueTask>? OpenHandler { get; private set; }
+
+    /// <summary>The bare executable's registration as <see cref="Registration"/> declared it; null without it.</summary>
+    internal RegistrationOptions? RegistrationChoice { get; private set; }
 
     /// <summary>
     /// The link schemes that open the app, which every package registers. The build reads them from
@@ -59,6 +64,26 @@ public sealed partial class SparBuilder
             return ValueTask.CompletedTask;
         });
     }
+
+    /// <summary>
+    /// Lets the app register itself for the current user when it is shipped as a bare executable, which no installer
+    /// registers: its declared link schemes and file types, and, with
+    /// <see cref="RegistrationOptions.InstalledAppsEntry"/>, an entry in Windows Settings' installed apps. Skipped where an
+    /// installer registered the app; written again when the executable moves. Registering a link scheme lets any web
+    /// page or program start the app with a link of its choosing (<c>docs/app-model.md</c> 3.25).
+    /// </summary>
+    public SparBuilder Registration(Action<RegistrationOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var options = RegistrationChoice ?? new RegistrationOptions();
+        configure(options);
+        RegistrationChoice = options;
+        return this;
+    }
+
+    /// <summary>The setup of the bare executable's registration, as a singleton the hosts' services read.</summary>
+    internal void ResolveRegistration(Runtime.SparCatalog catalog) =>
+        Services.AddSingleton(Spar.Registration.RegistrationSetup.For(this, catalog));
 
     /// <summary>A launch queue for this app's relaunch and open handlers and its declared schemes.</summary>
     internal Hosting.RelaunchQueue CreateLaunchQueue(Microsoft.Extensions.Logging.ILogger logger) =>

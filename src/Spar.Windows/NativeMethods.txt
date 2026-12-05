@@ -198,3 +198,5 @@ CreateIconIndirect
 CreateBitmap
 GetSysColor
 GdiFlush
+GetCurrentPackageFullName
+SHChangeNotify

@@ -123,6 +123,13 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         try
         {
             _log.Info($"App id {_identity}, folder {_folders.DataRoot}");
+            // --spar-unregister removes the app's own registration and ends the run: no window, no other check.
+            if (Spar.Registration.Unregistration.IsRequested(_app.Builder.Args))
+            {
+                _endedCleanly = true;
+                return Unregister();
+            }
+
             if (_app.Builder.Installation is { } installed)
             {
                 _log.Info($"Installation file {installed.Path} sets {installed.Describe()}.");
@@ -565,6 +572,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.LinuxPower(_log, _title));
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(new SystemServices.WebKitProcesses());
+        builder.Services.TryAddSingleton(RegistrationStore);
         builder.Services.TryAddSingleton(new SystemServices.LauncherEntry(_identity, _log));
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
@@ -589,6 +597,9 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
 
         _relaunches.Start(running.Services);
         _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
+
+        // The bare executable's own registration settles on the thread pool; a failure is logged there.
+        _ = running.Services.GetRequiredService<Spar.Registration.AppRegistration>().StartAsync();
         return running;
     }
 

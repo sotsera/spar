@@ -42,6 +42,10 @@ var app = SparApplication.Create(args, spar =>
         request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName)),
         request.IsFirstLaunch));
 
+    // The bare executable's own registration (docs/app-model.md 3.25): its black-box tests run with their own per-user
+    // folders, where Linux registers in their XDG_DATA_HOME and Windows, whose registry cannot follow them, does not.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();
 
