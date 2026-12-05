@@ -15,7 +15,7 @@ public sealed partial class AppModelTests
     private static readonly string Check = FindCheck();
 
     [Theory]
-    [InlineData("verbatim", "45 blocks, 0 differ")]
+    [InlineData("verbatim", "49 blocks, 0 differ")]
     [InlineData("contracts", "no rule broken")]
     [InlineData("check:ts7", null)]
     [InlineData("check:ts6", null)]
@@ -61,7 +61,7 @@ public sealed partial class AppModelTests
         var snapshot = File.ReadAllText(Path.Combine(Check, "Real", "SqlTool.Real.contracts.snapshot"));
         var contracts = snapshot.Split('\n').Where(line => line.StartsWith("contract ", StringComparison.Ordinal)).Select(line => line.Split(' ')[1]);
         Assert.Equal([
-            "connections", "copyJobs", "crashReport", "csvExport", "preferences", "recipes", "reports", "savedConnections", "script", "status",
+            "connections", "copyJobs", "crashReport", "csvExport", "preferences", "recipes", "reports", "savedConnections", "script", "status", "thisPc",
         ], contracts);
 
         // The page blocks Spar can build, against the SDK and the client this build wrote (tsconfig.real.json).

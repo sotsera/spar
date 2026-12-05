@@ -1,0 +1,44 @@
+﻿{
+    "user":  "WDAGUtilityAccount",
+    "hkcu":  [
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\sparreg",
+                     "values":  {
+                                    "(default)":  "URL:RegProbe",
+                                    "URL Protocol":  ""
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\.sparreg",
+                     "values":  {
+
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\com.example.RegProbe.sparreg",
+                     "values":  {
+                                    "(default)":  "RegProbe file",
+                                    "AppUserModelID":  "com.example.RegProbe"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\com.example.RegProbe",
+                     "values":  {
+                                    "DisplayName":  "RegProbe",
+                                    "IconUri":  "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.png"
+                                }
+                 }
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+
+                  ],
+    "packages":  [
+
+                 ]
+}

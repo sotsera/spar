@@ -53,6 +53,7 @@ export { diagnostics, type CollectOptions, type DiagnosticsApi, type Diagnostics
 export { print, type PdfOptions, type PrintApi, type PrintError, type PrintToPdfError } from "./print.js";
 export { system, type SystemApi, type SystemEventName } from "./system.js";
 export { taskbar, type TaskbarApi, type TaskbarProgressState } from "./taskbar.js";
+export { notifications, type NotificationButton, type NotificationError, type NotificationOptions, type NotificationsApi } from "./notifications.js";
 export {
   files,
   type DropError,

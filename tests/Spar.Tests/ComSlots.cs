@@ -119,14 +119,22 @@ internal static partial class ComSlots
         foreach (Match declaration in InterfacePattern().Matches(text))
         {
             var name = declaration.Groups[2].Value;
-            var start = text.IndexOf($"typedef struct {name}Vtbl", StringComparison.Ordinal);
-            if (start < 0)
+            // A WinRT header names its C vtable after the interface's namespace, as __x_ABI_CWindows_CUI_C…_CIName.
+            var vtable = Regex.Match(text, $@"typedef struct ((?:__x_ABI_\w*?_C)?{name})Vtbl\b");
+            if (!vtable.Success)
             {
                 continue;
             }
 
-            var end = text.IndexOf($"}} {name}Vtbl;", start, StringComparison.Ordinal);
-            var slots = SlotPattern().Matches(text[start..end]).Select(slot => slot.Groups[1].Value).ToList();
+            var end = text.IndexOf($"}} {vtable.Groups[1].Value}Vtbl;", vtable.Index, StringComparison.Ordinal);
+            var body = text[vtable.Index..end];
+
+            // MIDL's COM headers mark each slot with DECLSPEC_XFGVIRT; WinRT's list only the function pointers.
+            var slots = SlotPattern().Matches(body).Select(slot => slot.Groups[1].Value).ToList();
+            if (slots.Count == 0)
+            {
+                slots = PointerPattern().Matches(body).Select(slot => slot.Groups[1].Value).ToList();
+            }
             interfaces[Guid.Parse(declaration.Groups[1].Value)] = (name, slots);
         }
 
@@ -157,6 +165,9 @@ internal static partial class ComSlots
 
     [GeneratedRegex(@"DECLSPEC_XFGVIRT\(\w+,\s*(\w+)\)")]
     private static partial Regex SlotPattern();
+
+    [GeneratedRegex(@"STDMETHODCALLTYPE\s*\*\s*(\w+)\s*\)")]
+    private static partial Regex PointerPattern();
 
     [GeneratedRegex(@"^Slot(\d{3})_(\w+)$")]
     private static partial Regex PlaceholderPattern();

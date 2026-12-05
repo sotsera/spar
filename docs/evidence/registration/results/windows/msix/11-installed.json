@@ -1,0 +1,26 @@
+﻿{
+    "user":  "WDAGUtilityAccount",
+    "hkcu":  [
+
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+                      {
+                          "Name":  "RegProbe",
+                          "AppID":  "com.example.RegProbe_vgm383gq5ayrp!App"
+                      }
+                  ],
+    "packages":  [
+                     {
+                         "Name":  "com.example.RegProbe",
+                         "Version":  "1.0.0.0",
+                         "PackageFamilyName":  "com.example.RegProbe_vgm383gq5ayrp",
+                         "InstallLocation":  "C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp"
+                     }
+                 ]
+}

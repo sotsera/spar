@@ -129,6 +129,7 @@ Agents run nothing here unattended: each check needs the user present, real hard
 | M3f's drawn taskbar badge at 125 %, 150 % and 200 %, and a metered connection reported as metered | Needs the user's display scaling and a connection the user marks metered | decision "M3f: the system-services spike's proposals" |
 | The M4a Flatpak on a real GNOME or KDE desktop (installed from the bundle with `flatpak install --user`, then removed): the menu entry and its icon, the window under Wayland, the tray icon through the sandbox's `StatusNotifierItem-2-1` name, "show in folder" through the file manager, open and save dialogs through the portal, the Settings portal's theme, logind's sleep and lock signals, a software centre's page from the metainfo | Desktops, portals and a tray host not reachable from a container; the container run had no portal, no tray and no system bus for the app | `docs/evidence/m4a-flatpak.md` |
 | The M4a exit's signing with the user's own code-signing certificate or Trusted Signing account: `SparSignCommand` with `signtool` or `dotnet sign`, the Notebook's `exe`, `msix` and `msi` signed, the signature and its timestamp checked (`Get-AuthenticodeSignature`), and the MSIX installed where the certificate's root is trusted without adding it by hand | The certificate or the account and its credentials are the user's; the runs so far used a certificate made for the run | `docs/evidence/m4a-exit.md` |
+| M4b on a real GNOME or KDE desktop, with the Notebook's deb, Flatpak and bare executable (its menu entry and icon after its first start): a `spar-notebook:` link from a browser and a `.md` file from the file manager's "Open with", running and not; the desktop's own notification server (the toast's look, the "Show in folder" button, the folder shown by the file manager); the activation token bringing the window forward; the Flatpak's exports | Desktops, their notification servers and file managers not reachable from a container, where dunst, the GTK portal and xdotool stood in | `docs/evidence/m4b-exit.md` |
 
 ### Definition of done
 
@@ -1227,6 +1228,157 @@ Known:
     a VM with a desktop session, if you set one up); Spar's packages packed by the release workflow in a dry run.
     Signing with your own certificate or Trusted Signing account is a check that needs the user. Not taken: proof
     through Spar's own tests only.
+
+#### M4b: registration features
+
+Notifications, deep links, file types and the Linux desktop file's use, on the formats M4a built (decision "M4's
+decide-first questions", item 3), with the bare executable's own registration as the user chose it (decision "The bare
+executable registers itself only when the app opts in").
+
+Known:
+- **Built already:** single instance and relaunch with arguments (`spar.OnRelaunch`, `docs/app-model.md` 3.14), which a
+  link or a file opened while the app runs would reach; the app id, `SparAppName` and `SparAppIcon`; the process's
+  AppUserModelID, set by the Windows host; the MSIX manifest; the MSI's Start menu shortcut with the app id as its
+  AppUserModelID, and its value `HKMU\Software\Spar\<app id>` `Installer` = `msi`; the deb, rpm and Flatpak desktop
+  files (`Name`, `Comment`, `Exec`, `Icon`, no `MimeType`), the deb and rpm depending on `desktop-file-utils` and
+  `shared-mime-info`; `spar.Shell(…).AllowOpening(…)` (6.6), which opens files with their own program and registers
+  nothing.
+- **Measured** (`spikes/distribution/RESULTS.md`, Windows Sandbox as an administrator, stock Linux containers): on every
+  Windows format the protocol link and the `.sparnote` file started the app with the URI or the path; a toast through
+  `ToastNotificationManager.CreateToastNotifier(<app id>)` showed with the app's name and icon on every format, and on
+  the bare executable only with both the `AppUserModelId` key and the Start menu shortcut (with no registration nothing
+  appeared); the bare executable's five `HKCU` entries and shortcut took 34 ms; on Linux GIO found the handlers only
+  when `desktop-file-utils` was installed before the package.
+- **Not measured:** a standard user and the installed-apps page hidden by policy (both required by the decision above);
+  a click on a notification reaching the app, running or not; a toast from NativeAOT through hand-written WinRT COM
+  (decision "CsWinRT 3.0 preview: not now"); any notification on Linux (no notification server in the containers or
+  under WSLg); Flatpak's notification portal and its export of a scheme and file types.
+
+**Decide first** (settled 2026-12-04: the user accepted all ten recommendations; decision "M4b's decide-first questions"):
+1. **Where M4b is built.** Recommended: PR sotsera/spar#8 (M4a) is merged once its CI is green, by you; M4b branches
+   from `main` as `m4b`, with its own pull request. Not taken: M4b stacked on the open M4a pull request.
+2. **A spike first: `spikes/registration`.** Recommended:
+   - in Windows Sandbox, as a standard user made in the guest: the bare executable's registration and removal (the
+     installed-apps entry, the shortcut, the protocol, the file type, the `AppUserModelId` key), again with the
+     installed-apps page hidden by policy; a toast from NativeAOT through hand-written WinRT COM, and its size; a click
+     on a toast and on its button, through protocol activation (the app's own scheme, no COM server) and through a COM
+     activator (`ToastActivatorCLSID` on the shortcut), with the app running and not running, on the bare executable,
+     the MSIX and the MSI;
+   - on Linux: `org.freedesktop.Notifications` against a real notification server in a container's session, its
+     `ActionInvoked` while the app runs and what reaches an app that is not running; the portal's `Notification` and
+     the export of a scheme and file types inside a Flatpak.
+
+   Not taken: building from the documentation alone.
+3. **How an app declares its links and file types.** Recommended: in `Program.cs`, read by the build as constants, as the
+   window kinds and the CSP are, so every package lists them:
+   - `spar.DeepLinks(d => d.Scheme("sqltool"))`, schemes in lower case, an analyzer refusing the ones the system or the
+     browser owns (`http`, `https`, `file`, `ms-…` and the like);
+   - `spar.FileTypes(f => f.Add(".sqlrecipe", "SQL Server recipe"))`, offered in "Open with" only unless
+     `.Default()` asks to be the default program, with a MIME type on Linux (`application/x-<app id>-<extension>`
+     unless given) and the app's icon unless given.
+
+   Each designed with a compiled `docs/app-model.md` example first. Not taken: declarations in the project file; a
+   manifest per format.
+4. **How a link or a file reaches the app.** Recommended: Spar registers its own arguments for them (`--spar-link
+   "%1"`, `--spar-file "%1"`), so they never mix with the app's, and calls one handler, `spar.OnOpen((request,
+   services) => …)`, with `request.Link` (a `Uri`) or `request.Files`, on the first launch once the main window's page
+   is ready, and on every relaunch; `OnRelaunch` keeps the other arguments. Links and files are untrusted input: Spar
+   checks only that the scheme is declared and the file exists, and the documentation says the rest is the app's to
+   check. Not taken: each app parsing raw arguments itself.
+5. **Notifications.** Recommended: `INotifications.ShowAsync(notification, ct)` in C#, and `notifications.show({ title,
+   body, buttons })` in the page only when the app declares `spar.Notifications()` (denied by default, level 2 of plan
+   section 3c). A title, a body, the app's icon, up to three buttons and an id to replace or remove one; a click raises
+   `spar.OnNotification((activation, services) => …)` with the id and the button, also when the click started the
+   app. No images, sounds, progress or scheduling in the first version. The test host's fake records them
+   (`app.Notifications`), as the tray's does. Not taken: the web `Notification` API in the page (no click into a closed
+   app, and one more permission to gate).
+6. **The bare executable's registration** (the decision above). Recommended:
+   - `spar.Registration(r => r.OnFirstStart().InstalledAppsEntry())`, `IAppRegistration` (`RegisterAsync`,
+     `RemoveAsync`, `State`) for a page button, and `--spar-unregister` on the command line;
+   - it writes what items 3 to 5 need: the protocol and file-type keys, the `AppUserModelId` key and the Start menu
+     shortcut, and the uninstall entry only with `InstalledAppsEntry()`, whose command runs `--spar-unregister`;
+   - skipped with package identity, and where `HKMU\Software\Spar\<app id>` says `msi`; written again when the
+     executable's path changed;
+   - on Linux the same opt-in, for an app shipped as a plain archive, writes `~/.local/share/applications/<app
+     id>.desktop` and the MIME types under `~/.local/share/mime/`, and runs `update-desktop-database` and
+     `update-mime-database` when they are installed.
+
+   Not taken: Windows only.
+7. **The packages.** Recommended: the MSIX manifest gets `uap:Protocol` and `uap:FileTypeAssociation`, the MSI the same
+   keys under `HKMU`, and both the toast activation the spike settles; the deb, rpm and Flatpak desktop files get
+   `MimeType=` (`x-scheme-handler/<scheme>` and the file types) and `%u` or `%F` in `Exec`, with a shared-mime-info file
+   for the file types; the Flatpak's permissions change only if the spike shows a need.
+8. **Tests that leave the developer's machine as it was** (`AGENTS.md`). Recommended: the registration writes through
+   an interface, faked in unit tests; the real writes and removals run only in Windows Sandbox (both lanes, and the
+   standard user in a lane of its own) and in Linux containers with a private `HOME`; Linux notifications against a
+   fake notification server on the test process's private D-Bus session; Windows toasts only in Sandbox.
+9. **One slice, in steps, with one exit.** Recommended, in this order: 1 the spike; 2 the declarations and the packages
+   (items 3 and 7); 3 `OnOpen` (item 4); 4 the bare executable's registration on both OSes (item 6); 5 notifications
+   on Windows; 6 notifications on Linux; 7 the Notebook and the exit's proof. Each step lands with its tests.
+10. **The exit's proof.** Recommended: the Notebook declares a scheme that opens a page by name, offers itself in "Open
+    with" for `.md` without claiming the default, and notifies when an export finishes, the click opening the export.
+    In Windows Sandbox on the bare executable (registered and removed as a standard user), the MSIX and the MSI per
+    user and per machine, and on Linux on the deb, the rpm and the Flatpak: a link and a file open the app, running and
+    not, and a notification shows and its click reaches the app, through its black-box tests. GNOME's and KDE's
+    notifications and the Flatpak's exports on a real desktop are checks that need the user.
+
+**Step 1, the spike:** run 2026-12-04 (`docs/evidence/registration/RESULTS.md`): every link, file type and toast click reached
+the app as a standard user on the bare executable, the MSIX and the MSI, and the Flatpak got links, files and
+notification clicks, running and not. The user accepted its ten proposals (decision "The registration spike's
+proposals"): toast clicks through a COM activator, the bare executable's notification keys written on start, the portal
+and an exported D-Bus service inside a Flatpak, fdo outside one, and the test lanes.
+
+**Step 2, the declarations and the packages:** built 2026-12-05 (decision "M4b step 2: the declarations and the
+packages"; `docs/app-model.md` 3.24). `spar.DeepLinks` and `spar.FileTypes` are read by the build (SPAR113) and
+registered by the MSIX (`uap3`, packed by makeappx), the MSI (`HKMU\Software\Classes`, built by WiX), and the deb, rpm
+and Flatpak (`MimeType=`, `--spar-open %U`, a shared-mime-info file). Still open: the Linux packages built with these
+files by their real tools, and a link or file reaching the app (step 3).
+
+**Step 3, `OnOpen`:** built 2026-12-05 (decision "M4b step 3: `OnOpen`"; `docs/app-model.md` 3.24). Spar's arguments
+become `OpenRequest`s (a link, or a launch's files), checked only for a declared scheme and an existing file, handed to
+`spar.OnOpen` once the main window's page is ready and in order with the relaunches; the test host starts the app with
+them and relaunches it (`app.RelaunchAsync`). WindowHost's executable got a link at start and a file and a link from
+later launches, on Windows and on Linux in WSL. Still open: the system starting the app from a registered scheme or file
+type (steps 4 and 7).
+
+**Step 4, the bare executable's registration:** built 2026-12-05 (decision "M4b step 4: the bare executable's
+registration"; `docs/app-model.md` 3.25). `spar.Registration(r => r.OnFirstStart().InstalledAppsEntry())` writes the
+declared schemes and types for the current user (`HKCU\Software\Classes` and the installed-apps entry on Windows; a
+desktop file and a shared-mime-info file under `XDG_DATA_HOME` on Linux), off the UI thread, again when the executable
+moved or the declarations changed, never where an installer registered the app, in a Development build or with a moved
+`LOCALAPPDATA`; `IAppRegistration` and `--spar-unregister` remove exactly what it wrote. The stores were tested in a
+private registry hive and a temporary folder, the test host's in memory, and WindowHost's Production executable in the
+black box on both OSes. Still open: the real registry and a standard user (Windows Sandbox), and the app's icon in the
+Linux desktop file (step 7).
+
+**Step 5, notifications on Windows:** built 2026-12-05 (decision "M4b step 5: notifications on Windows";
+`docs/app-model.md` 3.26 and 6.18). `spar.Notifications()` lets C# (`INotifications`) and the page
+(`notifications.show`) show toasts, through hand-written WinRT COM off the UI thread, and `spar.OnNotification` gets a
+click, also when the click started the app, through a COM activator whose keys the bare executable writes on start, the
+MSIX declares and the MSI installs. The test host records them (`app.Notifications`); a black-box run with a moved
+`LOCALAPPDATA` shows none. In Windows Sandbox, WindowHost's executable showed a toast from its page, and a real click
+reached it running and started it after it ended. Still open: the same on Linux (step 6), and a click on an installed
+MSIX's and MSI's toast (step 7).
+
+**Step 6, notifications on Linux:** built 2026-12-05 (decision "M4b step 6: notifications on Linux"; `docs/app-model.md`
+3.26). Outside a Flatpak the app calls the notification server's `Notify` with its desktop entry, its buttons as actions
+where the server shows them, and gets a click through `ActionInvoked` while it runs; inside one it calls the
+notification portal and answers `ActivateAction` on its id's bus name, which the Flatpak's exported service file lets
+D-Bus start. WindowHost's executable, in the black box against a fake notification server on a private bus in WSL,
+showed, replaced and closed a notification and got its body's and its button's clicks. Still open: dunst and the
+Flatpak's portal in the exit's container lane (step 7), and GNOME's and KDE's own servers (the user's table).
+
+**Step 7, the Notebook and the exit's proof:** run 2026-12-05 (decision "M4b step 7: the Notebook and the exit's
+proof"; `docs/evidence/m4b-exit.md`). The Notebook opens a page from `spar-notebook:page/<id>`, imports a `.md` file
+offered to it in "Open with", registers itself on first start, and notifies a finished export with "Show in folder".
+In Windows Sandbox, on the MSI per user and per machine, the MSIX and the bare executable run as a standard user (and
+removed by its installed-apps entry), and in containers on the deb (Ubuntu 24.04, Debian 13), the rpm (Fedora 43) and
+the Flatpak, a link and a file opened the app, running and not, and a click on the export's notification reached it;
+the Flatpak's click also started the app after it had ended, as the toasts' did on Windows. The exit found that an
+MSIX must send its toasts under its package's AppUserModelID. The bare executable's Linux desktop file got the app's
+icon afterwards (decision "M4b: the bare executable's icon on Linux"). Still open: the toast's "Show in folder" with
+the app running on Windows, and a real file manager on Linux; GNOME's and KDE's notifications and the Flatpak's
+exports on a real desktop (the user's table).
 
 ## Verification
 

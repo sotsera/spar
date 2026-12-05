@@ -34,6 +34,24 @@ var app = SparApplication.Create(args, spar =>
     // The file types the page opens with their default program; .bat stays refused where the OS reports it can run code.
     spar.Shell(s => s.AllowOpening(".csv", ".bat"));
 
+    // Links and files that open the app (docs/app-model.md 3.24), each written to its log for the black-box tests.
+    spar.DeepLinks(d => d.Scheme("windowhost"));
+    spar.FileTypes(f => f.Add(".winhost", "Window host file"));
+    spar.OnOpen((request, services) => services.GetRequiredService<ILogger<HostService>>().LogInformation(
+        "window host open: {What} first={First}",
+        request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName)),
+        request.IsFirstLaunch));
+
+    // Notifications (docs/app-model.md 3.26), whose clicks are written to the log for the Sandbox's black-box tests: a
+    // black-box run elsewhere shows none, since a toast would leave its sender in the user's settings.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<ILogger<HostService>>().LogInformation(
+        "window host notification: {Id}/{Button} first={First}", click.Id ?? "-", click.Button ?? "-", click.IsFirstLaunch));
+
+    // The bare executable's own registration (docs/app-model.md 3.25): its black-box tests run with their own per-user
+    // folders, where Linux registers in their XDG_DATA_HOME and Windows, whose registry cannot follow them, does not.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // The installation file beside the executable, when a test puts one there (decision "M3b's decide-first questions", item 6).
     spar.InstallationFile();
 

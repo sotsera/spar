@@ -78,17 +78,58 @@ internal static class InstalledNotebook
         await CloseAsync(cancellationToken);
     }
 
-    /// <summary>Closes every running Notebook through its window, as the user's close does, and waits for it to exit.</summary>
+    /// <summary>
+    /// Closes every running Notebook through its window, as the user's close does, and waits for it to exit, then for
+    /// its browser: the app does not wait for WebView2's browser process, which still wrote into the data root's profile
+    /// (<c>BookmarkMergedSurfaceOrdering</c>) a second after the app exited, while the next black-box test took its
+    /// snapshot of that folder. The browser holds <c>EBWebView\lockfile</c> while it lives.
+    /// </summary>
     public static async Task CloseAsync(CancellationToken cancellationToken)
     {
         foreach (var process in Process.GetProcessesByName("Notebook"))
         {
             using (process)
             {
-                process.CloseMainWindow();
-                using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                limit.CancelAfter(TimeSpan.FromSeconds(20));
-                await process.WaitForExitAsync(limit.Token);
+                await CloseWindowsAsync(process, cancellationToken);
+            }
+        }
+
+        var browserLock = Path.Combine(DataRoot, "WebView2", "EBWebView", "lockfile");
+        var clock = Stopwatch.StartNew();
+        while (File.Exists(browserLock))
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"The Notebook's browser still holds {browserLock} 20 s after the app exited.");
+            await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Closes the process's windows one by one, as a user would: a link or a file may have opened pages in windows of
+    /// their own, and the app ends only when its last window closes. <see cref="Process.MainWindowHandle"/> names one
+    /// window at a time, so each pass refreshes it and closes the next.
+    /// </summary>
+    private static async Task CloseWindowsAsync(Process process, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!process.HasExited)
+        {
+            if (clock.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                throw new TimeoutException($"Notebook {process.Id} still runs 20 s after its windows were closed.");
+            }
+
+            process.Refresh();
+            process.CloseMainWindow();
+
+            using var pass = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            pass.CancelAfter(TimeSpan.FromMilliseconds(500));
+            try
+            {
+                await process.WaitForExitAsync(pass.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Still running: the next pass closes the window that is now its main one.
             }
         }
     }

@@ -198,3 +198,10 @@ CreateIconIndirect
 CreateBitmap
 GetSysColor
 GdiFlush
+GetCurrentApplicationUserModelId
+GetCurrentPackageFullName
+SHChangeNotify
+FindResource
+LoadResource
+LockResource
+SizeofResource

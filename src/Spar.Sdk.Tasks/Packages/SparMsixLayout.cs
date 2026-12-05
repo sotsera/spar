@@ -59,6 +59,9 @@ public sealed class SparMsixLayout : MSBuildTask, IMultiThreadableTask
 
     public string RuntimeIdentifier { get; set; } = "";
 
+    /// <summary>The link schemes and file types the client step read from <c>Program.cs</c> (<see cref="RegistrationFacts"/>).</summary>
+    public string RegistrationFile { get; set; } = "";
+
     public override bool Execute()
     {
         var facts = Facts();
@@ -147,9 +150,10 @@ public sealed class SparMsixLayout : MSBuildTask, IMultiThreadableTask
             problems++;
         }
 
-        return problems > 0
+        var registration = RegistrationFacts.Load(TaskEnvironment, RegistrationFile, Log, "SPAR143");
+        return problems > 0 || registration is null
             ? null
-            : new MsixFacts(AppId, appName!, publisher!, company!, description!, version!, architecture!, Executable);
+            : new MsixFacts(AppId, appName!, publisher!, company!, description!, version!, architecture!, Executable, registration);
     }
 
     /// <summary>The app's icon, which <c>SparAppIcon</c> already checked when the executable was built.</summary>

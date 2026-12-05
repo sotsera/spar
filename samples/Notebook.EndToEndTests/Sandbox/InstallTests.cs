@@ -1,53 +1,26 @@
 using System.Runtime.Versioning;
+using Microsoft.Win32;
 using Spar;
 using Spar.Testing;
 
 namespace Notebook.EndToEndTests;
 
 /// <summary>
-/// The exit's proof of M4a (plan, M4a item 10), in a Windows Sandbox of its own (the runner's job <c>notebook/Install</c>,
-/// user-session lane): the Notebook's bare executable, its MSIX, and its MSI per user and per machine, each installed at
-/// 1.0, started from the entry a user clicks, given a plain page as a Notebook before 2.0 kept one, upgraded to 2.0,
-/// started again (the upgrade gives the page its front matter), checked by the black-box tests against the installed
-/// executable, refused on a downgrade, and removed with the data root kept.
+/// The exit's proofs of M4a and M4b (plan, M4a item 10 and M4b item 10), in a Windows Sandbox of its own (the runner's
+/// job <c>notebook/Install</c>, user-session lane): the Notebook's MSIX, and its MSI per user and per machine, each
+/// installed at 1.0, started from the entry a user clicks, given a plain page as a Notebook before 2.0 kept one, upgraded
+/// to 2.0, started again (the upgrade gives the page its front matter), checked by the black-box tests against the
+/// installed executable and by the links, files and notifications that reach it (<see cref="InstalledLaunches"/>),
+/// refused on a downgrade, and removed with the data root kept and its link no longer registered. The bare executable
+/// runs as a standard user, in <see cref="BareExecutableTests"/>.
 /// </summary>
 [Trait(SparSandbox.Lane, "Install")]
-[SupportedOSPlatform("windows")]
+[SupportedOSPlatform("windows10.0.17763")]
 public sealed class InstallTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static string Programs => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
-
-    [Fact(Explicit = true)]
-    public async Task The_bare_executable_is_copied_started_replaced_by_2_0_refuses_1_0_on_its_data_and_is_deleted()
-    {
-        var folder = Path.Combine(Programs, "Notebook (bare)");
-        var executable = Path.Combine(folder, "Notebook.exe");
-        InstalledNotebook.ResetData();
-        Directory.CreateDirectory(folder);
-        try
-        {
-            File.Copy(InstalledNotebook.Package("1.0.0", "exe"), executable);
-            await InstalledNotebook.StartAndCloseAsync(() => Open(executable), "1.0.0", Token);
-            InstalledNotebook.SeedPlainPage();
-
-            File.Copy(InstalledNotebook.Package("2.0.0", "exe"), executable, overwrite: true);
-            await InstalledNotebook.StartAndCloseAsync(() => Open(executable), "2.0.0", Token);
-            InstalledNotebook.AssertMigrated();
-            var blackBox = await InstalledNotebook.RunBlackBoxTestsAsync("bare", executable, Token);
-            Assert.True(blackBox is null, blackBox);
-
-            await OlderVersionRefusesNewerDataAsync(executable);
-
-            Directory.Delete(folder, recursive: true);
-            InstalledNotebook.AssertDataKept();
-        }
-        finally
-        {
-            InstalledNotebook.Kill();
-        }
-    }
 
     [Fact(Explicit = true)]
     public async Task The_MSIX_installs_starts_from_the_Start_menu_upgrades_refuses_a_downgrade_and_is_removed()
@@ -71,6 +44,8 @@ public sealed class InstallTests
             var executable = await AppxExecutableAsync();
             var blackBox = await InstalledNotebook.RunBlackBoxTestsAsync("msix", executable, Token);
             var killOnClose = await InstalledNotebook.KilledRunnerEndsTheAppAsync(executable, Token);
+            await InstalledLaunches.CheckAsync("msix", executable, Token, packaged: true);
+            AssertNotSelfRegistered("msix");
 
             var downgrade = await AppxAsync($"Add-AppxPackage '{InstalledNotebook.Package("1.0.0", "msix")}'", expectSuccess: false);
             Assert.Contains("0x80073D06", downgrade, StringComparison.OrdinalIgnoreCase);
@@ -78,6 +53,7 @@ public sealed class InstallTests
 
             await AppxAsync("Get-AppxPackage com.example.Notebook | Remove-AppxPackage", expectSuccess: true);
             Assert.Equal("", await AppxVersionAsync());
+            AssertLinkGone("msix");
             InstalledNotebook.AssertDataKept();
             Assert.True(blackBox is null, blackBox);
             Assert.True(killOnClose is null, killOnClose);
@@ -120,6 +96,8 @@ public sealed class InstallTests
             InstalledNotebook.AssertMigrated();
             var blackBox = await InstalledNotebook.RunBlackBoxTestsAsync(perMachine ? "msi-machine" : "msi-user", executable, Token);
             Assert.True(blackBox is null, blackBox);
+            await InstalledLaunches.CheckAsync(perMachine ? "msi-machine" : "msi-user", executable, Token);
+            AssertNotSelfRegistered(perMachine ? "msi-machine" : "msi-user");
 
             // MajorUpgrade's downgrade rule: "A newer version of Notebook is already installed.", and 2.0 stays.
             await MsiexecAsync("/i", "1.0.0", scope, expected: 1603);
@@ -128,6 +106,7 @@ public sealed class InstallTests
             await MsiexecAsync("/x", "2.0.0", scope, expected: 0);
             Assert.False(Directory.Exists(folder), $"{folder} is gone.");
             Assert.False(File.Exists(shortcut), $"{shortcut} is gone.");
+            AssertLinkGone(perMachine ? "msi-machine" : "msi-user");
             InstalledNotebook.AssertDataKept();
         }
         finally
@@ -140,45 +119,19 @@ public sealed class InstallTests
         }
     }
 
-    /// <summary>
-    /// The 1.0 executable on the data 2.0 left: the black-box fixture starts 2.0 on a data root of its own, then 1.0 on
-    /// it, which shows its start-up message and exits with code 12, writing nothing.
-    /// </summary>
-    private static async Task OlderVersionRefusesNewerDataAsync(string executable)
+    /// <summary>An installed app registers nothing itself: the package did, and the app saw it (decision "M4b step 4").</summary>
+    private static void AssertNotSelfRegistered(string label)
     {
-        var older = Path.Combine(Path.GetDirectoryName(executable)!, "older", "Notebook.exe");
-        Directory.CreateDirectory(Path.GetDirectoryName(older)!);
-        File.Copy(InstalledNotebook.Package("1.0.0", "exe"), older);
-        var newerApp = new SparProject("Installed Notebook", InstalledNotebook.AppId, "Notebook.exe", "");
-        var olderApp = new SparProject("Installed Notebook 1.0", InstalledNotebook.AppId, "Notebook.exe", "");
-        Environment.SetEnvironmentVariable(newerApp.InstalledVariable, executable);
-        Environment.SetEnvironmentVariable(olderApp.InstalledVariable, older);
-        try
-        {
-            string root;
-            await using (var newer = await SparBlackBox.LaunchAsync(newerApp, o => o.KeepData = true, Token))
-            {
-                Assert.Equal(0, await newer.CloseAsync(Token));
-                root = newer.DataRoot;
-            }
+        using var entry = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{InstalledNotebook.AppId}");
+        Assert.True(entry is null, $"{label}: the app wrote its own installed-apps entry.");
+    }
 
-            await using var refused = await SparBlackBox.LaunchAsync(olderApp, o =>
-            {
-                o.DataRoot = root;
-                o.WaitForReady = false;
-            }, Token);
-            var dialog = await refused.WaitForDialogAsync(TimeSpan.FromSeconds(20), Token);
-            Assert.Contains("was last used by version 2.0.0, newer than this version, 1.0.0", dialog.Text, StringComparison.Ordinal);
-            await dialog.PressAsync("Close");
-            Assert.Equal(12, await refused.WaitForExitAsync(Token));
-            SparSandbox.Note($"1.0 on 2.0's data: {dialog}; exit 12");
-            Directory.Delete(root, recursive: true);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(newerApp.InstalledVariable, null);
-            Environment.SetEnvironmentVariable(olderApp.InstalledVariable, null);
-        }
+    /// <summary>After the removal no program handles the Notebook's links: the package took its registration away.</summary>
+    private static void AssertLinkGone(string label)
+    {
+        using var scheme = Registry.ClassesRoot.OpenSubKey("spar-notebook");
+        Assert.True(scheme is null, $"{label}: spar-notebook: is still registered after the removal.");
+        SparSandbox.Note($"{label}: no spar-notebook: handler after the removal");
     }
 
     private static async Task MsiexecAsync(string action, string version, string[] scope, int expected)

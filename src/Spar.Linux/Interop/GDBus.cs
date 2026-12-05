@@ -93,6 +93,28 @@ internal static unsafe partial class GLib
     [LibraryImport(Glib, StringMarshalling = StringMarshalling.Utf8)]
     public static partial nint g_variant_parse(nint type, string text, nint limit, nint endPointer, nint* error);
 
+    /// <summary>The value's type, such as <c>(sa{sv})</c>; borrowed UTF-8.</summary>
+    [LibraryImport(Glib)]
+    public static partial nint g_variant_get_type_string(nint value);
+
+    /// <summary>
+    /// A value from GVariant's text format, owned by the caller (not floating: a call taking it adds its own reference).
+    /// The texts are Spar's own, so a failure to parse is a bug and throws.
+    /// </summary>
+    public static nint Parse(string text)
+    {
+        nint error = 0;
+        var value = g_variant_parse(0, text, 0, 0, &error);
+        if (value == 0)
+        {
+            var message = ErrorMessage(error);
+            g_error_free(error);
+            throw new InvalidOperationException($"The D-Bus value '{text}' did not parse: {message}");
+        }
+
+        return value;
+    }
+
     [LibraryImport(Glib)]
     public static partial nint g_variant_new_int32(int value);
 

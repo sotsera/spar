@@ -1,0 +1,5 @@
+{"time":"22:21:30.468","pid":5456,"event":"start","args":"register | com.example.RegProbe | protocol,aumid","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:21:30.473","pid":5456,"event":"registered","ms":"3.4","written":"protocol, aumid"}
+{"time":"22:21:44.879","pid":4492,"event":"start","args":"toast | com.example.RegProbe | protocol | diag","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:21:44.901","pid":4492,"event":"toast","ms":"19.9","mode":"protocol","tag":"diag","outcome":"shown, setting error 0x80070490"}
+{"time":"22:22:06.858","pid":7584,"event":"start","args":"sparreg:toast?tag=diag\u0026part=body","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}

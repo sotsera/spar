@@ -131,6 +131,9 @@ internal sealed partial class AppWindow
     /// <summary>Whether the teardown has started.</summary>
     public bool IsClosing => _state == State.Closing;
 
+    /// <summary>The page's bridge, once <c>Start</c> made it.</summary>
+    public ScriptBridge? Bridge => _bridge;
+
     /// <summary>The GTK window; 0 before the start and once it is destroyed (loop thread).</summary>
     public nint Handle => _window;
 

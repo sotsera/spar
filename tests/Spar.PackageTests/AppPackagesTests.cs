@@ -15,13 +15,23 @@ namespace Spar.PackageTests;
 /// file in a folder with a space and non-ASCII letters. The exe package is the signed executable with its SHA-256 beside it; the MSIX holds the same signed
 /// executable, Spar's manifest with the project's facts, the logos and the package's signature; the MSI, built by WiX
 /// from the app's own reference and taken apart again by it, holds the same executable with the project's facts and is
-/// signed. The certificate is trusted nowhere here: installing the packages happens only in Windows Sandbox.
+/// signed. Both register the link scheme and the file types <c>Program.cs</c> declares. The certificate is trusted
+/// nowhere here: installing the packages happens only in Windows Sandbox.
 /// </summary>
 public sealed class AppPackagesTests(Consumer consumer) : IDisposable
 {
     private const string App = "Ledger";
     private const string Password = "ledger-hunter2";
     private const string PasswordVariable = "LEDGER_PFX_PASSWORD";
+
+    /// <summary>The link scheme and file types the app declares (<c>docs/app-model.md</c> 3.24), which every package registers.</summary>
+    private const string Registration = """
+            spar.DeepLinks(d => d.Scheme("ledger"));
+            spar.FileTypes(f => f
+                .Add(".ledger", "Ledger [book]", t => t.Default())
+                .Add(".csv", "Comma-separated values"));
+
+        """;
 
     [Fact]
     public async Task The_exe_package_is_the_signed_executable_with_its_SHA_256_beside_it()
@@ -66,6 +76,18 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         Assert.Equal(@"$(KnownFolder:LocalAppData)\com.example.Ledger", manifest.Descendants().Single(e => e.Name.LocalName == "ExcludedDirectory").Value);
         Assert.Equal(app.Facts.Description, (string?)manifest.Descendants(uap + "VisualElements").Single().Attribute("Description"));
 
+        // The declared scheme and types, as makeappx accepted them: Spar's own argument and one link or path.
+        XNamespace uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
+        var protocol = manifest.Descendants(uap3 + "Protocol").Single();
+        Assert.Equal(("ledger", "--spar-link \"%1\""), ((string?)protocol.Attribute("Name"), (string?)protocol.Attribute("Parameters")));
+        Assert.Equal(
+            ["ledger .ledger Ledger [book] --spar-file \"%1\" Document", "csv .csv Comma-separated values --spar-file \"%1\" Document"],
+            manifest.Descendants(uap3 + "FileTypeAssociation").Select(FileTypeLine));
+
+        string FileTypeLine(XElement type) =>
+            $"{type.Attribute("Name")?.Value} {type.Descendants(uap + "FileType").Single().Value} " +
+            $"{type.Element(uap + "DisplayName")?.Value} {type.Attribute("Parameters")?.Value} {type.Attribute("MultiSelectModel")?.Value}";
+
         foreach (var (logo, size) in new[] { ("StoreLogo", 50), ("Square44x44Logo", 44), ("Square150x150Logo", 150) })
         {
             var png = Read(msix, $"Assets/{logo}.png");
@@ -106,6 +128,25 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
         Assert.Equal(("ProgramMenuFolder", app.Facts.Name), ((string?)shortcut.Attribute("Directory"), (string?)shortcut.Attribute("Name")));
         Assert.Equal("com.example.Ledger", (string?)shortcut.Element(wxs + "ShortcutProperty")!.Attribute("Value"));
         Assert.Equal("yes", (string?)package.Element(wxs + "MajorUpgrade")!.Attribute("AllowSameVersionUpgrades"));
+
+        // The declared scheme and types under HKMU\Software\Classes, per user or per machine as the package installs.
+        var values = package.Descendants(wxs + "RegistryValue").Select(RegistryLine).ToArray();
+        var launch = $"\"[#{(string)executable.Attribute("Id")!}]\"";
+        Assert.Contains(@"HKMU\Software\Classes\ledger|URL Protocol|", values);
+        Assert.Contains($@"HKMU\Software\Classes\ledger\shell\open\command||{launch} --spar-link ""%1""", values);
+        Assert.Contains(@"HKMU\Software\Classes\.ledger||com.example.Ledger.ledger", values);
+        Assert.Contains(@"HKMU\Software\Classes\.csv\OpenWithProgids|com.example.Ledger.csv|", values);
+        Assert.DoesNotContain(values, value => value.StartsWith(@"HKMU\Software\Classes\.csv||", StringComparison.Ordinal));
+        Assert.Contains(@"HKMU\Software\Classes\com.example.Ledger.ledger||Ledger [\[]book[\]]", values);
+        Assert.Contains($@"HKMU\Software\Classes\com.example.Ledger.csv\shell\open\command||{launch} --spar-file ""%1""", values);
+
+        // WiX may write a value's key and root on the value or on a RegistryKey around it.
+        static string RegistryLine(XElement value)
+        {
+            var root = (string?)value.Attribute("Root") ?? (string?)value.Parent!.Attribute("Root");
+            var key = (string?)value.Attribute("Key") ?? (string?)value.Parent!.Attribute("Key");
+            return $@"{root}\{key}|{value.Attribute("Name")?.Value}|{value.Attribute("Value")?.Value}";
+        }
     }
 
     [Fact]
@@ -148,6 +189,8 @@ public sealed class AppPackagesTests(Consumer consumer) : IDisposable
             var facts = PackageFacts.From(guide[GuideSnippets.PackageFacts]);
             var project = Path.Combine(root, App, $"{App}.csproj");
             File.WriteAllText(project, GuideSnippets.AddTo(File.ReadAllText(project), guide, GuideSnippets.PackageFacts, GuideSnippets.MsiWix));
+            var program = Path.Combine(root, App, "Program.cs");
+            File.WriteAllText(program, File.ReadAllText(program).Replace("    spar.Window(", Registration + "    spar.Window(", StringComparison.Ordinal));
             var icon = Path.Combine(root, App, facts.Icon);
             Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
             File.Copy(Path.Combine(consumer.Repository, "tests", "apps", "WindowHost", "assets", "app.png"), icon);

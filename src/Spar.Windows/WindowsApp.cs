@@ -68,7 +68,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         _folders = app.Builder.ResolveFolders();
         _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
-        _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
+        _relaunches = app.Builder.CreateLaunchQueue(_log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
     }
 
@@ -115,6 +115,13 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         try
         {
+            // --spar-unregister removes the app's own registration and ends the run: no window, no other check.
+            if (Spar.Registration.Unregistration.IsRequested(_app.Builder.Args))
+            {
+                _endedCleanly = true;
+                return Unregister();
+            }
+
             if (Configure() is { } configurationFailed)
             {
                 return configurationFailed;
@@ -251,10 +258,17 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
     /// spike"): the taskbar groups the app's windows by it, a Development build apart from an installed one, and
     /// WebView2 looks an administrator's policies up by it. It registers nothing with the system. Windows takes at most
     /// 128 characters; the build caps an app id at 116, so even its Development id fits, and this check only guards a
-    /// catalog built without Spar's build steps.
+    /// catalog built without Spar's build steps. A packaged process (the MSIX) keeps the AppUserModelID Windows gave it,
+    /// <c>PackageFamilyName!App</c>: its Start entry, its taskbar button and its toasts belong to that one.
     /// </summary>
     private void SetIdentity()
     {
+        if (Registration.RegistryRegistrationStore.PackagedAppUserModelId() is { } packaged)
+        {
+            _log.Info($"AppUserModelID {packaged}, the package's own.");
+            return;
+        }
+
         if (_identity.Length > MaxAppUserModelId || PInvoke.SetCurrentProcessExplicitAppUserModelID(_identity).Failed)
         {
             _log.Warn("AppUserModelID not set: the app id is too long or was refused.");
@@ -444,6 +458,8 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.WindowsPower(_log));
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(_processes);
+        builder.Services.TryAddSingleton(RegistrationStore);
+        AddNotifications(builder.Services);
 
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, folders, builder.BridgeOptions.Freeze());
@@ -469,6 +485,11 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
         }
 
         _relaunches.Start(running.Services);
+        _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
+
+        // The bare executable's own registration settles on the thread pool; a failure is logged there.
+        _ = running.Services.GetRequiredService<Spar.Registration.AppRegistration>().StartAsync();
+        StartNotifications(running);
         return running;
     }
 
@@ -492,6 +513,21 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
             task => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(),
             CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         _instance?.Listen(OnRelaunch, _log);
+
+        // Links and files wait for the main window's first ready page (docs/app-model.md 3.24); the event is the UI thread's.
+        _ = _window!.Bridge.ContinueWith(
+            task => ui.Post(() => WatchFirstReady(task.Result)),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+    }
+
+    /// <summary>On the UI thread: lets the queued links and files through once the main window's page is ready.</summary>
+    private void WatchFirstReady(WebViewBridge bridge)
+    {
+        bridge.DocumentReady += _relaunches.PageReady;
+        if (bridge.HasReadyDocument)
+        {
+            _relaunches.PageReady();
+        }
     }
 
     /// <summary>
@@ -533,6 +569,7 @@ internal sealed partial class WindowsApp : IAppWindowOwner, IAppWindowHost
 
         // The icon first, on every way out: a close, Quit, the session's end and Ctrl+C all end here.
         _running?.Services.GetService<TrayIcons.SparTray>()?.Stop();
+        StopNotifications();
 
         try
         {

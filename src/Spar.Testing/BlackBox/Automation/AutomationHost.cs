@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Spar.Testing.BlackBox.Interop;
 
@@ -15,6 +16,9 @@ namespace Spar.Testing;
 internal sealed partial class AutomationHost : IBlackBoxAutomation
 {
     private const int AriaRoleProperty = 30101;
+
+    /// <summary><c>UIA_E_ELEMENTNOTAVAILABLE</c>: the element is no longer in the tree.</summary>
+    private const int ElementNotAvailable = unchecked((int)0x80040201);
 
     /// <summary>How long one UI Automation call may take before the fixture stops waiting for it.</summary>
     public static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(10);
@@ -67,7 +71,7 @@ internal sealed partial class AutomationHost : IBlackBoxAutomation
 
     public Task<IReadOnlyList<FoundElement>> FindAsync(int processId, ElementTarget target, CancellationToken cancellationToken = default) =>
         RunAsync<IReadOnlyList<FoundElement>>(
-            uia => [.. Resolve(uia, processId, target).Select(element => new FoundElement(element.Name, element.IsEnabled, element.IsOffscreen))],
+            uia => Describe(Resolve(uia, processId, target)),
             cancellationToken);
 
     public Task<ElementOutcome> InvokeAsync(int processId, ElementTarget target, CancellationToken cancellationToken = default) =>
@@ -203,12 +207,12 @@ internal sealed partial class AutomationHost : IBlackBoxAutomation
         var found = uia.FindAll(window, Uia.ScopeDescendants, Condition(uia, query));
         if (query.NameRegex is { } pattern)
         {
-            found = found.Where(element => pattern.IsMatch(element.Name)).ToList();
+            found = found.Where(element => StillThere(element, candidate => pattern.IsMatch(candidate.Name))).ToList();
         }
 
         if (query.Disabled is { } disabled)
         {
-            found = found.Where(element => element.IsEnabled != disabled).ToList();
+            found = found.Where(element => StillThere(element, candidate => candidate.IsEnabled != disabled)).ToList();
         }
 
         return target.Index switch
@@ -217,6 +221,41 @@ internal sealed partial class AutomationHost : IBlackBoxAutomation
             -1 => found is [.., var last] ? [last] : [],
             { } index => index < found.Count ? [found[index]] : [],
         };
+    }
+
+    /// <summary>
+    /// What a query reports of each element, without one that left the tree since the search: a page that replaces
+    /// an element, as a status line whose text changes, made reading its name fail with <c>UIA_E_ELEMENTNOTAVAILABLE</c>.
+    /// </summary>
+    private static List<FoundElement> Describe(List<UiaElement> elements)
+    {
+        var found = new List<FoundElement>(elements.Count);
+        foreach (var element in elements)
+        {
+            try
+            {
+                found.Add(new FoundElement(element.Name, element.IsEnabled, element.IsOffscreen));
+            }
+            catch (COMException exception) when (exception.HResult == ElementNotAvailable)
+            {
+                // Gone since the search: not found.
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Whether <paramref name="test"/> holds for an element still in the tree; false for one that left it.</summary>
+    private static bool StillThere(UiaElement element, Func<UiaElement, bool> test)
+    {
+        try
+        {
+            return test(element);
+        }
+        catch (COMException exception) when (exception.HResult == ElementNotAvailable)
+        {
+            return false;
+        }
     }
 
     private static nint Condition(Uia uia, BlackBoxQuery query)

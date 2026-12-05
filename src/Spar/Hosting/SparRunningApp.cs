@@ -43,6 +43,18 @@ internal sealed class SparRunningApp(ServiceProvider services, SparDispatcher di
         services.TryAddSingleton(provider => new TrayIcons.SparTray(
             provider.GetService<TrayOptions>(), provider.GetService<Actions.SparActions>() ?? new Actions.SparActions(), provider, provider.GetService<TrayIcons.INativeTray>()));
         services.TryAddSingleton<ITray>(provider => provider.GetRequiredService<TrayIcons.SparTray>());
+        // The bare executable's own registration (3.25): the host's store, or memory in the test host.
+        services.TryAddSingleton<Registration.IRegistrationStore>(new Registration.MemoryRegistrationStore());
+        services.TryAddSingleton(provider => new Registration.AppRegistration(
+            provider.GetService<Registration.RegistrationSetup>() ?? new Registration.RegistrationSetup(null, SparApp.AppIdOf(catalog), "", null, "", [], []),
+            provider.GetRequiredService<Registration.IRegistrationStore>(),
+            folders.DataRoot,
+            Environment.ProcessPath ?? "",
+            provider.GetRequiredService<ILoggerFactory>().CreateLogger("Spar.Registration")));
+        services.TryAddSingleton<IAppRegistration>(provider => provider.GetRequiredService<Registration.AppRegistration>());
+        services.TryAddSingleton<INotifications>(provider => new Notifications.SparNotifications(
+            provider.GetService<Notifications.NotificationsDeclaration>() ?? new Notifications.NotificationsDeclaration(false),
+            provider.GetService<Notifications.INativeNotifications>()));
         services.TryAddSingleton<IClipboard, NoClipboard>();
         services.TryAddSingleton<ICredentialStore, NoCredentialStore>();
         services.TryAddSingleton(_ => Health.AppHealth.Loaded(folders, catalog));

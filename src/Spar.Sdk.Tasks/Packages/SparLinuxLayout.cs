@@ -65,6 +65,9 @@ public sealed class SparLinuxLayout : MSBuildTask, IMultiThreadableTask
 
     public string RuntimeIdentifier { get; set; } = "";
 
+    /// <summary>The link schemes and file types the client step read from <c>Program.cs</c> (<see cref="RegistrationFacts"/>).</summary>
+    public string RegistrationFile { get; set; } = "";
+
     /// <summary>The staged tree dpkg-deb builds, with <c>DEBIAN/control</c> in it.</summary>
     [Output]
     public string Root { get; set; } = "";
@@ -96,8 +99,16 @@ public sealed class SparLinuxLayout : MSBuildTask, IMultiThreadableTask
         var installed = new List<string> { LinuxPackage.InstallFolder(facts.AppId), LinuxPackage.DesktopFile(facts.AppId) };
         var bytes = LinuxTree.CopyPublication(publish, LinuxTree.Under(root, LinuxPackage.InstallFolder(facts.AppId)), facts.Executable);
         var exec = LinuxPackage.ExecArgument(LinuxPackage.InstallFolder(facts.AppId) + "/" + facts.Executable);
-        var desktop = LinuxPackage.WriteDesktopFile(facts.AppId, facts.Name, facts.Description, exec, facts.HasIcon, facts.Categories);
+        var desktop = LinuxPackage.WriteDesktopFile(facts.AppId, facts.Name, facts.Description, exec, facts.HasIcon, facts.Categories,
+            LinuxRegistration.DesktopMimeTypes(facts.AppId, facts.Registration));
         bytes += LinuxTree.WriteFile(LinuxTree.Under(root, LinuxPackage.DesktopFile(facts.AppId)), desktop);
+        if (LinuxRegistration.WriteMimeInfo(facts.AppId, facts.Registration, facts.HasIcon) is { } mimeInfo)
+        {
+            var mimeFile = LinuxRegistration.MimeInfoFile("/usr", facts.AppId);
+            bytes += LinuxTree.WriteFile(LinuxTree.Under(root, mimeFile), mimeInfo);
+            installed.Add(mimeFile);
+        }
+
         if (image is not null)
         {
             foreach (var size in LinuxPackage.IconSizes.Where(size => size <= image.Width))
@@ -172,10 +183,11 @@ public sealed class SparLinuxLayout : MSBuildTask, IMultiThreadableTask
         }
 
         var license = License.Trim().Length > 0 ? License.Trim() : "NOASSERTION";
-        return problems > 0
+        var registration = RegistrationFacts.Load(TaskEnvironment, RegistrationFile, Log, Code);
+        return problems > 0 || registration is null
             ? null
             : new LinuxFacts(AppId.Trim(), packageName!, name, company, Description.Trim(), version!, license,
-                architectures!.Value.Deb, architectures.Value.Rpm, Executable, hasIcon, categories!);
+                architectures!.Value.Deb, architectures.Value.Rpm, Executable, hasIcon, categories!, registration);
     }
 
     private void Invalid(string property, string value, string why) =>

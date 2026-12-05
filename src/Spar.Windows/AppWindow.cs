@@ -139,6 +139,9 @@ internal sealed partial class AppWindow : IWindowMessages, IReportsErrors
     /// <summary>The WebView, once <see cref="Start"/> created it.</summary>
     public BrowserView? View => _view;
 
+    /// <summary>The page's bridge, once the WebView has one.</summary>
+    public Task<WebViewBridge> Bridge => _bridge.Task;
+
     /// <summary>Whether the teardown has started.</summary>
     public bool IsClosing => _state == State.Closing;
 

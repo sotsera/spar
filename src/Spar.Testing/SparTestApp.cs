@@ -178,6 +178,12 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
     /// </summary>
     public SparTestTray Tray { get; }
 
+    /// <summary>
+    /// The app's notifications: none reaches the notification centre; each one shown is kept here, and a test clicks it
+    /// as <c>await app.Notifications.ClickAsync("export-done", "open")</c>.
+    /// </summary>
+    public SparTestNotifications Notifications { get; private init; } = null!;
+
     /// <summary>The app's clipboard: text in memory, never the machine's clipboard.</summary>
     public SparTestClipboard Clipboard { get; private init; } = null!;
 
@@ -298,6 +304,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
         var taskbar = new SparTestTaskbar();
         var resourceUsage = new SparTestResourceUsage();
         var printing = new SparTestPrinting();
+        var notifications = new SparTestNotifications();
         var window = options.Surface == SparTestSurface.Window ? new WindowSurface(options) : null;
         var session = new SparTestSession
         {
@@ -313,6 +320,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
                 services.AddSingleton<AppWindows.ITaskbarRecorder>(taskbar);
                 services.AddSingleton<Machine.IMemorySource>(resourceUsage);
                 services.AddSingleton<Spar.Printing.IPrintRecorder>(printing);
+                services.AddSingleton<Spar.Notifications.INativeNotifications>(notifications);
                 services.Replace(ServiceDescriptor.Singleton<IClipboard>(clipboard));
                 services.Replace(ServiceDescriptor.Singleton<ICredentialStore>(credentials));
                 options.ServiceActions.ForEach(action => action(services));
@@ -366,6 +374,7 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             Network = new SparTestNetwork(running.Services.GetRequiredService<Machine.SparNetworkStatus>()),
             ResourceUsage = resourceUsage,
             Printing = printing,
+            Notifications = notifications,
         };
         started = testApp;
 
@@ -392,8 +401,32 @@ public sealed class SparTestApp : ISparInvoker, IAsyncDisposable
             throw;
         }
 
+        notifications.Attach(session.Launches);
+
+        // Links and files from o.Arguments reach spar.OnOpen once the test has the app, its page included.
+        session.Launches?.PageReady();
         testApp.StartedAfter = clock.Elapsed;
         return testApp;
+    }
+
+    /// <summary>
+    /// Launches the app again, as a second process with these arguments would (<c>docs/app-model.md</c> 3.14 and 3.24):
+    /// the running app gets them through <c>spar.OnRelaunch</c>, or through <c>spar.OnOpen</c> when they are Spar's own,
+    /// such as <c>["--spar-link", "sqltool:recipe/nightly"]</c>. Returns once the handler has run, or Spar dropped the
+    /// launch. No window is shown or focused.
+    /// </summary>
+    public async Task RelaunchAsync(IEnumerable<string> arguments, string? workingDirectory = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var launches = _session.Launches ?? throw new InvalidOperationException("The app has not started.");
+        var handled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var relaunch = new Relaunch([.. arguments], workingDirectory ?? Environment.CurrentDirectory);
+        if (!launches.TryAdd(relaunch, handled))
+        {
+            throw new InvalidOperationException("The app is stopping and refused the launch.");
+        }
+
+        await handled.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>Runs one command through the app's real dispatch, as the bridge would.</summary>

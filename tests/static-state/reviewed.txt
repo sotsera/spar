@@ -7,6 +7,10 @@
 Spar | Spar.AppWindows.ModalResult.<Dismissed>k__BackingField | readonly | An immutable record of no value, made once, shared by every dismissed modal.
 Spar | Spar.AppWindows.MenuItem.<Separator>k__BackingField | readonly | An immutable record of a separator, made once, shared by every menu.
 Spar | Spar.ShellOptions.Letters | readonly | A constant set of the characters an extension may hold, built once, never written.
+Spar | Spar.RegistrationRules.ReservedSchemes | readonly | A fixed list of the schemes the system or the browser owns, filled once, never written.
+Spar | Spar.RegistrationRules.ReservedSchemePrefixes | readonly | A fixed list of the scheme prefixes Windows owns, filled once, never written.
+Spar | Spar.RegistrationRules.RefusedExtensions | readonly | A fixed list of the file types no app may declare, filled once, never written.
+Spar | Spar.ToastActivatorId.Namespace | readonly | A constant GUID, the namespace of the toast activators' name-based CLSIDs: a value type set once, never written.
 Spar | Spar.TrayEntry.Separator | readonly | An immutable record: the tray menu's separator, compared by reference.
 Spar | Spar.AppWindows.TitleBarLayout.<Empty>k__BackingField | readonly | An immutable layout of no rectangles, made once, shared by every window before its page posts one.
 Spar | Spar.AppWindows.PlacementStore.Quiet | readonly | A fixed delay (500 ms), a value type set once, never written.
@@ -71,6 +75,7 @@ Spar | Spar.Settings.SettingsFile.UnreadableMessage | readonly | A log message d
 Spar | Spar.SparTestSession.<IsSupported>k__BackingField | readonly | The test-host feature switch, read once from AppContext; the same for the whole process by design, and false in apps (trimmed away).
 Spar | Spar.SparTestSession.CurrentSession | readonly | An AsyncLocal: each test's own flow sees its own session, so two apps in one process never share one.
 Spar | Spar.SparTestSession.WindowCloseLimit | readonly | A TimeSpan constant: how long a test's end waits for its window's teardown.
+Spar | Spar.SparTestSession.LaunchSettleLimit | readonly | A TimeSpan constant: how long a test's end waits for a relaunch or open handler still running.
 Spar | Spar.CloseDecision.<Close>k__BackingField | readonly | An immutable answer object (decision "Two-stage close"), shared by design.
 Spar | Spar.CloseDecision.<Keep>k__BackingField | readonly | An immutable answer object, as above.
 Spar | Spar.Hosting.CloseGuard.Decided | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
@@ -89,6 +94,15 @@ Spar | Spar.Hosting.SparDevelopment.<IsSupported>k__BackingField | readonly | Th
 Spar | Spar.Hosting.RelaunchMessage.StrictUtf8 | readonly | A UTF8Encoding that throws on invalid bytes: immutable, and GetString is thread-safe.
 Spar | Spar.Hosting.RelaunchQueue.HandlerFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Hosting.RelaunchQueue.Ignored | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenDropped | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenHandlerFailed | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.OpenIgnored | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.NotificationIgnored | readonly | A log message delegate, as above.
+Spar | Spar.Hosting.RelaunchQueue.NotificationHandlerFailed | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Failed | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Removed | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Skipped | readonly | A log message delegate, as above.
+Spar | Spar.Registration.AppRegistration.Written | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.PageHangHook.HookFailed | readonly | A log message delegate from LoggerMessage.Define: stateless, writes to the logger it is given.
 Spar | Spar.Hosting.UiStallProbe.StalledInCallback | readonly | A log message delegate, as above.
 Spar | Spar.Hosting.UiStallProbe.StalledOutside | readonly | A log message delegate, as above.
@@ -188,11 +202,28 @@ Spar.Windows | <Spar_Windows_Interop_ICoreWebView2FindStartCompletedHandler>F{fi
 Spar.Windows | <Spar_Windows_Interop_EnvironmentCompleted>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above.
 Spar.Windows | <Spar_Windows_Interop_WebView2EventHandler>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above.
 Spar.Windows | <Spar_Windows_WindowProvider>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above: the UI Automation provider of a page-drawn title bar's windows.
+Spar.Windows | <Spar_Windows_Notifications_ToastActivator>F{file}__ComClassInformation.s_vtables | writable | The COM generator's vtable cache, as above: the toast activator's class factory and callback.
 Spar.Windows | Spar.Windows.Interop.Com.Wrappers | readonly | A StrategyBasedComWrappers for unique wrappers: its strategies are stateless and it is safe from any thread; every wrapper it makes belongs to the window that asked.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2File>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2ObjectCollectionView>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_ICoreWebView2WebMessageReceivedEventArgs2>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_IFileDialog>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
+Spar.Windows | <Spar_Windows_Interop_IXmlDocumentIO>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotificationFactory>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotification2>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotificationManagerStatics>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotificationManagerStatics2>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotifier>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IToastNotificationHistory>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IClassFactory>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_INotificationActivationCallback>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration, as above.
+Spar.Windows | <Spar_Windows_Interop_IClassFactory>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration, as above: the vtable of an interface the host implements.
+Spar.Windows | <Spar_Windows_Interop_INotificationActivationCallback>F{file}__InterfaceImplementation.Vtable | readonly | Generated by the COM source generator from the declaration, as above: the vtable of an interface the host implements.
+Spar.Windows | Spar.Windows.Interop.Toasts.IidXmlDocument | readonly | A constant IID, a value type set once, never written.
+Spar.Windows | Spar.Windows.Interop.Toasts.IidNotificationFactory | readonly | A constant IID, a value type set once, never written.
+Spar.Windows | Spar.Windows.Interop.Toasts.IidManagerStatics | readonly | A constant IID, a value type set once, never written.
+Spar.Windows | Spar.Windows.Interop.Toasts.IidManagerStatics2 | readonly | A constant IID, a value type set once, never written.
+Spar.Windows | Spar.Windows.Interop.Toasts.IidActivationCallback | readonly | A constant IID, a value type set once, never written.
 Spar.Windows | <Spar_Windows_Interop_IFileOpenDialog>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_IShellItem>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
 Spar.Windows | <Spar_Windows_Interop_IShellItemArray>F{file}__InterfaceInformation.<Iid>k__BackingField | readonly | Generated by the COM source generator from the declaration: an IID or a vtable of stubs, constant for the process.
@@ -345,6 +376,10 @@ Spar.Testing | Spar.Testing.SparWindow.DefaultTimeout | readonly | A TimeSpan co
 # No static fields besides compiler data.
 
 # Spar.Generator (runs inside the compiler, for every project at once)
+Spar.Generator | Spar.RegistrationRules.ReservedSchemes | readonly | A fixed list of the schemes the system or the browser owns, filled once, never written.
+Spar.Generator | Spar.RegistrationRules.ReservedSchemePrefixes | readonly | A fixed list of the scheme prefixes Windows owns, filled once, never written.
+Spar.Generator | Spar.RegistrationRules.RefusedExtensions | readonly | A fixed list of the file types no app may declare, filled once, never written.
+Spar.Generator | Spar.ToastActivatorId.Namespace | readonly | The toast activators' namespace GUID, linked from Spar for the packages: a value type set once, never written.
 Spar.Generator | Spar.Generator.ClientNames.LowerName | readonly | A compiled Regex, thread-safe.
 Spar.Generator | Spar.Generator.ClientNames.TypeName | readonly | A compiled Regex, thread-safe.
 Spar.Generator | Spar.Generator.ClientNames.ModuleNames | readonly | A set filled once, read only.
@@ -398,6 +433,7 @@ Spar.Generator | Spar.Generator.Descriptors.WindowColours | readonly | An immuta
 Spar.Generator | Spar.Generator.Descriptors.WindowKinds | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.BackendActions | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.Descriptors.TrayIcon | readonly | An immutable DiagnosticDescriptor.
+Spar.Generator | Spar.Generator.Descriptors.Registration | readonly | An immutable DiagnosticDescriptor.
 Spar.Generator | Spar.Generator.PageSecurityAnalysis.ReportNames | readonly | The CspReports member names by value, filled once, read only.
 Spar.Generator | Spar.Generator.WindowColorsAnalysis.Colour | readonly | A compiled Regex: thread-safe, keeps no state between matches.
 Spar.Generator | Spar.Generator.WindowKindsAnalysis.Name | readonly | A compiled Regex: thread-safe, keeps no state between matches.
@@ -408,6 +444,7 @@ Spar.Sdk.Tasks | Spar.Hosting.SparContentTypes.ByExtension | readonly | The runt
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ClientDocs.KeyFormat | readonly | An immutable SymbolDisplayFormat.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Client.ContractSource.ReferenceCache | readonly | A ConcurrentDictionary of metadata references keyed by file path, time and size (decision "Client step"): thread-safe, and a key names one file's bytes, so projects may share entries.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.Crc32.Table | readonly | PNG's CRC table, filled once, read only.
+Spar.Sdk.Tasks | Spar.Sdk.Tasks.Packages.RegistrationFacts.<None>k__BackingField | readonly | An immutable record of no schemes and no file types, made once, shared by every package step.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.IconFile.Sizes | readonly | The icon file's sizes, an array filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.ImageScaler.ToLinear | readonly | The sRGB-to-linear table, filled once, read only.
 Spar.Sdk.Tasks | Spar.Sdk.Tasks.Icons.PngReader.Passes | readonly | Adam7's seven passes, an array filled once, read only.

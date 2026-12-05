@@ -1,0 +1,44 @@
+{"time":"22:33:24.938","pid":5708,"event":"start","args":"toast | com.example.RegProbe | protocol | t0","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:33:24.961","pid":5708,"event":"toast","ms":"21.5","mode":"protocol","tag":"t0","outcome":"shown, setting error 0x80070490"}
+{"time":"22:33:42.658","pid":6620,"event":"start","args":"register | com.example.RegProbe | protocol,file,aumid","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:33:42.663","pid":6620,"event":"registered","ms":"3.4","written":"protocol, file (Open with), aumid"}
+{"time":"22:33:49.208","pid":7708,"event":"start","args":"toast | com.example.RegProbe | protocol | t1","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:33:49.226","pid":7708,"event":"toast","ms":"15.8","mode":"protocol","tag":"t1","outcome":"shown, setting 0"}
+{"time":"22:33:56.911","pid":7164,"event":"start","args":"sparreg:toast?tag=t1\u0026part=body","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:06.019","pid":4176,"event":"start","args":"toast | com.example.RegProbe | protocol | t2","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:06.041","pid":4176,"event":"toast","ms":"20.6","mode":"protocol","tag":"t2","outcome":"shown, setting 0"}
+{"time":"22:34:15.521","pid":1768,"event":"start","args":"sparreg:toast?tag=t2\u0026part=button","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:27.180","pid":1460,"event":"start","args":"sparreg:hello?from=link","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:34.743","pid":6052,"event":"start","args":"C:\\spar\\work\\a.sparreg","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:40.315","pid":2000,"event":"start","args":"register | com.example.RegProbe | default","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:40.321","pid":2000,"event":"registered","ms":"3.5","written":"file (default)"}
+{"time":"22:34:43.644","pid":1656,"event":"start","args":"C:\\spar\\work\\a.sparreg","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:48.613","pid":5928,"event":"start","args":"register | com.example.RegProbe | aumid,activator","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:48.619","pid":5928,"event":"registered","ms":"4.0","written":"aumid, activator"}
+{"time":"22:34:55.367","pid":2612,"event":"start","args":"toast | com.example.RegProbe | com | t3","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:34:55.397","pid":2612,"event":"toast","ms":"27.1","mode":"com","tag":"t3","outcome":"shown, setting 0"}
+{"time":"22:35:03.074","pid":7540,"event":"start","args":"-ToastActivated | -Embedding","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:35:03.079","pid":7540,"event":"serving","result":"0x00000000","seconds":"20"}
+{"time":"22:35:03.082","pid":7540,"event":"activated","aumid":"com.example.RegProbe","arguments":"tag=t3\u0026part=body","inputs":"0"}
+{"time":"22:35:23.083","pid":7540,"event":"served"}
+{"time":"22:35:32.256","pid":6892,"event":"start","args":"serve | 40","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:35:32.263","pid":6892,"event":"serving","result":"0x00000000","seconds":"40"}
+{"time":"22:35:34.816","pid":7640,"event":"start","args":"toast | com.example.RegProbe | com | t4","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:35:34.842","pid":7640,"event":"toast","ms":"23.4","mode":"com","tag":"t4","outcome":"shown, setting 0"}
+{"time":"22:35:44.655","pid":6892,"event":"activated","aumid":"com.example.RegProbe","arguments":"tag=t4\u0026part=button","inputs":"0"}
+{"time":"22:35:55.864","pid":7128,"event":"start","args":"toast | com.example.RegProbe | protocol | t5","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:35:55.884","pid":7128,"event":"toast","ms":"17.7","mode":"protocol","tag":"t5","outcome":"shown, setting 0"}
+{"time":"22:36:03.588","pid":6672,"event":"start","args":"sparreg:toast?tag=t5\u0026part=body","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:36:12.268","pid":6892,"event":"served"}
+{"time":"22:36:13.293","pid":2600,"event":"start","args":"register | com.example.RegProbe | aumid,activator,shortcut,entry","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:36:13.386","pid":2600,"event":"registered","ms":"91.5","written":"aumid, activator, shortcut, entry"}
+{"time":"22:36:20.075","pid":5024,"event":"start","args":"toast | com.example.RegProbe | com | t6","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:36:20.100","pid":5024,"event":"toast","ms":"21.7","mode":"com","tag":"t6","outcome":"shown, setting 0"}
+{"time":"22:36:27.844","pid":7112,"event":"start","args":"-ToastActivated | -Embedding","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:36:27.850","pid":7112,"event":"serving","result":"0x00000000","seconds":"20"}
+{"time":"22:36:27.853","pid":7112,"event":"activated","aumid":"com.example.RegProbe","arguments":"tag=t6\u0026part=body","inputs":"0"}
+{"time":"22:36:47.864","pid":7112,"event":"served"}
+{"time":"22:37:26.985","pid":8000,"event":"start","args":"unregister | com.example.RegProbe","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:37:26.992","pid":8000,"event":"unregistered","ms":"5.3","removed":"Software\\Classes\\sparreg, Software\\Classes\\.sparreg, Software\\Classes\\com.example.RegProbe.sparreg, Software\\Classes\\AppUserModelId\\com.example.RegProbe, Software\\Classes\\CLSID\\{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}, Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\com.example.RegProbe, shortcut"}
+{"time":"22:37:33.737","pid":7232,"event":"start","args":"toast | com.example.RegProbe | com | t7","exe":"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe","package":"","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:37:33.766","pid":7232,"event":"toast","ms":"26.2","mode":"com","tag":"t7","outcome":"shown, setting 0"}

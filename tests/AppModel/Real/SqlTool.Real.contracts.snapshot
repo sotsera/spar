@@ -1,7 +1,7 @@
 # The contracts of SqlTool.Real as pages see them. Written by the build; commit it with the change.
 # CI builds fail with SPAR100 when it is out of date.
 
-fingerprint e2108e74156633cf
+fingerprint b3f37798e33ed502
 
 contract connections (SqlTool.Connections.IConnections)
   forget(string) -> void
@@ -43,6 +43,10 @@ contract script (SqlTool.Scripts.ScriptService)
 contract status (SqlTool.Status.StatusService)
   disk() -> Spar.DiskUsage | Spar.FileAccessError
   memory() -> subscription of Spar.MemoryUsage (latest only)
+
+contract thisPc (SqlTool.Setup.ThisPc)
+  get() -> SqlTool.Setup.ThisPcState
+  set(bool) -> SqlTool.Setup.ThisPcState
 
 record Spar.DiskUsage
   profileBytes: long
@@ -115,6 +119,10 @@ record SqlTool.Settings.ToolSettings
   batchSize: int
   previewRows: int
   lastRecipe: string?
+
+record SqlTool.Setup.ThisPcState
+  canChange: bool
+  registered: bool
 
 record SqlTool.Status.CrashInfo
   at: DateTimeOffset

@@ -1,0 +1,2 @@
+Skipping: org.gnome.Platform/x86_64/51 is already installed
+Skipping: org.gnome.Sdk/x86_64/51 is already installed

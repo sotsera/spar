@@ -1,0 +1,12 @@
+22:20:53.194 exit 0 {   "Id": "2254590c-eea9-40c7-a11a-56038116ccc5" } 
+22:20:53.831 ready as System after 634 ms
+22:20:57.054 ready as ExistingLogin after 3189 ms
+22:21:05.651 01-demote: 3584 ms exit 0 {   "ExitCode": 0 } 
+22:21:06.192 sign out: 540 ms exit 0 {   "ExitCode": 0 } 
+22:21:19.382 ready as ExistingLogin after 3147 ms
+22:21:28.798 02-user: 4405 ms exit 0 {   "ExitCode": 0 } 
+22:21:29.343 exit 0 {   "ExitCode": 0 } 
+22:21:29.932 copy: 589 ms exit 0 {   "ExitCode": 0 } 
+22:21:30.534 register protocol,aumid: 601 ms exit 0 {   "ExitCode": 0 } 
+22:22:11.956 diag: 41421 ms exit 0 {   "ExitCode": 0 } 
+22:22:13.160 exit 0  

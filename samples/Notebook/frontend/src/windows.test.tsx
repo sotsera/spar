@@ -4,10 +4,12 @@ import { pages, type Page, type PageSummary } from "@spar/app/pages";
 import { preferences } from "@spar/app/preferences";
 import { setColorScheme } from "@spar/app/sdk";
 import { fakeSpar, type FakeSpar } from "@spar/app/testing";
+import { transfer } from "@spar/app/transfer";
 import { windows } from "@spar/app/windows";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PageWindow } from "./components/PageWindow.js";
 import { SettingsWindow } from "./components/SettingsWindow.js";
 import { TitleBar } from "./components/TitleBar.js";
 import { useNotebook, type Notebook, type NotebookPlace } from "./notebook.js";
@@ -43,6 +45,11 @@ afterEach(() => {
 function Probe({ place }: { readonly place?: NotebookPlace }) {
   notebook = useNotebook(place);
   return null;
+}
+
+function PageWindowProbe() {
+  notebook = useNotebook({ page: "welcome" });
+  return <PageWindow notebook={notebook} />;
 }
 
 async function render(element: React.ReactNode): Promise<void> {
@@ -89,6 +96,16 @@ test("a page's own window opens its page and never touches the last page", async
   // The main window's last page ("old") is neither opened here nor replaced.
   expect(spar.calls(pages.get)).toEqual([{ id: "welcome" }]);
   expect(spar.calls(preferences.setLastPage)).toEqual([]);
+});
+
+test("a page's own window exports its page with Ctrl+E, as the main window does", async () => {
+  spar.on(transfer.export).succeed("welcome.md");
+  await render(<PageWindowProbe />);
+  await vi.waitFor(() => expect(notebook.current.kind).toBe("open"));
+
+  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", ctrlKey: true })));
+
+  await vi.waitFor(() => expect(spar.calls(transfer.export)).toEqual([{ id: "welcome" }]));
 });
 
 test("the settings show the current choices, save both and hand the view mode to the opener", async () => {

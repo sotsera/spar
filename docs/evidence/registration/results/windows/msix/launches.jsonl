@@ -1,0 +1,16 @@
+{"time":"22:41:46.043","pid":1364,"event":"start","args":"toast | com.example.RegProbe_vgm383gq5ayrp!App | protocol | t1","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:41:46.085","pid":1364,"event":"toast","ms":"30.3","mode":"protocol","tag":"t1","outcome":"shown, setting 0"}
+{"time":"22:41:54.497","pid":6316,"event":"start","args":"sparreg-msix:toast?tag=t1\u0026part=body","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:42:03.557","pid":7176,"event":"start","args":"toast | com.example.RegProbe_vgm383gq5ayrp!App | com | t2","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:42:03.583","pid":7176,"event":"toast","ms":"23.5","mode":"com","tag":"t2","outcome":"shown, setting 0"}
+{"time":"22:42:11.267","pid":5488,"event":"start","args":"-ToastActivated | -Embedding","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:42:11.278","pid":5488,"event":"serving","result":"0x00000000","seconds":"20"}
+{"time":"22:42:11.283","pid":5488,"event":"activated","aumid":"com.example.RegProbe_vgm383gq5ayrp!App","arguments":"tag=t2\u0026part=body","inputs":"0"}
+{"time":"22:42:31.282","pid":5488,"event":"served"}
+{"time":"22:42:40.456","pid":7928,"event":"start","args":"serve | 40","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:42:40.465","pid":7928,"event":"serving","result":"0x00000000","seconds":"40"}
+{"time":"22:42:43.044","pid":8840,"event":"start","args":"toast | com.example.RegProbe_vgm383gq5ayrp!App | com | t3","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:42:43.082","pid":8840,"event":"toast","ms":"35.5","mode":"com","tag":"t3","outcome":"shown, setting 0"}
+{"time":"22:42:52.516","pid":7928,"event":"activated","aumid":"com.example.RegProbe_vgm383gq5ayrp!App","arguments":"tag=t3\u0026part=button","inputs":"0"}
+{"time":"22:43:05.170","pid":6784,"event":"start","args":"sparreg-msix:hello?from=link","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}
+{"time":"22:43:12.889","pid":1972,"event":"start","args":"C:\\spar\\work\\b.sparregmsix","exe":"C:\\Program Files\\WindowsApps\\com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp\\RegProbe.exe","package":"com.example.RegProbe_1.0.0.0_x64__vgm383gq5ayrp","user":"WDAGUtilityAccount","admin":"False"}

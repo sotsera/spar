@@ -87,7 +87,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         _identity = SparFolders.ChannelId(app.AppId, SparDevelopment.IsSupported);
         _folders = app.Builder.ResolveFolders();
         _health = new AppHealth(_folders, app.AppId, app.Catalog.AppAssembly);
-        _relaunches = new RelaunchQueue(app.Builder.RelaunchHandler, _log.Logger);
+        _relaunches = app.Builder.CreateLaunchQueue(_log.Logger);
         _hangHook = new PageHangHook(app.Builder.PageHangHandler, _log.Logger);
         _profile = new BrowserProfile(_folders.Profile) { InMemory = _folders.BrowserDataInMemory };
         _promptAnswers = SparDevelopment.IsSupported ? DevelopmentTriggers.PromptAnswers() : null;
@@ -123,6 +123,13 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         try
         {
             _log.Info($"App id {_identity}, folder {_folders.DataRoot}");
+            // --spar-unregister removes the app's own registration and ends the run: no window, no other check.
+            if (Spar.Registration.Unregistration.IsRequested(_app.Builder.Args))
+            {
+                _endedCleanly = true;
+                return Unregister();
+            }
+
             if (_app.Builder.Installation is { } installed)
             {
                 _log.Info($"Installation file {installed.Path} sets {installed.Describe()}.");
@@ -383,6 +390,12 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             using var scope = ui.Enter("window start");
             _window!.Start(ui, theme, built);
 
+            // Links and files wait for the main window's first ready page (docs/app-model.md 3.24).
+            if (_window.Bridge is { } bridge)
+            {
+                bridge.DocumentReady += _relaunches.PageReady;
+            }
+
             // The icon once the services exist, set up on the loop, whose context its bus callbacks then run in.
             _ = built.ContinueWith(
                 task => ui.Post(() => task.Result.Services.GetRequiredService<TrayIcons.SparTray>().Start(), "tray"),
@@ -559,7 +572,9 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         builder.Services.TryAddSingleton(_health);
         builder.Services.TryAddSingleton<Machine.INativePower>(new SystemServices.LinuxPower(_log, _title));
         builder.Services.TryAddSingleton<Machine.IEngineProcesses>(new SystemServices.WebKitProcesses());
+        builder.Services.TryAddSingleton(RegistrationStore);
         builder.Services.TryAddSingleton(new SystemServices.LauncherEntry(_identity, _log));
+        AddNotifications(builder.Services);
         SparLogging.Add(builder.Services, _levels!, file, ownsFile: false);
         SparRunningApp.AddSparServices(builder.Services, _app.Catalog, _folders, builder.BridgeOptions.Freeze());
         if (SparDevelopment.IsSupported)
@@ -582,12 +597,17 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
         }
 
         _relaunches.Start(running.Services);
+        _relaunches.AddFirstLaunch(builder.Args, Environment.CurrentDirectory);
+
+        // The bare executable's own registration settles on the thread pool; a failure is logged there.
+        _ = running.Services.GetRequiredService<Spar.Registration.AppRegistration>().StartAsync();
         return running;
     }
 
-    /// <summary>The power and session events and the network status, on the pool once the services exist.</summary>
+    /// <summary>The notifications' clicks, the power and session events and the network status, on the pool once the services exist.</summary>
     private void StartSystemServices(MainLoop ui, SparRunningApp running)
     {
+        StartNotifications(running);
         _network = SystemServices.LinuxNetwork.Start(ui, running.Services.GetRequiredService<Machine.SparNetworkStatus>(), _log);
         _logind = SystemServices.LogindEvents.Start(running.Services.GetRequiredService<Machine.SystemEventHub>(), _log, _title);
     }
@@ -642,6 +662,7 @@ internal sealed partial class LinuxApp : IAppWindowOwner, IAppWindowHost
             _network?.Stop();
             _logind?.Dispose();
             _running?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            StopNotifications();
             _log.Step("services disposed");
         }
         catch (Exception exception)

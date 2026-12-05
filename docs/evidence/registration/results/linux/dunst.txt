@@ -1,0 +1,22 @@
+WARNING: No icon found in path: 'dialog-information'
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 14 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 21 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 36 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 43 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 58 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 85 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 90 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 97 was not found when attempting to remove it
+WARNING: No icon found in path: 'dialog-information'
+CRITICAL: Source ID 104 was not found when attempting to remove it

@@ -464,8 +464,8 @@ internal sealed partial class BridgeSession : IDisposable
                 ? ReleaseBlob(call.Payload)
                 : hostContract && _files is { } files && Files.FileCommands.Handles(call.Command!)
                     ? await files.InvokeAsync(id, call.Command!, call.Payload, call.Files, token.Token)
-                : hostContract && Spar.Actions.ActionCommands.Handles(call.Command!)
-                    ? await Spar.Actions.ActionCommands.InvokeAsync(_dispatcher.Services, Window, call.Payload, token.Token)
+                : hostContract && ServiceCommands.Handles(call.Command!)
+                    ? await ServiceCommands.InvokeAsync(_dispatcher.Services, Window, call.Command!, call.Payload, token.Token)
                 : hostContract && AppWindows.WindowCommands.Handles(call.Command!)
                     ? await AppWindows.WindowCommands.InvokeAsync(Window, call.Command!, call.Payload, token.Token)
                 : HostCommands is { } host && hostContract

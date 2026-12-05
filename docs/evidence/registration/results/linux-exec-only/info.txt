@@ -1,0 +1,12 @@
+          ID: com.example.RegProbe
+         Ref: app/com.example.RegProbe/x86_64/master
+        Arch: x86_64
+      Branch: master
+      Origin: regprobe-origin
+  Collection: 
+Installation: user
+   Installed: 14.3?kB
+     Runtime: org.gnome.Platform/x86_64/51
+         Sdk: org.gnome.Sdk/x86_64/51
+
+      Commit: f6ec4ba9537f1f3ba5b094f954224c807b287b901e9a0bba03de542220adc285

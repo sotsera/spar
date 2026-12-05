@@ -34,11 +34,29 @@ var app = SparApplication.Create(args, spar =>
         ? CloseDecision.Ask("A page is still being saved. Close anyway?")
         : CloseDecision.Close);
 
+    // A link (spar-notebook:page/groceries) opens a page in a window of its own, and Markdown files offer the Notebook in
+    // "Open with", without taking over as their default program: each one opened becomes a page (docs/app-model.md 3.24).
+    spar.DeepLinks(d => d.Scheme(NotebookLaunches.Scheme));
+    spar.FileTypes(f => f.Add(".md", "Markdown document", t => t.MimeType("text/markdown")));
+    spar.OnOpen((request, services, cancellationToken) =>
+        new ValueTask(services.GetRequiredService<NotebookLaunches>().OpenAsync(request, cancellationToken)));
+
+    // The executable on its own registers them for the user on its first start, with an entry in the installed apps
+    // that removes them; the packages register them when they install (3.25).
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
+    // A finished export says so; its click opens the page, its button shows the file in its folder (3.26).
+    spar.Notifications();
+    spar.OnNotification((click, services, cancellationToken) =>
+        new ValueTask(services.GetRequiredService<NotebookLaunches>().ClickedAsync(click, cancellationToken)));
+
     spar.Services.AddSingleton(TimeProvider.System);
     spar.Services.AddSingleton<IPageStore, MarkdownPageStore>();
     spar.Services.AddSingleton<PageChanges>();
     spar.Services.AddSingleton<PageImageFiles>();
     spar.Services.AddSingleton<ExportedFiles>();
+    spar.Services.AddSingleton<PageImporter>();
+    spar.Services.AddSingleton<NotebookLaunches>();
 
     // The view mode, the theme and the last open page, remembered between runs in settings.json (docs/app-model.md).
     // A file written before the theme came in has none, and takes the default's: the system's.

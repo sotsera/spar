@@ -15,8 +15,27 @@ var app = SparApplication.Create(args, spar =>
 
     // For runs of the executable (docs/evidence/m1b-startup.md): later launches' arguments on standard error, and,
     // when asked, the app's own start-up message instead of Spar's, so a run can check that Spar then shows none.
-    spar.OnRelaunch((relaunch, _) =>
-        Console.Error.WriteLine($"wireshapes: relaunch [{string.Join(" | ", relaunch.Arguments)}] in {relaunch.WorkingDirectory}"));
+    spar.OnRelaunch((relaunch, services) =>
+    {
+        services.GetRequiredService<Launches>().Add($"relaunch {string.Join(" | ", relaunch.Arguments)}");
+        Console.Error.WriteLine($"wireshapes: relaunch [{string.Join(" | ", relaunch.Arguments)}] in {relaunch.WorkingDirectory}");
+    });
+
+    // Links and files that open the app (docs/app-model.md 3.24), recorded for the test host's tests.
+    spar.DeepLinks(d => d.Scheme("wireshapes"));
+    spar.FileTypes(f => f.Add(".wire", "Wire shapes"));
+    spar.Services.AddSingleton<Launches>();
+    spar.OnOpen((request, services) => services.GetRequiredService<Launches>().Add(
+        $"open {request.Link?.ToString() ?? string.Join(" | ", request.Files.Select(Path.GetFileName))} first={request.IsFirstLaunch}"));
+
+    // Notifications (docs/app-model.md 3.26), which the test host records instead of showing, and their clicks.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<Launches>().Add(
+        $"click {click.Id ?? "-"}/{click.Button ?? "-"} first={click.IsFirstLaunch}"));
+
+    // The bare executable's own registration (docs/app-model.md 3.25), which the test host keeps in memory.
+    spar.Registration(r => r.OnFirstStart());
+
     spar.OnStartupProblem(problem =>
     {
         if (Environment.GetEnvironmentVariable("WIRESHAPES_OWN_STARTUP_MESSAGE") != "1")
@@ -33,6 +52,16 @@ return app.Run();
 namespace WireShapes
 {
     public sealed record Item(string Name);
+
+    /// <summary>The relaunches and opens the app received, in order.</summary>
+    public sealed class Launches
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _seen = new();
+
+        public IReadOnlyList<string> Seen => [.. _seen];
+
+        public void Add(string launch) => _seen.Enqueue(launch);
+    }
 
     /// <summary>The other kinds of the wire-rules table; DateTime is left out, since its warning fails this build.</summary>
     public sealed record Kinds(

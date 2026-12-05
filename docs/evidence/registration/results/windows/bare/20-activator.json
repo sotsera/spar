@@ -1,0 +1,51 @@
+﻿{
+    "user":  "WDAGUtilityAccount",
+    "hkcu":  [
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\sparreg",
+                     "values":  {
+                                    "(default)":  "URL:RegProbe",
+                                    "URL Protocol":  ""
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\.sparreg",
+                     "values":  {
+                                    "(default)":  "com.example.RegProbe.sparreg"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\com.example.RegProbe.sparreg",
+                     "values":  {
+                                    "(default)":  "RegProbe file",
+                                    "AppUserModelID":  "com.example.RegProbe"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\com.example.RegProbe",
+                     "values":  {
+                                    "DisplayName":  "RegProbe",
+                                    "IconUri":  "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.png",
+                                    "CustomActivator":  "{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}"
+                                }
+                 },
+                 {
+                     "key":  "HKEY_CURRENT_USER\\Software\\Classes\\CLSID\\{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}\\LocalServer32",
+                     "values":  {
+                                    "(default)":  "\"C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Programs\\RegProbe\\RegProbe.exe\" -ToastActivated"
+                                }
+                 }
+             ],
+    "hklm":  [
+
+             ],
+    "shortcuts":  [
+
+                  ],
+    "startApps":  [
+
+                  ],
+    "packages":  [
+
+                 ]
+}

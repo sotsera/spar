@@ -42,7 +42,7 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
 - `dotnet new spar-app -n SqlTool` writes this layout from the `Spar.Templates` package (plan, M1d step 6), with one contract and its tests as a start, `global.json` naming the template's own Spar version, a local tool manifest naming the `spar` tool at the same version (`dotnet tool restore`, then `dotnet spar doctor` and `dotnet spar init frontend`), and a `.gitignore`; `--platforms`, `--app-id` and `--no-end-to-end-tests` choose `SparPlatforms`, `SparAppId` and whether the end-to-end project is made. [The getting-started guide](guide/getting-started.md) goes from an empty machine to a published app.
 
 - The app id, `SparAppId`, is required: reverse-DNS, checked by the build. It names the app to the OS and its per-user folders: `%LOCALAPPDATA%\com.example.SqlTool` on Windows, the XDG folders on Linux, and `com.example.SqlTool.Development` for a Debug build, so Debug never shares data with an installed copy (decision "M1b's remaining questions without a spike").
-- The name people see is `SparAppName`, the assembly's name unless the project sets it, as in `<SparAppName>SQL Tool</SparAppName>`; it is the product and file description in the Windows executable's version information. The app's icon is `SparAppIcon`, one square PNG of at least 256 px, such as `<SparAppIcon>assets/app.png</SparAppIcon>`, from which the build makes the executable's icon and each package's icons (decision "M4a's decide-first questions", item 2; SPAR131 when the file cannot serve).
+- The name people see is `SparAppName`, the assembly's name unless the project sets it, as in `<SparAppName>SQL Tool</SparAppName>`; it is the product and file description in the Windows executable's version information. The app's icon is `SparAppIcon`, one square PNG of at least 256 px, such as `<SparAppIcon>assets/app.png</SparAppIcon>`, from which the build makes the executable's icon and each package's icons, and which a Linux executable carries at 256 px for its own registration's desktop file (3.25; decision "M4a's decide-first questions", item 2; SPAR131 when the file cannot serve).
 - The target hosts come from `SparPlatforms` (both by default); `Spar.Sdk` adds the host packages itself.
 - The frontend is found through `SparFrontendPath`, by default `frontend/`.
 - **A Debug build serves the page from the frontend's Vite development server,** through the app's own origin, so hot reload works with the policy, storage and secure context of a Release build (decisions "Debug serves Vite through the app's own origin" and "M1d step 1's shape"). The app starts it with the frontend's own `dev` script (`npm run dev`, which runs `vite`, with the Spar Vite plugin in `vite.config.ts`), or reuses the one it started before, and leaves it running for the next start; Vite's output goes to the app's log under `Spar.DevServer`. If it fails or stops, the window shows what happened with Vite's last output and a Retry button, and the app keeps running. Without Node.js, the app stops with a message saying how to install it.
@@ -92,7 +92,8 @@ global.json                 pins the SDK and Spar.Sdk (msbuild-sdks)
   - the window kinds, whose names become a TypeScript union in `@spar/app/windows` (6.7);
   - the C# actions' ids, labels and shortcuts, which become `backendActions` in `@spar/app/actions` (6.4);
   - the tray's icon, a PNG the build embeds in the app (3.5);
-  - the window colours (plan 3d).
+  - the window colours (plan 3d);
+  - the link schemes and file types, which every package registers (3.24).
 - **Run at start-up, so ordinary values are fine:** every other configuration call runs when the app starts and may use run-time values. The example does so with `spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")))` and with the tray menu's lambda. `spar.ResolveFolders()` gives the configuration the folders the app's services will get, for what it builds itself (3.13).
 
 File `SqlTool/Program.cs`:
@@ -151,6 +152,17 @@ var app = SparApplication.Create(args, spar =>
     // File types the app may open with their default program; nothing opens by default (6.6). Decided.
     spar.Shell(s => s.AllowOpening(".csv", ".pdf"));
 
+    // Links that open the tool (sqltool:…), and the files it opens from Explorer or the file manager, listed in every
+    // package: its own recipes as their default program, SQL scripts only in "Open with" (3.24). Built in M4b step 2.
+    spar.DeepLinks(d => d.Scheme("sqltool"));
+    spar.FileTypes(f => f
+        .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
+        .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
+
+    // The tool reaches the team as a single executable, which no installer registers: on its first start it registers
+    // its links and file types for the user, with an entry in Settings' installed apps (3.25). Built in M4b step 4.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));
@@ -187,6 +199,14 @@ var app = SparApplication.Create(args, spar =>
             services.GetRequiredService<RecipeQueue>().TryAdd(relaunch.ResolvePath(file));
         }
     });
+
+    // A link (sqltool:recipe/nightly) or a recipe file opened from Explorer or the file manager, on the launch that
+    // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
+    spar.OnOpen(OpenedRecipes.Queue);
+
+    // A notification when a queued recipe's copy finishes, and its "Run again" button (3.26). Built in M4b step 5.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<CopyNotices>().Clicked(click));
 
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
@@ -229,6 +249,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<IMonitor, InstanceMonitor>();
     spar.Services.AddSingleton<RunningCopies>();
     spar.Services.AddSingleton<RecipeQueue>();
+    spar.Services.AddSingleton<CopyNotices>();
     spar.Services.AddSingleton(new HangLog(folders.Logs));
     spar.Services.AddSingleton<ICopyHistory, CopyHistory>();
     spar.Services.AddSingleton<IActivityCharts, ActivityCharts>();
@@ -1016,7 +1037,7 @@ public sealed class RecipeQueue
 - **What a relaunch does:** the second process hands its arguments and working directory to the running instance, then exits. Spar shows and focuses the main window, restoring it from the tray or from minimized, then runs the handler. Without a handler, the window is focused and the arguments are ignored.
 - **The handler** runs off the UI thread, one relaunch at a time in arrival order. It receives the app's root services, as the close guard does; for a scoped service it creates a scope. An async overload, `(relaunch, services, cancellationToken) => ValueTask`, gets a token that is cancelled at shutdown. A relaunch is acknowledged when it is queued, before the handler runs, and is never replayed.
 - **Arguments are untrusted input:** any process of the same user can start the app with any arguments, so the handler checks them, as `TryAdd` does. `ResolvePath` resolves a relative path against the relaunch's working directory, not the running instance's.
-- **The first launch** gets its arguments in `Program.cs`'s `args`, as usual. Only later launches reach the handler.
+- **The first launch** gets its arguments in `Program.cs`'s `args`, as usual. Only later launches reach the handler, and only with the app's own arguments: a launch with a link or a file reaches `spar.OnOpen` instead (3.24).
 - **The page** sees nothing unless the app passes it on, for example through a subscription.
 - **When the running instance cannot be reached,** the second process shows a native message, writes stderr and the system log, and exits with a fixed code, as start-up errors do (plan section 3):
   - 8 when the app is running but not responding: it is hung (no answer within 2 s), or still closing after about 5 s;
@@ -1179,7 +1200,7 @@ public static class SupportBuild
 - **GPU drawing, Linux only for now** (decision "M1c's first questions"; built in M1c): `HardwareAcceleration(…)` is not an opt-in, since it is no security setting, and Windows ignores it. With `Auto`, the default, Spar checks the GPU before the window exists and turns WebKit's acceleration and GTK's GL drawing off where the only GPU is a software renderer, as in virtual machines, WSL and containers, where they cost a slower first window and a much larger app for nothing. `Always` keeps them on even there; `Never` turns them off everywhere, for a graphics driver that breaks the page, which is what the SQL tool's support build does. The user's own `GSK_RENDERER` and `WEBKIT_DISABLE_DMABUF_RENDERER` always win, and Spar logs what it found and chose at start-up.
 - **Always off, with no opt-in:** host objects in the page, and a remote debugging port opened by Spar. SmartScreen's reputation check is off while the page stays on the app's origin, which the navigation lock guarantees.
 - **A Debug build** has the same defaults, except devtools and, on Windows, the reload keys (F5, Ctrl+R), and on Linux it keeps JavaScriptCore's options from the environment for debugging, so a blocked download or picker shows while developing rather than after shipping.
-- **The app id** (section 1) names the app to the OS: it is the process's AppUserModelID on Windows, with `.Development` in a Debug build, and the key an administrator's WebView2 policies are found under. It reaches the app through the build, never by reflection.
+- **The app id** (section 1) names the app to the OS: it is the process's AppUserModelID on Windows, with `.Development` in a Debug build (an MSIX keeps the one Windows gives its package, `<PackageFamilyName>!App`, which its toasts use too), and the key an administrator's WebView2 policies are found under. It reaches the app through the build, never by reflection.
 - **The browser profile** is the folder named after the web engine under the app's per-user folder: `WebView2` on Windows, `%LOCALAPPDATA%\com.example.SqlTool\WebView2`, and `WebKit` on Linux, `~/.local/share/com.example.SqlTool/WebKit` (its cache beside it in `cache/WebKit`), or `com.example.SqlTool.Development` for a Debug build (decision "The browser profile folder per OS"). `spar.Folders(f => f.Profile(path))` moves it on either OS; the path must be absolute and on a local drive, or the app shows a message and exits with code 70, its own start failure, since a profile on a share is slow and readable by others. The same message and code come when the profile folder cannot be created, and when `LOCALAPPDATA` itself is a network path: the app then refuses to start rather than use another folder. Spar checks the folder the browser actually uses, which a policy can move, logs a moved one, and no file grant ever reaches either folder.
 
 **Decided** (decisions "Contract syntax in the generator" and "Bridge messages: encoding C header fields"; plan sections 2 and 2c). Each message is a JSON header, a TAB (shown as `⇥`), then the payload's JSON. The call `copyJobs.plan`, id 7:
@@ -1454,6 +1475,185 @@ public static class RecipeUpgrade
 - **Data a newer version left** stops the start with the start-up message and exit code 12, without reading or writing the app's data: an older version may not read what a newer one wrote, and writing it could lose what the newer one keeps. `spar.AllowDowngrade()` lets the older version start; the record keeps the newer version, so going back to it runs no upgrade.
 - **What Spar keeps as it is:** the browser profile (cookies, storage and cache), and the settings files, which have versions of their own (3.19). New data, with no record, records this version and runs no hook. A record that cannot be read is set aside as `app-version.json.unreadable-<time>` with a log line, and the app starts as on new data. A `Version` Spar cannot compare (more than four numbers) is logged, and nothing is checked or recorded.
 - **Tests:** `options.DataVersion = "1.0.0"` in `SparTestApp.StartAsync` records a version before the app starts, so a test runs the app's upgrade from it; a failed upgrade or a newer version's data makes `StartAsync` throw `SparStartupException`, whose `Problem` and `ExitCode` are the desktop run's.
+
+### 3.24 Links and file types
+
+**Decided** (decisions "M4b's decide-first questions", items 3, 4 and 7, and "The registration spike's proposals"). The declarations and the packages are built in M4b step 2, and `spar.OnOpen`, through which a link or a file reaches the app, in step 3. The SQL tool declares the `sqltool` scheme, so a link such as `sqltool:recipe/nightly` in a wiki page or an email opens it, and two file types, in `Program.cs` (section 2). Its open handler queues the recipe a link names, or the recipe files opened from Explorer or the file manager.
+
+File `SqlTool/Recipes/OpenedRecipes.cs`:
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Spar;
+using SqlTool.CopyJobs;
+
+namespace SqlTool.Recipes;
+
+/// <summary>
+/// What opens the tool from outside (Program.cs): a link naming a saved recipe, or recipe files. Both are untrusted:
+/// any web page can open a link with the tool's scheme, and any file can be named.
+/// </summary>
+public static class OpenedRecipes
+{
+    private const string Prefix = "recipe/";
+
+    public static void Queue(OpenRequest request, IServiceProvider services)
+    {
+        var queue = services.GetRequiredService<RecipeQueue>();
+        if (request.Link is { } link)
+        {
+            // sqltool:recipe/nightly names a recipe saved in the tool's own folder; nothing else in a link is used.
+            var path = link.AbsolutePath;
+            var name = path.StartsWith(Prefix, StringComparison.Ordinal) ? path[Prefix.Length..] : "";
+            if (IsPlainName(name))
+            {
+                var recipes = Path.Combine(services.GetRequiredService<SparFolders>().Data, "recipes");
+                queue.TryAdd(Path.Combine(recipes, name + ".sqlrecipe"));
+            }
+
+            return;
+        }
+
+        // TryAdd takes recipes only: a SQL script opened with the tool is left to the query editor, not shown here.
+        foreach (var file in request.Files)
+        {
+            queue.TryAdd(file);
+        }
+    }
+
+    // Letters, digits, '-' and '_' only, so a link cannot name a file outside the recipes folder ("../", "C:").
+    private static bool IsPlainName(string name) =>
+        name.Length is > 0 and <= 64 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+}
+```
+
+- **Read by the build:** `DeepLinks` and `FileTypes` are each a statement of its own directly in `Create`, with constant values, as the window kinds are, so every package lists the same schemes and types. A call elsewhere, a value that is not a constant, or a name the rules below refuse is SPAR113 at its place.
+- **A scheme** is lower-case ASCII: a letter, then letters, digits, `+`, `-` or `.`, 2 to 63 characters in all. Schemes the system or the browser owns are refused: `http`, `https`, `file`, `ftp`, `ws`, `wss`, `mailto`, `tel`, `sms`, `data`, `blob`, `about`, `javascript`, `vbscript`, `view-source`, `urn`, `res`, `shell`, `search`, `spar`, and every `ms-…` and `microsoft-…` scheme. Use one that names the app.
+- **A file type** is a dot and 1 to 30 lower-case ASCII letters and digits (`.tar.gz` is not one), with the description Explorer and the file manager show. Types the system runs itself or that point to other programs (`.exe`, `.bat`, `.msi`, `.lnk`, `.url`, `.desktop` and the like) are refused.
+- **"Open with" by default:** a type is offered in "Open with", and opens in the app at once when no other program handles it. `Default()` asks to be its default program: the MSI sets it, and so does the bare executable's own registration (3.25); Windows still keeps a program the user chose, and an MSIX cannot set it, so Windows asks the user. On Linux the desktop environment chooses among the programs that list the type.
+- **The MIME type on Linux** is `application/x-<app id>-<extension>`, in lower case without the dot (`application/x-com.example.sqltool-sqlrecipe`), and the packages define it, with the description and the app's icon, through a shared-mime-info file. `MimeType("application/sql")` names a type the system already defines instead; Spar then defines nothing for it.
+- **What each package registers:** the MSIX manifest lists the scheme and the types; the MSI writes them under `HKMU\Software\Classes` and removes them when it is removed; the deb, the rpm and the Flatpak list them in the desktop file's `MimeType` and install the shared-mime-info file. The icon of a type is the app's icon. The bare executable registers them only when it opts in (3.25).
+- **Spar's own arguments:** a link starts the app as `--spar-link "<link>"` and a file as `--spar-file "<path>"`, one per launch, on Windows, and as `--spar-open <link or file URI>…` on Linux, where a desktop file has one placeholder for both. They never mix with the app's own arguments: a launch with them reaches `OnOpen`, never `OnRelaunch` (3.14), and on the launch that starts the app they are also in `Program.cs`'s `args`, where the app ignores what starts with `--spar-`.
+- **The handler, `spar.OnOpen`,** gets an `OpenRequest`: its `Link`, a `Uri`, or its `Files`, full paths, and `IsFirstLaunch`. One link is one request; the files of one launch (several on Linux, one per launch on Windows) are one request. On the launch that starts the app, the handler runs once the main window's page has called `ready()` (6.3), so what it opens can show; a page that never calls it never gets them. On a later launch, Spar first shows and focuses the main window, as for a relaunch. The handler runs off the UI thread, one launch at a time together with the relaunches, in arrival order, with the app's root services; an async overload, `(request, services, cancellationToken) => ValueTask`, gets a token cancelled at shutdown. A failing handler is logged, and the next launch still runs. Without a handler, the window is focused and the request is logged and dropped.
+- **Untrusted input:** any web page can open a link with the app's scheme and any file can be named. Spar checks only that the scheme is declared and the file exists, and drops, with a warning in the log, a link with another scheme, a file that does not exist, and arguments its packages do not pass; what the link or the file asks for is the app's to check, as `IsPlainName` does.
+- **Tests:** `o.Arguments.AddRange(["--spar-link", "sqltool:recipe/nightly"])` starts the app as a link would, and `await app.RelaunchAsync(["--spar-file", path])` launches it again; `RelaunchAsync` returns once the handler has run, and reaches `OnRelaunch` for the app's own arguments.
+
+### 3.25 The bare executable's own registration
+
+**Decided** (decisions "The bare executable registers itself only when the app opts in", "M4b's decide-first questions", item 6, and "The registration spike's proposals", item 6); built in M4b step 4. An MSIX, an MSI, a deb, an rpm or a Flatpak registers the app's links and file types when it is installed (3.24). A single executable that is all a user receives has no installer, so it registers itself only when the app asks, as the SQL tool does in `Program.cs` (section 2). Its settings page shows the state and lets the user register or remove the tool, through a contract of the tool's own.
+
+File `SqlTool/Setup/ThisPc.cs`:
+
+```csharp
+using Spar;
+
+namespace SqlTool.Setup;
+
+public sealed record ThisPcState(bool CanChange, bool Registered);
+
+/// <summary>The settings page's "Open SQL Tool links and recipes on this PC" switch.</summary>
+[SparContract]
+public sealed class ThisPc(IAppRegistration registration)
+{
+    [SparCommand]
+    public Task<ThisPcState> GetAsync() => Task.FromResult(Describe());
+
+    [SparCommand]
+    public async Task<ThisPcState> SetAsync(bool registered, CancellationToken cancellationToken)
+    {
+        // An installed copy, or a run that cannot register, has no switch: the page hides it when CanChange is false.
+        if (Describe().CanChange)
+        {
+            await (registered ? registration.RegisterAsync(cancellationToken) : registration.RemoveAsync(cancellationToken));
+        }
+
+        return Describe();
+    }
+
+    private ThisPcState Describe() => registration.State switch
+    {
+        AppRegistrationState.Registered => new ThisPcState(CanChange: true, Registered: true),
+        AppRegistrationState.NotRegistered => new ThisPcState(CanChange: true, Registered: false),
+        AppRegistrationState.Installed or AppRegistrationState.Unavailable => new ThisPcState(CanChange: false, Registered: false),
+        _ => new ThisPcState(CanChange: false, Registered: false),
+    };
+}
+```
+
+- **Off unless the app asks:** `spar.Registration(…)` turns it on. `OnFirstStart()` registers on the first start without asking; without it, only `IAppRegistration.RegisterAsync` registers, from a button the page offers, for instance. Registering a scheme lets any web page or program start the app with a link of its choosing (3.24, "Untrusted input").
+- **What it registers** is what the app already declares, for the current user only, without administrator rights: on Windows the link schemes and the file types under `HKCU\Software\Classes`, as the MSI writes them under `HKMU`, and with `InstalledAppsEntry()` an entry in Settings' installed apps, with the app's name, version, publisher and icon, whose "Uninstall" runs the executable with `--spar-unregister`; on Linux a desktop file, `~/.local/share/applications/<app id>.desktop` (under `XDG_DATA_HOME`), whose `Exec` names the executable, whose `Icon` names the app's icon and whose `MimeType` lists the schemes and types, the icon made from `SparAppIcon` at 256 px in `~/.local/share/icons/hicolor/256x256/apps/<app id>.png` (an app without `SparAppIcon` gets no `Icon` key, and the desktop shows its generic one), and the MIME types Spar defines in `~/.local/share/mime/packages/<app id>.xml`, then `update-desktop-database` and `update-mime-database` when they are installed. Linux has no list of installed apps: `InstalledAppsEntry()` changes nothing there. No Start menu shortcut is made.
+- **Never where an installer registered the app:** with package identity (an MSIX), where an MSI's `Software\Spar\<app id>` says `Installer` is `msi` (per user or per machine), inside a Flatpak, and where a deb or an rpm installed the app's desktop file. `State` is then `Installed`, and registering or removing throws.
+- **It follows the file:** each start compares the registration with the executable's path and the declarations, and writes it again when either changed, so a moved executable, or a new version with another file type, keeps working.
+- **Removal** takes away what Spar wrote, which it records as it writes, and nothing else: the executable and the app's data stay. `IAppRegistration.RemoveAsync` removes it from the app, and the command line `MyApp.exe --spar-unregister` from a script, IT or the installed-apps entry; it shows no window, exits 0, and also works when policy hides Settings' installed apps. After a removal, `OnFirstStart()` does not register the app again: a record in the app's data folder says the first start is past.
+- **Not in every run:** a Development build is never registered, so a debug run never takes the installed app's links and file types; nor is a run whose `LOCALAPPDATA` was moved from the user's own folder, as a black-box test's is, since the registry cannot follow it. `State` is then `Unavailable`, as it is without `spar.Registration(…)`, and the log says why. On Linux the desktop file follows `XDG_DATA_HOME`, so a black-box test's registration stays in its own folder.
+- **Tests:** the test host writes nothing: its registration is kept in memory, so `app.Services.GetRequiredService<IAppRegistration>().State` is `Registered` after a start with `OnFirstStart()`, and `RegisterAsync` and `RemoveAsync` change it.
+
+### 3.26 Notifications
+
+**Decided** (decisions "M4b's decide-first questions", item 5, and "The registration spike's proposals", items 1 to 4, 8 and 9); built on Windows in M4b step 5 and on Linux in step 6. The SQL tool runs queued recipes while its window sits in the tray, so it tells the user when one finishes, with a button that runs the same recipe again. `Program.cs` declares notifications and hands their clicks to the same class (section 2).
+
+File `SqlTool/CopyJobs/CopyNotices.cs`:
+
+```csharp
+using System.Collections.Concurrent;
+using Spar;
+
+namespace SqlTool.CopyJobs;
+
+/// <summary>
+/// The notification a finished recipe shows, and what a click on it does (Program.cs). A click carries only the ids
+/// the notification was shown with, so the recipe each one names is kept here.
+/// </summary>
+public sealed class CopyNotices(INotifications notifications, RecipeQueue queue)
+{
+    private readonly ConcurrentDictionary<string, string> _recipes = new();
+
+    public async Task FinishedAsync(Guid jobId, string recipe, long rows, CancellationToken cancellationToken)
+    {
+        // An id holds letters, digits, '.', '_' and '-'; a later notification with the same id replaces this one.
+        var id = $"copy-{jobId:N}";
+        _recipes[id] = recipe;
+        var shown = await notifications.ShowAsync(
+            new Notification($"Copy finished: {Path.GetFileNameWithoutExtension(recipe)}", $"{rows:N0} rows copied.")
+            {
+                Id = id,
+                Buttons = [new NotificationButton("again", "Run again")],
+            },
+            cancellationToken);
+
+        switch (shown)
+        {
+            case Success:
+                break;
+            case NotificationError.NotAllowed or NotificationError.Failed:
+                // Nothing will be clicked: the copies view still lists the job.
+                _recipes.TryRemove(id, out _);
+                break;
+        }
+    }
+
+    /// <summary>A click, once the page is ready; Spar has already brought the main window forward.</summary>
+    public void Clicked(NotificationActivation click)
+    {
+        // Any program of the user can send a click, and one that starts the tool finds nothing kept: only ids shown by
+        // this run count.
+        if (click.Id is { } id && _recipes.TryRemove(id, out var recipe) && click.Button == "again")
+        {
+            queue.TryAdd(recipe);
+        }
+    }
+}
+```
+
+- **Declared, or refused:** `spar.Notifications()` is read by the build, a statement of its own directly in `Create` (SPAR113 elsewhere), because the packages register what a click needs (below). Without it, `ShowAsync` answers `NotAllowed` and the page's calls are refused the same way (6.18).
+- **A notification** has a `Title`, one line of 1 to 256 characters; an optional `Body`, at most 1,024 characters, whose line breaks are kept; an optional `Id`; and up to three `Buttons`, each an `Id` and a one-line `Label` of 1 to 64 characters. Ids are 1 to 64 letters, digits, `.`, `_` and `-`, and a notification's buttons have distinct ids. A field that breaks a rule throws `ArgumentException`. The system adds the app's name and icon.
+- **The same id replaces** the shown notification, and `RemoveAsync(id)` takes it away; an id nothing shows changes nothing.
+- **`ShowAsync`'s result** is `Success`, `NotAllowed` with its reason (no declaration, or a run that may show none, as a black-box test's: a notification would register its sender with Windows for good), or `Failed` when the system refused it. Notifications the user turned off, or a focus mode holds back, are the system's to decide: they are still `Success`.
+- **A click,** on the body or a button, reaches `spar.OnNotification` with a `NotificationActivation`: the notification's `Id`, the `Button`'s id or null for the body, and `IsFirstLaunch`. Spar first brings the main window forward, restoring it from the tray. The handler runs as `OnOpen`'s does (3.24): off the UI thread, once the main window's page is ready, one launch at a time with the relaunches and opens, with an async overload; a failing handler is logged. A click on a notification of a tool that is not running starts it, and the click arrives with `IsFirstLaunch` true.
+- **Untrusted, like a link:** any program of the user can send the app a click with any ids. Spar drops what its notifications never carry; which ids the app showed, and what they may do, is the app's to check, as `Clicked` does.
+- **On Windows** a notification is a toast under the app id, and its click reaches a COM class the running app registers; a click on a closed app starts the executable with `-ToastActivated`, which `Program.cs`'s `args` holds and the app ignores. The MSIX and the MSI register that class and the app's name and icon for notifications when they install it. A bare executable writes them for the current user when it starts, as it does its own registration (3.25), but without `spar.Registration(…)`, and `--spar-unregister` removes them. A Development build uses its own id, named "(Development)" in Windows' settings, and removes it when it exits.
+- **On Linux,** outside a Flatpak (the deb, the rpm and the bare executable), a notification goes to the desktop's notification server, named by the app's desktop entry, so the server shows the app's name and icon; the buttons show where the server shows actions, and `ShowAsync` answers `Failed` when no server answers. A click reaches the app only while it runs: on a tool that has exited, a click does nothing. Inside a Flatpak a notification goes through the desktop's notification portal, and the app answers on the session bus under its id; a click on a tool that is not running starts it through the bus service file the Flatpak exports, with `--spar-dbus-activated` in `args`, which the app ignores. Notifications leave nothing on the machine, so every run may show them.
+- **Tests:** the test host shows nothing on the machine. `app.Notifications.Shown` lists what the app showed, and `Current` what a person would find now; `await app.Notifications.ClickAsync("copy-…", "again")` clicks one, or one of its buttons, and returns once the handler has run; `Unavailable("…")` makes `ShowAsync` answer `NotAllowed`.
 
 ## 5. The generated TypeScript
 
@@ -2450,6 +2650,34 @@ export async function copyRows(jobId: string): Promise<string> {
 - **Release what the page no longer shows:** a handle holds its data on the backend until then, or until the document goes; an image that renders again reads the same address.
 - **Below about 64 KB** a `byte[]` in the result is as fast and needs no release.
 - **Page tests** reply with `spar.blob(bytes, "text/csv", "rows.csv")`, whose bytes the fake keeps; a resource's address is built as on the host, and nothing serves it in a page test.
+
+### 6.18 Notifications from the page
+
+**Decided** (decision "M4b's decide-first questions", item 5); built in M4b step 5. The page shows a notification through the app's notifications (3.26), with the same fields and rules; only an app that declares `spar.Notifications()` shows any. A click reaches the app's C# `OnNotification`, never the page, so a notification the page shows keeps working when the click starts the app.
+
+File `frontend/src/exportNotice.ts`:
+
+```ts
+import { notifications } from "@spar/app/sdk";
+
+/** Tells the user a long export finished while the window was in the background. */
+export async function exportFinished(file: string): Promise<void> {
+  if (document.hasFocus()) {
+    return;
+  }
+
+  await notifications.show({ title: "Export finished", body: file, id: "export" }).match({
+    success: () => undefined,
+    errors: {
+      notAllowed: () => undefined,
+      failed: error => console.warn(`No notification: ${error.reason}`),
+    },
+  });
+}
+```
+
+- **`show`** returns a `Call` with the declared errors `notAllowed` and `failed`, each with its `reason`; a field that breaks the rules fails the call as `rejected` / `invalid-request`. `remove(id)` takes one away.
+- **Page tests:** `fakeSpar()` answers `show` and `remove` with no value, `spar.calls(notifications.show)` lists what the page showed, and `spar.on(notifications.show).fail("notAllowed", { reason: "…" })` scripts a refusal.
 
 ## 7. Still open in this model
 

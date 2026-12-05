@@ -59,16 +59,14 @@ public closed record CopyError
 
 /// <summary>
 /// Pages in and out of the notebook: Markdown files imported as pages (each file the user chose or dropped arrives as
-/// a grant the backend reads), a page exported to a file the user names in the save dialog, and a page copied to the
-/// clipboard as Markdown.
+/// a grant the backend reads), a page exported to a file the user names in the save dialog, with a notification once
+/// it is written, and a page copied to the clipboard as Markdown.
 /// </summary>
 [SparContract]
 public sealed class TransferService(
-    IPageStore store, PageChanges changes, IFileDialogs dialogs, IClipboard clipboard, IShell shell, ExportedFiles exported, ITaskbar taskbar, TimeProvider time)
+    IPageStore store, PageImporter importer, NotebookLaunches launches, IFileDialogs dialogs, IClipboard clipboard, IShell shell,
+    ExportedFiles exported, ITaskbar taskbar)
 {
-    /// <summary>The largest Markdown file a page takes: 1 MiB, far more than a page of notes.</summary>
-    public const int MaxImportBytes = 1024 * 1024;
-
     /// <summary>Adds each file as a page titled after the file's name; a title already taken gets a number.</summary>
     [SparCommand]
     public async Task<IReadOnlyList<Imported>> ImportAsync(ImportFiles request, CancellationToken cancellationToken)
@@ -108,6 +106,7 @@ public sealed class TransferService(
         if (written.IsSuccess)
         {
             exported.Remember(page.Id, file);
+            await launches.ExportedAsync(page, file.Name, cancellationToken);
         }
 
         return written switch
@@ -197,9 +196,9 @@ public sealed class TransferService(
 
     private async Task<Imported> ImportAsync(FileGrant file, CancellationToken cancellationToken)
     {
-        if (file.Size > MaxImportBytes)
+        if (file.Size > PageImporter.MaxBytes)
         {
-            return new Imported(file.Name, null, $"It is larger than {MaxImportBytes / 1024} KB.");
+            return new Imported(file.Name, null, $"It is larger than {PageImporter.MaxBytes / 1024} KB.");
         }
 
         var read = await file.ReadTextAsync(cancellationToken);
@@ -208,34 +207,7 @@ public sealed class TransferService(
             return new Imported(file.Name, null, Describe(read.Error));
         }
 
-        var title = await FreeTitleAsync(Path.GetFileNameWithoutExtension(file.Name).Trim(), cancellationToken);
-        if (title is null)
-        {
-            return new Imported(file.Name, null, "Its name has no letter or digit to title a page with.");
-        }
-
-        var page = new Page(PageIds.FromTitle(title), title, markdown, time.GetUtcNow(), Revision: 1);
-        await store.WriteAsync(page, cancellationToken);
-        changes.Publish(new PageChange(page.Id, PageChangeKind.Created, page.Revision));
-        return new Imported(file.Name, page.Id, null);
-    }
-
-    /// <summary>The title, or the title with the first number that makes it free; null for one that names no page.</summary>
-    private async Task<string?> FreeTitleAsync(string title, CancellationToken cancellationToken)
-    {
-        if (PageIds.FromTitle(title).Length == 0)
-        {
-            return null;
-        }
-
-        for (var n = 1; ; n++)
-        {
-            var candidate = n == 1 ? title : $"{title} ({n})";
-            if (await store.FindAsync(PageIds.FromTitle(candidate), cancellationToken) is null)
-            {
-                return candidate;
-            }
-        }
+        return await importer.AddAsync(file.Name, markdown, cancellationToken);
     }
 
     /// <summary>A dialog that gave no file or folder, as the export's error.</summary>

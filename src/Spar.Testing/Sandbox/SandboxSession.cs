@@ -73,9 +73,19 @@ internal sealed class SandboxSession : IAsyncDisposable
     public async Task<SandboxJobResult> RunAsync(SandboxJob job, CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
+        if (job.StandardUser && (job.Lane != SandboxLane.UserSession || !job.FreshSandbox))
+        {
+            throw new ArgumentException($"The job {job.Name} asks for a standard user: that needs the user-session lane and a fresh sandbox.", nameof(job));
+        }
+
         if (job.Lane == SandboxLane.UserSession)
         {
             await ConnectAsync(cancellationToken);
+        }
+
+        if (job.StandardUser)
+        {
+            await DemoteAsync(cancellationToken);
         }
 
         var stage = Stage(job);
@@ -220,6 +230,50 @@ internal sealed class SandboxSession : IAsyncDisposable
         _minimizer = Task.Run(() => KeepMinimizedAsync(_stopping.Token), CancellationToken.None);
         await WaitAsync("ready-user-session", SandboxLane.UserSession, "cmd /c exit 0", CallLimit, cancellationToken);
         _timeline.Write("connect", clock.Elapsed, ("connectExited", _connect.HasExited));
+    }
+
+    /// <summary>
+    /// Makes the guest's user a standard user, as the registration spike did: taken out of Administrators as SYSTEM,
+    /// signed out (a token keeps the groups it was made with) and connected again, then checked: <c>whoami /groups</c>
+    /// lists no Administrators group (S-1-5-32-544). The guest's <c>C:\spar</c> is opened to its users first, so the job's
+    /// script can still copy its payload there.
+    /// </summary>
+    private async Task DemoteAsync(CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        var open = await Wsb.ExecAsync(_id, SandboxLane.System, @"cmd /c icacls C:\spar /grant *S-1-5-32-545:(OI)(CI)M", CallLimit, cancellationToken);
+        var demote = await Wsb.ExecAsync(_id, SandboxLane.System, "net localgroup Administrators WDAGUtilityAccount /delete", CallLimit, cancellationToken);
+        _timeline.Write("demote", demote.Elapsed, ("aclExit", open.GuestExitCode), ("guestExit", demote.GuestExitCode), ("wsb", demote.OneLine));
+        if (demote.GuestExitCode != 0)
+        {
+            throw new InvalidOperationException($"The guest's user could not be taken out of Administrators: {demote.OneLine}");
+        }
+
+        // The sign-out ends the session wsb exec ran in, so its own result says nothing: the reconnection below checks it.
+        var signOut = await Wsb.ExecAsync(_id, SandboxLane.UserSession, "shutdown /l", CallLimit, cancellationToken);
+        _timeline.Write("sign-out", signOut.Elapsed, ("guestExit", signOut.GuestExitCode));
+        await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+
+        // This runner's own wsb connect, by its process object; a new one signs the user in again.
+        if (_connect is { } previous)
+        {
+            if (!previous.HasExited)
+            {
+                previous.Kill(entireProcessTree: true);
+            }
+
+            previous.Dispose();
+        }
+
+        _connect = Wsb.StartConnect(_id);
+        await WaitAsync("ready-standard-user", SandboxLane.UserSession, "cmd /c exit 0", CallLimit, cancellationToken);
+        await WaitAsync(
+            "standard-user",
+            SandboxLane.UserSession,
+            """cmd /c whoami /groups | findstr /c:"S-1-5-32-544" > nul && exit 1 || exit 0""",
+            TimeSpan.FromSeconds(30),
+            cancellationToken);
+        _timeline.Write("demoted", clock.Elapsed);
     }
 
     /// <summary>

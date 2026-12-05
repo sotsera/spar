@@ -130,7 +130,10 @@ export function useNotebook(place: NotebookPlace = {}): Notebook {
     }
 
     if (state.save.kind !== "saved") {
+      // The state read above may be a render behind: this window's own save can have come back since, with this very
+      // revision, so the update checks the revision again against the state it replaces.
       setCurrent(latest => (latest.kind === "open" && latest.page.id === change.id && latest.save.kind !== "saving"
+        && change.revision > latest.page.revision
         ? { ...latest, save: { kind: "conflict", currentRevision: change.revision } }
         : latest));
       return;

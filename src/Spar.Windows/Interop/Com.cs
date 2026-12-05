@@ -32,6 +32,9 @@ internal static class Com
         where T : class =>
         (T)Wrappers.GetOrCreateObjectForComInstance(pointer, CreateObjectFlags.UniqueInstance);
 
+    /// <summary>The <c>IUnknown</c> of a <c>[GeneratedComClass]</c> object of Spar's, with one reference the caller owns.</summary>
+    public static nint Expose(object instance) => Wrappers.GetOrCreateComInterfaceForObject(instance, CreateComInterfaceFlags.None);
+
     /// <summary>Releases what a wrapper holds; the wrapper is unusable afterwards. Null is ignored.</summary>
     public static void Release(object? wrapper)
     {

@@ -51,6 +51,17 @@ var app = SparApplication.Create(args, spar =>
     // File types the app may open with their default program; nothing opens by default (6.6). Decided.
     spar.Shell(s => s.AllowOpening(".csv", ".pdf"));
 
+    // Links that open the tool (sqltool:…), and the files it opens from Explorer or the file manager, listed in every
+    // package: its own recipes as their default program, SQL scripts only in "Open with" (3.24). Built in M4b step 2.
+    spar.DeepLinks(d => d.Scheme("sqltool"));
+    spar.FileTypes(f => f
+        .Add(".sqlrecipe", "SQL Server recipe", t => t.Default())
+        .Add(".sql", "SQL script", t => t.MimeType("application/sql")));
+
+    // The tool reaches the team as a single executable, which no installer registers: on its first start it registers
+    // its links and file types for the user, with an entry in Settings' installed apps (3.25). Built in M4b step 4.
+    spar.Registration(r => r.OnFirstStart().InstalledAppsEntry());
+
     // Where data, logs and crash records go; each has a per-user default (3.13). Decided.
     // Here logs sit next to the executable, as in a portable install.
     spar.Folders(f => f.Logs(Path.Combine(AppContext.BaseDirectory, "logs")));
@@ -87,6 +98,14 @@ var app = SparApplication.Create(args, spar =>
             services.GetRequiredService<RecipeQueue>().TryAdd(relaunch.ResolvePath(file));
         }
     });
+
+    // A link (sqltool:recipe/nightly) or a recipe file opened from Explorer or the file manager, on the launch that
+    // starts the tool once its page is ready, and on every later one (3.24). Built in M4b step 3.
+    spar.OnOpen(OpenedRecipes.Queue);
+
+    // A notification when a queued recipe's copy finishes, and its "Run again" button (3.26). Built in M4b step 5.
+    spar.Notifications();
+    spar.OnNotification((click, services) => services.GetRequiredService<CopyNotices>().Clicked(click));
 
     // A missing prerequisite opens the company's install guide in place of Spar's message (3.15). Decided.
     spar.OnStartupProblem(SupportPage.TryOpen);
@@ -129,6 +148,7 @@ var app = SparApplication.Create(args, spar =>
     spar.Services.AddSingleton<IMonitor, InstanceMonitor>();
     spar.Services.AddSingleton<RunningCopies>();
     spar.Services.AddSingleton<RecipeQueue>();
+    spar.Services.AddSingleton<CopyNotices>();
     spar.Services.AddSingleton(new HangLog(folders.Logs));
     spar.Services.AddSingleton<ICopyHistory, CopyHistory>();
     spar.Services.AddSingleton<IActivityCharts, ActivityCharts>();

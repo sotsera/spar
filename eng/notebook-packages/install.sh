@@ -5,7 +5,9 @@
 # from its menu entry, a plain page written as a Notebook before 2.0 kept one, 2.0.0 installed and started (its upgrade
 # gives the page a front matter), the black-box tests run against the installed executable, 1.0.0 offered as a
 # downgrade (and, where the manager allows it, started on 2.0's data, which it refuses with exit code 12), and removal
-# with the data kept. Each check prints PASS or FAIL; the script's exit code is the number of failures.
+# with the data kept. Before the downgrade, launches.sh checks M4b's exit: links, files and notifications reaching the
+# installed app, with dunst, the desktop portal and xdotool added as tools. Each check prints PASS or FAIL; the script's
+# exit code is the number of failures.
 #   docker run --rm --security-opt seccomp=unconfined --security-opt systempaths=unconfined --shm-size=1g \
 #     -v <repo>:/src:ro -v <repo>/artifacts/notebook-packages:/pkgs:ro -v <results>:/out <image> \
 #     bash /src/eng/notebook-packages/install.sh <label>
@@ -32,14 +34,16 @@ if command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   t apt-get update -qq
   install_pkg() { t apt-get install -y "$@" > "$out/apt-$(date +%s%N).txt" 2>&1; }
-  tools() { t apt-get install -y --no-install-recommends xvfb xauth dbus dbus-user-session at-spi2-core libglib2.0-bin procps passwd >/dev/null; }
+  tools() { t apt-get install -y --no-install-recommends xvfb xauth dbus dbus-user-session at-spi2-core libglib2.0-bin procps passwd \
+    dunst xdg-desktop-portal xdg-desktop-portal-gtk xdotool >/dev/null; }
   remove_pkg() { t apt-get remove -y "$package" >/dev/null; }
   installed() { dpkg-query -W -f='${Version}' "$package" 2>/dev/null; }
   pkg() { echo "/pkgs/$1/Notebook-$1-x64.deb"; }
   downgrade_allowed=(--allow-downgrades)
 else
   install_pkg() { t dnf install -y "$@" > "$out/dnf-$(date +%s%N).txt" 2>&1; }
-  tools() { t dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-tools at-spi2-core glib2 procps-ng shadow-utils util-linux which >/dev/null; }
+  tools() { t dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-tools at-spi2-core glib2 procps-ng shadow-utils util-linux which \
+    dunst xdg-desktop-portal xdg-desktop-portal-gtk xdotool >/dev/null; }
   remove_pkg() { t dnf remove -y "$package" >/dev/null; }
   installed() { rpm -q --qf '%{VERSION}' "$package" 2>/dev/null; }
   pkg() { echo "/pkgs/$1/Notebook-$1-x64.rpm"; }
@@ -105,6 +109,14 @@ as env SPAR_BLACKBOX_EXECUTABLE_NOTEBOOK="$executable" SPAR_TEST_RESULTS="$out/t
 blackbox=$?
 tail -8 "$out/blackbox.txt"
 check "the black-box tests pass against the installed app" '[ $blackbox = 0 ]'
+
+echo "== links, files and notifications"
+mkdir -p "$out/launches" && chown tester "$out/launches"
+# From the user's home, as a desktop session starts: the services the bus starts (the portal's save dialog) open there.
+(cd /home/tester && as dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" bash /src/eng/notebook-packages/launches.sh host "$data" \
+  "$out/launches") > "$out/launches.txt" 2>&1
+cat "$out/launches.txt"
+failures=$((failures + $(grep -c '^FAIL' "$out/launches.txt")))
 
 echo "== 1.0.0 offered as a downgrade"
 install_pkg "$(pkg 1.0.0)"

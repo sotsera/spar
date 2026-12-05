@@ -14,7 +14,8 @@ internal sealed record MsixFacts(
     string Description,
     string Version,
     string Architecture,
-    string Executable);
+    string Executable,
+    RegistrationFacts Registration);
 
 /// <summary>
 /// The MSIX manifest Spar writes (decisions "MSIX needs Windows 11; Windows 10 gets the MSI or the bare executable" and
@@ -40,8 +41,11 @@ internal static partial class MsixManifest
 
     private const string Foundation = "http://schemas.microsoft.com/appx/manifest/foundation/windows10";
     private const string Uap = "http://schemas.microsoft.com/appx/manifest/uap/windows10";
+    private const string Uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
     private const string Restricted = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
     private const string Virtualization = "http://schemas.microsoft.com/appx/manifest/virtualization/windows10";
+    private const string Desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
+    private const string Com = "http://schemas.microsoft.com/appx/manifest/com/windows10";
 
     /// <summary>
     /// The package's name: the app id, its underscores as hyphens (MSIX allows letters, digits, dots and hyphens; an app
@@ -100,9 +104,12 @@ internal static partial class MsixManifest
             xml.WriteStartDocument();
             xml.WriteStartElement("Package", Foundation);
             xml.WriteAttributeString("xmlns", "uap", null, Uap);
+            xml.WriteAttributeString("xmlns", "uap3", null, Uap3);
             xml.WriteAttributeString("xmlns", "rescap", null, Restricted);
             xml.WriteAttributeString("xmlns", "virtualization", null, Virtualization);
-            xml.WriteAttributeString("IgnorableNamespaces", "uap rescap virtualization");
+            xml.WriteAttributeString("xmlns", "desktop", null, Desktop);
+            xml.WriteAttributeString("xmlns", "com", null, Com);
+            xml.WriteAttributeString("IgnorableNamespaces", "uap uap3 rescap virtualization desktop com");
 
             xml.WriteStartElement("Identity", Foundation);
             xml.WriteAttributeString("Name", PackageName(facts.AppId));
@@ -175,6 +182,92 @@ internal static partial class MsixManifest
         xml.WriteAttributeString("Square44x44Logo", Logos[1].File);
         xml.WriteEndElement();
 
+        WriteExtensions(xml, facts);
+
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+    }
+
+    /// <summary>
+    /// The link schemes and file types (<c>docs/app-model.md</c> 3.24): <c>uap3:Protocol</c> and
+    /// <c>uap3:FileTypeAssociation</c>, whose <c>Parameters</c> start the executable with Spar's own argument and one
+    /// link or path, as the MSI's keys do; one process per file (<c>MultiSelectModel</c> <c>Document</c>), handed to the
+    /// running instance. An MSIX cannot make itself a type's default program: Windows asks the user.
+    /// </summary>
+    private static void WriteExtensions(XmlWriter xml, MsixFacts facts)
+    {
+        if (facts.Registration.IsEmpty)
+        {
+            return;
+        }
+
+        xml.WriteStartElement("Extensions", Foundation);
+        foreach (var scheme in facts.Registration.Schemes)
+        {
+            xml.WriteStartElement("uap", "Extension", Uap);
+            xml.WriteAttributeString("Category", "windows.protocol");
+            xml.WriteStartElement("uap3", "Protocol", Uap3);
+            xml.WriteAttributeString("Name", scheme);
+            xml.WriteAttributeString("Parameters", "--spar-link \"%1\"");
+            xml.WriteElementString("uap", "DisplayName", Uap, facts.DisplayName);
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+
+        foreach (var type in facts.Registration.FileTypes)
+        {
+            xml.WriteStartElement("uap", "Extension", Uap);
+            xml.WriteAttributeString("Category", "windows.fileTypeAssociation");
+            xml.WriteStartElement("uap3", "FileTypeAssociation", Uap3);
+            xml.WriteAttributeString("Name", type.Extension[1..]);
+            xml.WriteAttributeString("Parameters", "--spar-file \"%1\"");
+            xml.WriteAttributeString("MultiSelectModel", "Document");
+            xml.WriteElementString("uap", "DisplayName", Uap, type.Description);
+            xml.WriteStartElement("uap", "SupportedFileTypes", Uap);
+            xml.WriteElementString("uap", "FileType", Uap, type.Extension);
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+
+        if (facts.Registration.Notifications)
+        {
+            WriteToastActivator(xml, facts);
+        }
+
+        xml.WriteEndElement();
+    }
+
+    /// <summary>
+    /// The toast activator (decision "The registration spike's proposals", items 1 and 2; <c>docs/app-model.md</c> 3.26):
+    /// a COM server, the executable with <c>-ToastActivated</c>, whose one class the running app registers itself, and the
+    /// toasts' activation naming that class. Its CLSID is the app id's (<see cref="ToastActivatorId"/>), as the MSI's and
+    /// the bare executable's are.
+    /// </summary>
+    private static void WriteToastActivator(XmlWriter xml, MsixFacts facts)
+    {
+        var clsid = ToastActivatorId.For(facts.AppId).ToString("D").ToUpperInvariant();
+        var name = facts.DisplayName + " notifications";
+
+        xml.WriteStartElement("com", "Extension", Com);
+        xml.WriteAttributeString("Category", "windows.comServer");
+        xml.WriteStartElement("com", "ComServer", Com);
+        xml.WriteStartElement("com", "ExeServer", Com);
+        xml.WriteAttributeString("Executable", facts.Executable);
+        xml.WriteAttributeString("Arguments", ToastActivatorId.Argument);
+        xml.WriteAttributeString("DisplayName", name);
+        xml.WriteStartElement("com", "Class", Com);
+        xml.WriteAttributeString("Id", clsid);
+        xml.WriteAttributeString("DisplayName", name);
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+        xml.WriteEndElement();
+
+        xml.WriteStartElement("desktop", "Extension", Desktop);
+        xml.WriteAttributeString("Category", "windows.toastNotificationActivation");
+        xml.WriteStartElement("desktop", "ToastNotificationActivation", Desktop);
+        xml.WriteAttributeString("ToastActivatorCLSID", clsid);
         xml.WriteEndElement();
         xml.WriteEndElement();
     }

@@ -1,0 +1,46 @@
+{"time": "21:52:31", "pid": 2, "event": "start", "args": ["sparreg:hello?from=link"], "flatpak": true}
+{"time": "21:52:31", "pid": 2, "event": "opened", "target": "sparreg:hello?from=link", "readable": null}
+{"time": "21:52:40", "pid": 2, "event": "start", "args": ["file:///run/user/1000/doc/178a9bbe/a.sparreg"], "flatpak": true}
+{"time": "21:52:40", "pid": 2, "event": "opened", "target": "file:///run/user/1000/doc/178a9bbe/a.sparreg", "readable": "note"}
+{"time": "21:52:49", "pid": 2, "event": "start", "args": ["sparregexec:hello?from=exec"], "flatpak": true}
+{"time": "21:52:49", "pid": 2, "event": "opened", "target": "sparregexec:hello?from=exec", "readable": null}
+{"time": "21:52:54", "pid": 2, "event": "start", "args": ["file:///run/user/1000/doc/29cfc8c0/b.sparregexec"], "flatpak": true}
+{"time": "21:52:54", "pid": 2, "event": "opened", "target": "file:///run/user/1000/doc/29cfc8c0/b.sparregexec", "readable": "note"}
+{"time": "21:53:03", "pid": 2, "event": "start", "args": ["fdo", "f4", "3"], "flatpak": true}
+{"time": "21:53:03", "pid": 2, "event": "notify-failed", "how": "fdo", "tag": "f4", "error": "GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: org.freedesktop.DBus.Error.ServiceUnknown"}
+{"time": "21:53:10", "pid": 2, "event": "start", "args": ["portal", "f5", "10"], "flatpak": true}
+{"time": "21:53:10", "pid": 2, "event": "notified", "how": "portal", "tag": "f5", "unique": ":1.68"}
+{"time": "21:53:12", "pid": 2, "event": "start", "args": ["--gapplication-service"], "flatpak": true}
+{"time": "21:53:12", "pid": 2, "event": "startup", "service": false}
+{"time": "21:53:12", "pid": 2, "event": "activate"}
+{"time": "21:53:12", "pid": 2, "event": "action", "name": "default", "parameter": "f5"}
+{"time": "21:53:15", "pid": 2, "event": "start", "args": ["portal", "f5b", "10"], "flatpak": true}
+{"time": "21:53:15", "pid": 2, "event": "notified", "how": "portal", "tag": "f5b", "unique": ":1.77"}
+{"time": "21:53:17", "pid": 2, "event": "action", "name": "open", "parameter": "f5b"}
+{"time": "21:53:29", "pid": 2, "event": "start", "args": ["portal", "f5c", "0"], "flatpak": true}
+{"time": "21:53:29", "pid": 2, "event": "notified", "how": "portal", "tag": "f5c", "unique": ":1.83"}
+{"time": "21:53:33", "pid": 2, "event": "start", "args": ["--gapplication-service"], "flatpak": true}
+{"time": "21:53:33", "pid": 2, "event": "startup", "service": false}
+{"time": "21:53:33", "pid": 2, "event": "activate"}
+{"time": "21:53:33", "pid": 2, "event": "action", "name": "default", "parameter": "f5c"}
+{"time": "21:53:48", "pid": 2, "event": "start", "args": ["gapp", "f6", "10"], "flatpak": true}
+{"time": "21:53:48", "pid": 2, "event": "startup", "service": false}
+{"time": "21:53:48", "pid": 2, "event": "notified", "how": "gapp", "tag": "f6"}
+{"time": "21:53:48", "pid": 2, "event": "activate"}
+{"time": "21:53:50", "pid": 2, "event": "action", "name": "default", "parameter": "f6"}
+{"time": "21:54:13", "pid": 2, "event": "start", "args": ["gapp", "f7", "1"], "flatpak": true}
+{"time": "21:54:13", "pid": 2, "event": "startup", "service": false}
+{"time": "21:54:13", "pid": 2, "event": "notified", "how": "gapp", "tag": "f7"}
+{"time": "21:54:13", "pid": 2, "event": "activate"}
+{"time": "21:54:19", "pid": 2, "event": "start", "args": ["--gapplication-service"], "flatpak": true}
+{"time": "21:54:19", "pid": 2, "event": "startup", "service": false}
+{"time": "21:54:19", "pid": 2, "event": "activate"}
+{"time": "21:54:19", "pid": 2, "event": "action", "name": "default", "parameter": "f7"}
+{"time": "21:54:36", "pid": 2, "event": "start", "args": ["gapp", "f8", "1"], "flatpak": true}
+{"time": "21:54:36", "pid": 2, "event": "startup", "service": false}
+{"time": "21:54:36", "pid": 2, "event": "notified", "how": "gapp", "tag": "f8"}
+{"time": "21:54:36", "pid": 2, "event": "activate"}
+{"time": "21:54:42", "pid": 2, "event": "start", "args": ["--gapplication-service"], "flatpak": true}
+{"time": "21:54:42", "pid": 2, "event": "startup", "service": false}
+{"time": "21:54:42", "pid": 2, "event": "activate"}
+{"time": "21:54:42", "pid": 2, "event": "action", "name": "open", "parameter": "f8"}

@@ -63,6 +63,9 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
 
     public string RuntimeIdentifier { get; set; } = "";
 
+    /// <summary>The link schemes and file types the client step read from <c>Program.cs</c> (<see cref="RegistrationFacts"/>).</summary>
+    public string RegistrationFile { get; set; } = "";
+
     /// <summary>The project WiX builds.</summary>
     [Output]
     public string Project { get; set; } = "";
@@ -87,6 +90,16 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
             return false;
         }
 
+        // The notifications' icon: the 256 px PNG of the app's .ico, beside the executable once installed.
+        var iconWritten = false;
+        if (facts.Registration.Notifications && facts.Icon.Length > 0
+            && Icons.IconFile.LargestPng(File.ReadAllBytes(TaskEnvironment.GetAbsolutePath(facts.Icon))) is { } png)
+        {
+            var path = new AbsolutePath(MsiSource.NotificationIconFile, staging);
+            iconWritten = WriteIfChanged(path, png);
+            facts = facts with { NotificationIcon = path.Value };
+        }
+
         var wixSdk = TaskEnvironment.GetAbsolutePath(WixSdk);
         var project = new AbsolutePath(MsiSource.ProjectFile, staging);
         var sourceWritten = WriteIfChanged(new AbsolutePath(MsiSource.SourceFile, staging), MsiSource.WriteSource(facts));
@@ -96,7 +109,7 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
         Package = new AbsolutePath(Path.Combine("bin", OutputName + ".msi"), staging).Value;
         Log.LogMessage(MessageImportance.Normal, "Spar: MSI source of {0} {1} ({2}, {3}) in {4}: {5} published files; {6}.",
             facts.AppId, facts.Version, facts.Manufacturer, facts.Architecture, staging.Value, facts.Files.Count,
-            sourceWritten || projectWritten ? "written" : "unchanged");
+            sourceWritten || projectWritten || iconWritten ? "written" : "unchanged");
         return true;
     }
 
@@ -140,9 +153,10 @@ public sealed class SparMsiSource : MSBuildTask, IMultiThreadableTask
         }
 
         var icon = IconFile.Trim().Length > 0 ? TaskEnvironment.GetAbsolutePath(IconFile).Value : "";
-        return problems > 0
+        var registration = RegistrationFacts.Load(TaskEnvironment, RegistrationFile, Log, "SPAR146");
+        return problems > 0 || registration is null
             ? null
-            : new MsiFacts(AppId, name, company, Description.Trim(), version!, architecture!, Executable, publish.Value, PublishedFiles(publish), icon);
+            : new MsiFacts(AppId, name, company, Description.Trim(), version!, architecture!, Executable, publish.Value, PublishedFiles(publish), icon, registration);
     }
 
     /// <summary>Every published file but the debug symbols, relative to the publication, in ordinal order.</summary>

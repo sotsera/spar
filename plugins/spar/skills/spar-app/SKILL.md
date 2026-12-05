@@ -100,7 +100,7 @@ Services use Microsoft.Extensions.DependencyInjection through `spar.Services`. E
     spar.OnCloseRequested((request, services) => services.GetRequiredService<IPageStore>().IsWriting
         ? CloseDecision.Ask("A page is still being saved. Close anyway?")
         : CloseDecision.Close);
-
+    // …
     spar.Services.AddSingleton(TimeProvider.System);
     spar.Services.AddSingleton<IPageStore, MarkdownPageStore>();
 ```
@@ -129,6 +129,10 @@ Spar logs every override at start-up, and `dotnet spar doctor` lists them.
 - `spar.OnRelaunch((relaunch, services) => …)` receives the arguments of a second launch. Spar has already focused the running window.
 - `spar.Diagnostics(d => d.KeepStallProbe())` keeps the UI-thread stall probe, which only logs, in a Production build.
 - `spar.Logging(…)` sets log levels (see "Logging" below). `spar.Telemetry()` is the OpenTelemetry layer (see `spar-shipping`).
+
+### Links, files and notifications
+
+A link scheme, file types the app opens, the bare executable's own registration, and notifications whose click reaches the app are in [references/links-files-notifications.md](references/links-files-notifications.md).
 
 ## Contracts
 

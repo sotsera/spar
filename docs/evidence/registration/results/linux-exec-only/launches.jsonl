@@ -1,0 +1,19 @@
+{"time": "21:51:00", "pid": 2385, "event": "start", "args": ["fdo", "h1", "8"], "flatpak": false}
+{"time": "21:51:00", "pid": 2385, "event": "notified", "how": "fdo", "tag": "h1", "id": 2, "unique": ":1.11"}
+{"time": "21:51:02", "pid": 2385, "event": "signal", "name": "ActionInvoked", "args": "(2, 'default')"}
+{"time": "21:51:13", "pid": 2408, "event": "start", "args": ["fdo", "h2", "8"], "flatpak": false}
+{"time": "21:51:13", "pid": 2408, "event": "notified", "how": "fdo", "tag": "h2", "id": 3, "unique": ":1.14"}
+{"time": "21:51:15", "pid": 2408, "event": "signal", "name": "ActionInvoked", "args": "(3, 'open')"}
+{"time": "21:51:25", "pid": 2434, "event": "start", "args": ["fdo", "h3", "0"], "flatpak": false}
+{"time": "21:51:25", "pid": 2434, "event": "notified", "how": "fdo", "tag": "h3", "id": 4, "unique": ":1.17"}
+{"time": "21:51:34", "pid": 2456, "event": "start", "args": ["portal", "h4", "8"], "flatpak": false}
+{"time": "21:51:34", "pid": 2456, "event": "notified", "how": "portal", "tag": "h4", "unique": ":1.20"}
+{"time": "21:51:46", "pid": 2478, "event": "start", "args": ["portal", "h5", "8"], "flatpak": false}
+{"time": "21:51:46", "pid": 2478, "event": "notified", "how": "portal", "tag": "h5", "unique": ":1.23"}
+{"time": "21:51:58", "pid": 2505, "event": "start", "args": ["portal", "h6", "0"], "flatpak": false}
+{"time": "21:51:58", "pid": 2505, "event": "notified", "how": "portal", "tag": "h6", "unique": ":1.26"}
+{"time": "21:52:07", "pid": 2527, "event": "start", "args": ["gapp", "h7", "8"], "flatpak": false}
+{"time": "21:52:07", "pid": 2527, "event": "startup", "service": false}
+{"time": "21:52:07", "pid": 2527, "event": "notified", "how": "gapp", "tag": "h7"}
+{"time": "21:52:07", "pid": 2527, "event": "activate"}
+{"time": "21:52:09", "pid": 2527, "event": "action", "name": "default", "parameter": "h7"}

@@ -1,0 +1,55 @@
+﻿{
+    "services":  [
+                     "WpnService Running Automatic",
+                     "WpnUserService_e1a97 Running Automatic"
+                 ],
+    "processes":  [
+                      "explorer 7808 session 2",
+                      "StartMenuExperienceHost 7756 session 2"
+                  ],
+    "registry":  [
+                     {
+                         "key":  "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+                         "values":  "{\"DatabaseMigrationCompleted\":1}",
+                         "children":  [
+                                          "Applications",
+                                          "Backup",
+                                          "wpnidm"
+                                      ]
+                     },
+                     {
+                         "key":  "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings",
+                         "missing":  true
+                     },
+                     {
+                         "key":  "HKCU:\\Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+                         "missing":  true
+                     },
+                     {
+                         "key":  "HKLM:\\Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+                         "missing":  true
+                     },
+                     {
+                         "key":  "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+                         "missing":  true
+                     },
+                     {
+                         "key":  "HKLM:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+                         "missing":  true
+                     }
+                 ],
+    "powershellSetting":  "",
+    "powershellShown":  true,
+    "powershellWindows":  {
+
+                          },
+    "powershellHistory":  1,
+    "probeWindows":  {
+
+                     },
+    "probeHistory":  1,
+    "centreWindows":  [
+                          " [Shell_TrayWnd]",
+                          "Program Manager [Progman]"
+                      ]
+}

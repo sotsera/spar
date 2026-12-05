@@ -100,6 +100,44 @@ public sealed class LinuxPackageTests : IDisposable
             desktop);
     }
 
+    [Fact]
+    public void Declared_schemes_and_types_are_in_the_desktop_file_and_a_shared_mime_info_file_the_spec_installs()
+    {
+        var task = Layout(Publication(), Folder("staging"));
+        task.RegistrationFile = RegistrationFileTests.WriteDeclared(Folder("obj"));
+
+        var (succeeded, engine) = Run(task);
+
+        Assert.True(succeeded, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var desktop = File.ReadAllText(Path.Combine(task.Root, "usr/share/applications/com.example.Notes.desktop"));
+        Assert.Contains("\nExec=/usr/lib/com.example.Notes/Notes --spar-open %U\n", desktop, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "\nMimeType=x-scheme-handler/sqltool;x-scheme-handler/sqltool-beta;application/x-com.example.notes-sqlrecipe;application/sql;\n",
+            desktop, StringComparison.Ordinal);
+
+        var mimeInfo = File.ReadAllText(Path.Combine(task.Root, "usr/share/mime/packages/com.example.Notes.xml"));
+        Assert.Equal(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+            "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n" +
+            "  <mime-type type=\"application/x-com.example.notes-sqlrecipe\">\n" +
+            "    <comment>SQL Server [recipe]</comment>\n" +
+            "    <icon name=\"com.example.Notes\" />\n" +
+            "    <glob pattern=\"*.sqlrecipe\" />\n" +
+            "  </mime-type>\n" +
+            "</mime-info>\n",
+            mimeInfo);
+        Assert.Contains("\n\"/usr/share/mime/packages/com.example.Notes.xml\"\n", File.ReadAllText(task.Spec), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Types_that_all_name_a_known_MIME_type_need_no_shared_mime_info_file()
+    {
+        var registration = new RegistrationFacts([], [new Spar.Generator.FileTypeRead(".md", "Markdown", false, "text/markdown")]);
+
+        Assert.Null(LinuxRegistration.WriteMimeInfo("com.example.Notes", registration, hasIcon: true));
+        Assert.Null(LinuxRegistration.WriteMimeInfo("com.example.Notes", RegistrationFacts.None, hasIcon: true));
+    }
+
     [Theory]
     [InlineData("Utility", "Utility")]
     [InlineData(" Office ; Finance ;", "Office;Finance")]

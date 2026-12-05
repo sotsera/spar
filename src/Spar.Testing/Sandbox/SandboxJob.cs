@@ -37,6 +37,13 @@ internal sealed record SandboxJob(string Name, string PayloadFolder, string Exec
     public bool FreshSandbox { get; init; }
 
     /// <summary>
+    /// The user-session lane as a standard user: before the job, the guest's user is taken out of Administrators, signed
+    /// out and connected again, so the job runs at medium integrity without administrator rights (the registration
+    /// spike's way). Needs <see cref="FreshSandbox"/>: the change lasts for the rest of the sandbox.
+    /// </summary>
+    public bool StandardUser { get; init; }
+
+    /// <summary>
     /// How long the runner waits after the payload's end before it collects the logs from the guest's disk: for a job
     /// that ends the guest's session, whose apps go on to the end of it after the test process is gone.
     /// </summary>

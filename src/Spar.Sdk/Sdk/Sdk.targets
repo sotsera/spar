@@ -659,6 +659,8 @@
     <SparClientStamp>$(IntermediateOutputPath)spar-client.stamp</SparClientStamp>
     <!-- The tray icon's path in the project as the client step read it from Program.cs; empty without a tray. -->
     <SparTrayIconFile>$(IntermediateOutputPath)spar-tray-icon.txt</SparTrayIconFile>
+    <!-- The link schemes and file types the client step read from Program.cs, for the package steps; empty without any. -->
+    <SparRegistrationFile>$(IntermediateOutputPath)spar-registration.txt</SparRegistrationFile>
     <!-- The SDK's version, an input of the client step (plan section 1), in the package's sparSdk field; 0.0.0 from source. -->
     <SparClientVersion Condition="'$(SparSdkVersion)' != ''">$(SparSdkVersion)</SparClientVersion>
     <SparClientVersion Condition="'$(SparClientVersion)' == ''">0.0.0</SparClientVersion>
@@ -706,7 +708,7 @@
       <_SparClientInventoryLine Include="contracts=$(SparContractAssemblies)" />
       <_SparClientInventoryLine Include="sdk=$(SparClientVersion)" />
       <_SparClientInventoryLine Include="telemetry=$(SparPageTelemetry)" />
-      <FileWrites Include="$(SparClientInventory);$(SparClientStamp);$(SparTrayIconFile)" />
+      <FileWrites Include="$(SparClientInventory);$(SparClientStamp);$(SparTrayIconFile);$(SparRegistrationFile)" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(SparClientInventory)" Lines="@(_SparClientInventoryLine)"
@@ -715,6 +717,7 @@
     <!-- The package's files change only when their content does, so they cannot be Outputs; a deleted one reruns the step. -->
     <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparClientDirectory)package.json')" />
     <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparTrayIconFile)')" />
+    <Delete Files="$(SparClientStamp)" Condition="!Exists('$(SparRegistrationFile)')" />
   </Target>
 
   <Target Name="SparClient"
@@ -736,7 +739,8 @@
                 SdkVersion="$(SparClientVersion)"
                 ProjectFile="$(MSBuildProjectFullPath)"
                 PageTelemetry="$(SparPageTelemetry)"
-                TrayIconFile="$(SparTrayIconFile)" />
+                TrayIconFile="$(SparTrayIconFile)"
+                RegistrationFile="$(SparRegistrationFile)" />
 
     <Touch Files="$(SparClientStamp)" AlwaysCreate="true" />
   </Target>
@@ -984,15 +988,21 @@
     The app's icon (decision "M4a's decide-first questions", item 2): SparAppIcon, a square PNG of at least 256 px,
     relative to the project. The SparAppIcon task checks it (SPAR131) and makes obj/…/spar/app.ico, which becomes the
     executable's icon through ApplicationIcon, in every variant, so Debug runs show it too. An app sets one of the two;
-    ApplicationIcon alone keeps working as in any .NET app. The stamp records the run: the icon is written only when it
-    changes, so its own time cannot say the step is current.
+    ApplicationIcon alone keeps working as in any .NET app. An app that runs on Linux also gets obj/…/spar/app-icon-256.png,
+    embedded as Spar.AppIcon, which the bare executable's own registration writes into the user's icon theme for its
+    desktop file (docs/app-model.md 3.25); a Windows executable (a win-* runtime identifier) carries none. The stamp
+    records the run: the icons are written only when they change, so their own times cannot say the step is current.
   -->
   <PropertyGroup Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != ''">
     <_SparOwnApplicationIcon>$(ApplicationIcon)</_SparOwnApplicationIcon>
     <SparAppIconFile>$(IntermediateOutputPath)spar\app.ico</SparAppIconFile>
     <ApplicationIcon>$(SparAppIconFile)</ApplicationIcon>
     <_SparAppIconPath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(SparAppIcon)'))))</_SparAppIconPath>
-    <_SparAppIconStamp>$(IntermediateOutputPath)spar\app-icon.stamp</_SparAppIconStamp>
+    <_SparAppIconStamp>$(IntermediateOutputPath)spar\app-icon.2.stamp</_SparAppIconStamp>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != '' and '$(SparTargetsLinux)' == 'true' and !$(RuntimeIdentifier.StartsWith('win'))">
+    <SparAppIconPng>$(IntermediateOutputPath)spar\app-icon-256.png</SparAppIconPng>
   </PropertyGroup>
 
   <UsingTask TaskName="Spar.Sdk.Tasks.SparAppIcon" AssemblyFile="$(SparTasksAssembly)"
@@ -1012,10 +1022,17 @@
           Condition="'$(SparIsApp)' == 'true' and '$(SparAppIcon)' != ''"
           Inputs="$(_SparAppIconPath);$(SparTasksAssembly)"
           Outputs="$(_SparAppIconStamp)">
-    <SparAppIcon Icon="$(SparAppIcon)" IconFile="$(SparAppIconFile)" />
+    <SparAppIcon Icon="$(SparAppIcon)" IconFile="$(SparAppIconFile)" PngFile="$(SparAppIconPng)" />
     <Touch Files="$(_SparAppIconStamp)" AlwaysCreate="true" />
     <ItemGroup>
-      <FileWrites Include="$(SparAppIconFile);$(_SparAppIconStamp)" />
+      <FileWrites Include="$(SparAppIconFile);$(_SparAppIconStamp);$(SparAppIconPng)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The Linux PNG into the app's assembly; outside SparAppIcon, which an unchanged icon skips. -->
+  <Target Name="SparEmbedAppIcon" Condition="'$(SparAppIconPng)' != ''">
+    <ItemGroup>
+      <EmbeddedResource Include="$(SparAppIconPng)" LogicalName="Spar.AppIcon" WithCulture="false" Type="Non-Resx" />
     </ItemGroup>
   </Target>
 
@@ -1030,7 +1047,7 @@
   -->
   <Target Name="SparBuildSteps"
           BeforeTargets="PrepareResources"
-          DependsOnTargets="SparCheckAppId;SparAppIcon;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparEmbedTrayIcon;SparFrontend;SparEmbedFrontend"
+          DependsOnTargets="SparCheckAppId;SparAppIcon;SparEmbedAppIcon;SparClient;SparCheckContractSnapshot;SparDevtoolsContracts;SparEmbedTrayIcon;SparFrontend;SparEmbedFrontend"
           Condition="'$(SparIsApp)' == 'true' and '$(DesignTimeBuild)' != 'true'" />
 
   <!--

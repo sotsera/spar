@@ -1,0 +1,544 @@
+=== Verbose logging started: 12/4/2026  22:47:48  Build type: SHIP UNICODE 5.00.10011.00  Calling process: C:\Windows\system32\msiexec.exe ===
+MSI (c) (AC:48) [22:47:48:416]: Resetting cached policy values
+MSI (c) (AC:48) [22:47:48:416]: Machine policy value 'Debug' is 0
+MSI (c) (AC:48) [22:47:48:416]: ******* RunEngine:
+           ******* Product: C:\spar\in\RegProbe.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (c) (AC:48) [22:47:48:416]: Client-side and UI is none or basic: Running entire install on the server.
+MSI (c) (AC:48) [22:47:48:416]: Grabbed execution mutex.
+MSI (c) (AC:48) [22:47:48:428]: Cloaking enabled.
+MSI (c) (AC:48) [22:47:48:428]: Attempting to enable all disabled privileges before calling Install on Server
+MSI (c) (AC:48) [22:47:48:432]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (BC:18) [22:47:48:433]: Running installation inside multi-package transaction C:\spar\in\RegProbe.msi
+MSI (s) (BC:18) [22:47:48:433]: Grabbed execution mutex.
+MSI (s) (BC:BC) [22:47:48:433]: Resetting cached policy values
+MSI (s) (BC:BC) [22:47:48:433]: Machine policy value 'Debug' is 0
+MSI (s) (BC:BC) [22:47:48:433]: ******* RunEngine:
+           ******* Product: C:\spar\in\RegProbe.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (s) (BC:BC) [22:47:48:433]: Machine policy value 'DisableUserInstalls' is 0
+MSI (s) (BC:BC) [22:47:48:433]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (BC:BC) [22:47:48:433]: SRSetRestorePoint skipped for this transaction.
+MSI (s) (BC:BC) [22:47:48:433]: MSCOREE not loaded loading copy from system32
+MSI (s) (BC:BC) [22:47:48:448]: End dialog not enabled
+MSI (s) (BC:BC) [22:47:48:448]: Original package ==> C:\spar\in\RegProbe.msi
+MSI (s) (BC:BC) [22:47:48:448]: Package we're running from ==> C:\Windows\Installer\124fb.msi
+MSI (s) (BC:BC) [22:47:48:448]: APPCOMPAT: Uninstall Flags override found.
+MSI (s) (BC:BC) [22:47:48:448]: APPCOMPAT: Uninstall VersionNT override found.
+MSI (s) (BC:BC) [22:47:48:448]: APPCOMPAT: Uninstall ServicePackLevel override found.
+MSI (s) (BC:BC) [22:47:48:448]: APPCOMPAT: looking for appcompat database entry with ProductCode '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}'.
+MSI (s) (BC:BC) [22:47:48:448]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'DisablePatch' is 0
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'AllowLockdownPatch' is 0
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'DisableMsi' is 0
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:495]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:495]: Product {FEAE9682-88F0-4ADD-83BC-C7B04D18C788} is not managed.
+MSI (s) (BC:BC) [22:47:48:495]: Running product '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}' with user privileges: It's not assigned.
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'DisableLUAPatching' is 0
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'DisableFlyWeightPatching' is 0
+MSI (s) (BC:BC) [22:47:48:495]: APPCOMPAT: looking for appcompat database entry with ProductCode '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}'.
+MSI (s) (BC:BC) [22:47:48:495]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (BC:BC) [22:47:48:495]: Transforms are not secure.
+MSI (s) (BC:BC) [22:47:48:495]: Note: 1: 2205 2:  3: Control 
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Adding MsiLogFileLocation property. Its value is 'C:\spar\out\uninstall.log'.
+MSI (s) (BC:BC) [22:47:48:495]: Command Line: REMOVE=ALL CURRENTDIRECTORY=C:\Windows\system32 CLIENTUILEVEL=3 CLIENTPROCESSID=8620 
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Adding PackageCode property. Its value is '{24A8988F-2FB2-4850-A8CF-D3F7FED6E455}'.
+MSI (s) (BC:BC) [22:47:48:495]: Product Code passed to Engine.Initialize:           '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}'
+MSI (s) (BC:BC) [22:47:48:495]: Product Code from property table before transforms: '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}'
+MSI (s) (BC:BC) [22:47:48:495]: Product Code from property table after transforms:  '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}'
+MSI (s) (BC:BC) [22:47:48:495]: Product registered: entering maintenance mode
+MSI (s) (BC:BC) [22:47:48:495]: Determined that existing product (either this product or the product being upgraded with a patch) is installed per-user.
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Adding MSIINTERNALINSTALLEDPERUSER property. Its value is '1'.
+MSI (s) (BC:BC) [22:47:48:495]: Determined that existing product (either this product or the product being upgraded with a patch) is a dual mode package installed in per-user mode.
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'.
+MSI (s) (BC:BC) [22:47:48:495]: Product {FEAE9682-88F0-4ADD-83BC-C7B04D18C788} is not managed.
+MSI (s) (BC:BC) [22:47:48:495]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:495]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:495]: MSI_LUA: Package is a dual mode package and is being installed in Per-User mode. No elevation is required.
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Adding ProductState property. Its value is '5'.
+MSI (s) (BC:BC) [22:47:48:495]: PROPERTY CHANGE: Adding ProductToBeRegistered property. Its value is '1'.
+MSI (s) (BC:BC) [22:47:48:511]: Entering CMsiConfigurationManager::SetLastUsedSource.
+MSI (s) (BC:BC) [22:47:48:512]: Specifed source is already in a list.
+MSI (s) (BC:BC) [22:47:48:512]: User policy value 'SearchOrder' is 'nmu'
+MSI (s) (BC:BC) [22:47:48:512]: Machine policy value 'DisableBrowse' is 0
+MSI (s) (BC:BC) [22:47:48:512]: Machine policy value 'AllowLockdownBrowse' is 0
+MSI (s) (BC:BC) [22:47:48:512]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:512]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:512]: Product {FEAE9682-88F0-4ADD-83BC-C7B04D18C788} is not managed.
+MSI (s) (BC:BC) [22:47:48:512]: Running product '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}' with user privileges: It's not assigned.
+MSI (s) (BC:BC) [22:47:48:512]: Adding new sources is allowed.
+MSI (s) (BC:BC) [22:47:48:512]: Package name retrieved from configuration data: 'RegProbe.msi'
+MSI (s) (BC:BC) [22:47:48:512]: Note: 1: 2205 2:  3: Error 
+MSI (s) (BC:BC) [22:47:48:512]: Note: 1: 2262 2: AdminProperties 3: -2147287038 
+MSI (s) (BC:BC) [22:47:48:512]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:512]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:512]: Product {FEAE9682-88F0-4ADD-83BC-C7B04D18C788} is not managed.
+MSI (s) (BC:BC) [22:47:48:512]: Running product '{FEAE9682-88F0-4ADD-83BC-C7B04D18C788}' with user privileges: It's not assigned.
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding REMOVE property. Its value is 'ALL'.
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding CURRENTDIRECTORY property. Its value is 'C:\Windows\system32'.
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding CLIENTUILEVEL property. Its value is '3'.
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding CLIENTPROCESSID property. Its value is '8620'.
+MSI (s) (BC:BC) [22:47:48:512]: Machine policy value 'DisableAutomaticApplicationShutdown' is 0
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding MsiRestartManagerSessionKey property. Its value is 'e974559cd08ce140a889701e77b95f06'.
+MSI (s) (BC:BC) [22:47:48:512]: RESTART MANAGER: Session opened.
+MSI (s) (BC:BC) [22:47:48:512]: TRANSFORMS property is now: 
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding PRODUCTLANGUAGE property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:512]: PROPERTY CHANGE: Adding VersionDatabase property. Its value is '500'.
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Favorites
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Network Shortcuts
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Documents
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Printer Shortcuts
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Recent
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\SendTo
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Templates
+MSI (s) (BC:BC) [22:47:48:544]: SHELL32::SHGetFolderPath returned: C:\ProgramData
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Local
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Pictures
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\Desktop
+MSI (s) (BC:BC) [22:47:48:558]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (BC:BC) [22:47:48:574]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (BC:BC) [22:47:48:575]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs
+MSI (s) (BC:BC) [22:47:48:575]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu
+MSI (s) (BC:BC) [22:47:48:575]: SHELL32::SHGetFolderPath returned: C:\Users\Public\Desktop
+MSI (s) (BC:BC) [22:47:48:575]: SHELL32::SHGetFolderPath returned: C:\Windows\Fonts
+MSI (s) (BC:BC) [22:47:48:575]: Note: 1: 2898 2: MS Sans Serif 3: MS Sans Serif 4: 0 5: 16 
+MSI (s) (BC:BC) [22:47:48:621]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (BC:BC) [22:47:48:621]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (BC:BC) [22:47:48:621]: PROPERTY CHANGE: Adding Installed property. Its value is '00:00:00'.
+MSI (s) (BC:BC) [22:47:48:621]: PROPERTY CHANGE: Adding DATABASE property. Its value is 'C:\Windows\Installer\124fb.msi'.
+MSI (s) (BC:BC) [22:47:48:621]: PROPERTY CHANGE: Adding OriginalDatabase property. Its value is 'C:\spar\in\RegProbe.msi'.
+MSI (s) (BC:BC) [22:47:48:621]: Machine policy value 'MsiDisableEmbeddedUI' is 0
+MSI (s) (BC:BC) [22:47:48:621]: EEUI - Disabling MsiEmbeddedUI for service because it's not a quiet/basic install
+MSI (s) (BC:BC) [22:47:48:622]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (BC:BC) [22:47:48:622]: Machine policy value 'DisableRollback' is 0
+MSI (s) (BC:BC) [22:47:48:622]: User policy value 'DisableRollback' is 0
+MSI (s) (BC:BC) [22:47:48:622]: PROPERTY CHANGE: Adding UILevel property. Its value is '2'.
+=== Logging started: 12/4/2026  22:47:48 ===
+MSI (s) (BC:BC) [22:47:48:623]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (BC:BC) [22:47:48:623]: PROPERTY CHANGE: Adding Preselected property. Its value is '1'.
+MSI (s) (BC:BC) [22:47:48:623]: APPCOMPAT: [DetectVersionLaunchCondition] Launch condition already passes.
+MSI (s) (BC:BC) [22:47:48:623]: PROPERTY CHANGE: Adding ACTION property. Its value is 'INSTALL'.
+MSI (s) (BC:BC) [22:47:48:623]: Doing action: INSTALL
+MSI (s) (BC:BC) [22:47:48:623]: Note: 1: 2205 2:  3: ActionText 
+Action start 22:47:48: INSTALL.
+MSI (s) (BC:BC) [22:47:48:623]: Running ExecuteSequence
+MSI (s) (BC:BC) [22:47:48:623]: Doing action: FindRelatedProducts
+MSI (s) (BC:BC) [22:47:48:623]: Note: 1: 2205 2:  3: ActionText 
+MSI (s) (BC:BC) [22:47:48:623]: Skipping FindRelatedProducts action: not run in maintenance mode
+Action start 22:47:48: FindRelatedProducts.
+MSI (s) (BC:BC) [22:47:48:623]: Doing action: LaunchConditions
+MSI (s) (BC:BC) [22:47:48:623]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: FindRelatedProducts. Return value 0.
+Action start 22:47:48: LaunchConditions.
+MSI (s) (BC:BC) [22:47:48:623]: Doing action: ValidateProductID
+MSI (s) (BC:BC) [22:47:48:623]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: LaunchConditions. Return value 1.
+Action start 22:47:48: ValidateProductID.
+MSI (s) (BC:BC) [22:47:48:632]: Doing action: CostInitialize
+MSI (s) (BC:BC) [22:47:48:632]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: ValidateProductID. Return value 1.
+MSI (s) (BC:BC) [22:47:48:632]: Machine policy value 'MaxPatchCacheSize' is 10
+MSI (s) (BC:BC) [22:47:48:634]: PROPERTY CHANGE: Adding ROOTDRIVE property. Its value is 'C:\'.
+MSI (s) (BC:BC) [22:47:48:634]: PROPERTY CHANGE: Adding CostingComplete property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: MsiPatchHeaders 
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: __MsiPatchFileList 
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2228 2:  3: PatchPackage 4: SELECT `DiskId`, `PatchId`, `LastSequence` FROM `Media`, `PatchPackage` WHERE `Media`.`DiskId`=`PatchPackage`.`Media_` ORDER BY `DiskId`  
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: Patch 
+Action start 22:47:48: CostInitialize.
+MSI (s) (BC:BC) [22:47:48:634]: Doing action: FileCost
+MSI (s) (BC:BC) [22:47:48:634]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: CostInitialize. Return value 1.
+MSI (s) (BC:BC) [22:47:48:636]: Note: 1: 2205 2:  3: MsiAssembly 
+MSI (s) (BC:BC) [22:47:48:636]: Note: 1: 2205 2:  3: Class 
+MSI (s) (BC:BC) [22:47:48:636]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (BC:BC) [22:47:48:636]: Note: 1: 2205 2:  3: TypeLib 
+Action start 22:47:48: FileCost.
+MSI (s) (BC:BC) [22:47:48:636]: Doing action: CostFinalize
+MSI (s) (BC:BC) [22:47:48:636]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: FileCost. Return value 1.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding OutOfDiskSpace property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding OutOfNoRbDiskSpace property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceAvailable property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceRequired property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceRemaining property. Its value is '0'.
+MSI (s) (BC:BC) [22:47:48:639]: Note: 1: 2205 2:  3: MsiAssembly 
+MSI (s) (BC:BC) [22:47:48:639]: Note: 1: 2228 2:  3: MsiAssembly 4:  SELECT `MsiAssembly`.`Attributes`, `MsiAssembly`.`File_Application`, `MsiAssembly`.`File_Manifest`,  `Component`.`KeyPath` FROM `MsiAssembly`, `Component` WHERE  `MsiAssembly`.`Component_` = `Component`.`Component` AND `MsiAssembly`.`Component_` = ? 
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding INSTALLFOLDER property. Its value is 'C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe'.
+MSI (s) (BC:BC) [22:47:48:639]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (BC:BC) [22:47:48:639]: Note: 1: 2205 2:  3: Condition 
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding TARGETDIR property. Its value is 'C:\'.
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Modifying INSTALLFOLDER property. Its current value is 'C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe'. Its new value: 'C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe\'.
+MSI (s) (BC:BC) [22:47:48:639]: Target path resolution complete. Dumping Directory table...
+MSI (s) (BC:BC) [22:47:48:639]: Note: target paths subject to change (via custom actions or browsing)
+MSI (s) (BC:BC) [22:47:48:639]: Dir (target): Key: TARGETDIR	, Object: C:\
+MSI (s) (BC:BC) [22:47:48:639]: Dir (target): Key: WindowsFolder	, Object: C:\Windows\
+MSI (s) (BC:BC) [22:47:48:639]: Dir (target): Key: ProgramMenuFolder	, Object: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+MSI (s) (BC:BC) [22:47:48:639]: Dir (target): Key: ProgramFiles64Folder	, Object: C:\Users\WDAGUtilityAccount\AppData\Local\Programs\
+MSI (s) (BC:BC) [22:47:48:639]: Dir (target): Key: INSTALLFOLDER	, Object: C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe\
+MSI (s) (BC:BC) [22:47:48:639]: PROPERTY CHANGE: Adding INSTALLLEVEL property. Its value is '1'.
+Action start 22:47:48: CostFinalize.
+MSI (s) (BC:BC) [22:47:48:641]: Doing action: MigrateFeatureStates
+MSI (s) (BC:BC) [22:47:48:641]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: CostFinalize. Return value 1.
+MSI (s) (BC:BC) [22:47:48:643]: Skipping MigrateFeatureStates action: not run in maintenance mode
+Action start 22:47:48: MigrateFeatureStates.
+MSI (s) (BC:BC) [22:47:48:643]: Doing action: InstallValidate
+MSI (s) (BC:BC) [22:47:48:643]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: MigrateFeatureStates. Return value 0.
+MSI (s) (BC:BC) [22:47:48:645]: PROPERTY CHANGE: Deleting MsiRestartManagerSessionKey property. Its current value is 'e974559cd08ce140a889701e77b95f06'.
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: Dialog 
+MSI (s) (BC:BC) [22:47:48:645]: Feature: Main; Installed: Local;   Request: Absent;   Action: Absent
+MSI (s) (BC:BC) [22:47:48:645]: Component: ProbeExe; Installed: Local;   Request: Absent;   Action: Absent
+MSI (s) (BC:BC) [22:47:48:645]: Component: ProbePng; Installed: Local;   Request: Absent;   Action: Absent
+MSI (s) (BC:BC) [22:47:48:645]: Component: __ProbeExe65; Installed: Null;   Request: Absent;   Action: Absent
+MSI (s) (BC:BC) [22:47:48:645]: Component: __ProbeExe66; Installed: Null;   Request: Absent;   Action: Absent
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: BindImage 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: ProgId 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: PublishComponent 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: SelfReg 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: Font 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: Class 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: Icon 
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: TypeLib 
+Action start 22:47:48: InstallValidate.
+MSI (s) (BC:BC) [22:47:48:645]: Note: 1: 2205 2:  3: _RemoveFilePath 
+MSI (s) (BC:BC) [22:47:48:647]: PROPERTY CHANGE: Modifying CostingComplete property. Its current value is '0'. Its new value: '1'.
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: BindImage 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: ProgId 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: PublishComponent 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: SelfReg 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: Font 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: Class 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: Icon 
+MSI (s) (BC:BC) [22:47:48:647]: Note: 1: 2205 2:  3: TypeLib 
+MSI (s) (BC:BC) [22:47:48:649]: Note: 1: 2727 2:  
+MSI (s) (BC:BC) [22:47:48:649]: Note: 1: 2205 2:  3: FilesInUse 
+MSI (s) (BC:BC) [22:47:48:654]: Note: 1: 2727 2:  
+MSI (s) (BC:BC) [22:47:48:656]: Doing action: RemoveExistingProducts
+MSI (s) (BC:BC) [22:47:48:656]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: InstallValidate. Return value 1.
+MSI (s) (BC:BC) [22:47:48:658]: Skipping RemoveExistingProducts action: current configuration is maintenance mode or an uninstall
+Action start 22:47:48: RemoveExistingProducts.
+MSI (s) (BC:BC) [22:47:48:658]: Doing action: InstallInitialize
+MSI (s) (BC:BC) [22:47:48:658]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RemoveExistingProducts. Return value 0.
+MSI (s) (BC:BC) [22:47:48:660]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:660]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (BC:BC) [22:47:48:660]: BeginTransaction: Locking Server
+MSI (s) (BC:BC) [22:47:48:660]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (BC:BC) [22:47:48:660]: SRSetRestorePoint skipped for this transaction.
+MSI (s) (BC:BC) [22:47:48:660]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (BC:BC) [22:47:48:660]: Server not locked: locking for product {FEAE9682-88F0-4ADD-83BC-C7B04D18C788}
+MSI (s) (BC:BC) [22:47:48:668]: Note: 1: 2205 2:  3: ActionText 
+MSI (s) (BC:BC) [22:47:48:668]: Note: 1: 2205 2:  3: ActionText 
+MSI (s) (BC:BC) [22:47:48:670]: Note: 1: 2205 2:  3: ActionText 
+Action start 22:47:48: InstallInitialize.
+MSI (s) (BC:BC) [22:47:48:672]: PROPERTY CHANGE: Deleting ProductToBeRegistered property. Its current value is '1'.
+MSI (s) (BC:BC) [22:47:48:674]: Note: 1: 2205 2:  3: Icon 
+MSI (s) (BC:BC) [22:47:48:674]: Note: 1: 2228 2:  3: Icon 4: SELECT `Name`, `Data` FROM `Icon` 
+MSI (s) (BC:BC) [22:47:48:674]: Doing action: ProcessComponents
+MSI (s) (BC:BC) [22:47:48:674]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: InstallInitialize. Return value 1.
+Action start 22:47:48: ProcessComponents.
+MSI (s) (BC:BC) [22:47:48:678]: Doing action: UnpublishFeatures
+MSI (s) (BC:BC) [22:47:48:678]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: ProcessComponents. Return value 1.
+Action start 22:47:48: UnpublishFeatures.
+MSI (s) (BC:BC) [22:47:48:681]: Doing action: RemoveRegistryValues
+MSI (s) (BC:BC) [22:47:48:681]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: UnpublishFeatures. Return value 1.
+Action start 22:47:48: RemoveRegistryValues.
+MSI (s) (BC:BC) [22:47:48:684]: Doing action: RemoveShortcuts
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RemoveRegistryValues. Return value 1.
+Action start 22:47:48: RemoveShortcuts.
+MSI (s) (BC:BC) [22:47:48:684]: Doing action: RemoveFiles
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RemoveShortcuts. Return value 1.
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: RemoveFile 
+Action start 22:47:48: RemoveFiles.
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: RemoveFile 
+MSI (s) (BC:BC) [22:47:48:684]: Doing action: RemoveFolders
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RemoveFiles. Return value 0.
+Action start 22:47:48: RemoveFolders.
+MSI (s) (BC:BC) [22:47:48:684]: Doing action: CreateFolders
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RemoveFolders. Return value 0.
+Action start 22:47:48: CreateFolders.
+MSI (s) (BC:BC) [22:47:48:684]: Doing action: InstallFiles
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: CreateFolders. Return value 0.
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2228 2:  3: Patch 4: SELECT `Patch`.`File_`, `Patch`.`Header`, `Patch`.`Attributes`, `Patch`.`Sequence`, `Patch`.`StreamRef_` FROM `Patch` WHERE `Patch`.`File_` = ? AND `Patch`.`#_MsiActive`=? ORDER BY `Patch`.`Sequence` 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: Error 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1302 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: MsiSFCBypass 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2228 2:  3: MsiSFCBypass 4: SELECT `File_` FROM `MsiSFCBypass` WHERE `File_` = ? 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2205 2:  3: MsiPatchHeaders 
+MSI (s) (BC:BC) [22:47:48:684]: Note: 1: 2228 2:  3: MsiPatchHeaders 4: SELECT `Header` FROM `MsiPatchHeaders` WHERE `StreamRef` = ? 
+Action start 22:47:48: InstallFiles.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: CreateShortcuts
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: InstallFiles. Return value 1.
+Action start 22:47:48: CreateShortcuts.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: WriteRegistryValues
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: CreateShortcuts. Return value 1.
+Action start 22:47:48: WriteRegistryValues.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: RegisterUser
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: WriteRegistryValues. Return value 1.
+Action start 22:47:48: RegisterUser.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: RegisterProduct
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RegisterUser. Return value 0.
+Action start 22:47:48: RegisterProduct.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: PublishFeatures
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: RegisterProduct. Return value 1.
+Action start 22:47:48: PublishFeatures.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: PublishProduct
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: PublishFeatures. Return value 1.
+Action start 22:47:48: PublishProduct.
+MSI (s) (BC:BC) [22:47:48:700]: Doing action: InstallFinalize
+MSI (s) (BC:BC) [22:47:48:700]: Note: 1: 2205 2:  3: ActionText 
+Action ended 22:47:48: PublishProduct. Return value 1.
+MSI (s) (BC:BC) [22:47:48:700]: Running Script: C:\Windows\Installer\MSI853B.tmp
+MSI (s) (BC:BC) [22:47:48:700]: PROPERTY CHANGE: Adding UpdateStarted property. Its value is '1'.
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (BC:BC) [22:47:48:715]: Machine policy value 'DisableRollback' is 0
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: Header(Signature=1397708873,Version=500,Timestamp=1568978425,LangId=0,Platform=589824,ScriptType=1,ScriptMajorVersion=21,ScriptMinorVersion=4,ScriptAttributes=0)
+Action start 22:47:48: InstallFinalize.
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: ProductInfo(ProductKey={FEAE9682-88F0-4ADD-83BC-C7B04D18C788},ProductName=RegProbe,PackageName=RegProbe.msi,Language=0,Version=16777216,Assignment=0,ObsoleteArg=0,,,PackageCode={24A8988F-2FB2-4850-A8CF-D3F7FED6E455},,,InstanceType=0,LUASetting=0,RemoteURTInstalls=0,ProductDeploymentFlags=6)
+MSI (s) (BC:BC) [22:47:48:715]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming
+MSI (s) (BC:BC) [22:47:48:715]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming
+MSI (s) (BC:BC) [22:47:48:715]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: DialogInfo(Type=0,Argument=0)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: DialogInfo(Type=1,Argument=RegProbe)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: RollbackInfo(,RollbackAction=Rollback,RollbackDescription=Rolling back action: [1],,CleanupAction=RollbackCleanup,CleanupDescription=Removing backup files File: [1],)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: SetBaseline(Baseline=0,)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: SetBaseline(Baseline=1,)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: ActionStart(Name=InstallInitialize,,)
+MSI (s) (BC:BC) [22:47:48:715]: Executing op: ProductUnregister(UpgradeCode={0C7A3E52-1B9D-4F6E-8A2C-3D4E5F6A7B8C})
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 1402 2: UNKNOWN\Products\2869EAEF0F88DDA438CB7C0BD4817C88\Transforms 3: 2 
+MSI (s) (BC:BC) [22:47:48:715]: Note: 1: 1402 2: UNKNOWN\Products\2869EAEF0F88DDA438CB7C0BD4817C88\Transforms 3: 2 
+MSI (s) (BC:BC) [22:47:48:715]: Scheduling file 'C:\Windows\Installer\124fb.msi' for deletion during post-install cleanup (not post-reboot).
+MSI (s) (BC:BC) [22:47:48:731]: Note: 1: 1402 2: UNKNOWN\Products\2869EAEF0F88DDA438CB7C0BD4817C88\Usage 3: 2 
+MSI (s) (BC:BC) [22:47:48:733]: Executing op: ProductCPDisplayInfoUnregister()
+MSI (s) (BC:BC) [22:47:48:733]: Executing op: ProductUnpublish(PackageKey={24A8988F-2FB2-4850-A8CF-D3F7FED6E455})
+MSI (s) (BC:BC) [22:47:48:736]: Executing op: UpgradeCodeUnpublish(UpgradeCode={0C7A3E52-1B9D-4F6E-8A2C-3D4E5F6A7B8C})
+MSI (s) (BC:BC) [22:47:48:736]: Executing op: ProductUnpublishClient(,,)
+MSI (s) (BC:BC) [22:47:48:736]: Note: 1: 1402 2: UNKNOWN\Installer\Products\2869EAEF0F88DDA438CB7C0BD4817C88 3: 2 
+MSI (s) (BC:BC) [22:47:48:736]: Executing op: SourceListUnpublish(,)
+MSI (s) (BC:BC) [22:47:48:736]: Note: 1: 1402 2: UNKNOWN\Installer\Products\2869EAEF0F88DDA438CB7C0BD4817C88\SourceList 3: 2 
+MSI (s) (BC:BC) [22:47:48:736]: Executing op: ActionStart(Name=ProcessComponents,Description=Updating component registration,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ProgressTotal(Total=2,Type=1,ByteEquivalent=24000)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: UnregisterSharedComponentProvider(Component={6C2D3E4F-5A6B-4C7D-9E8F-0A1B2C3D4E5F},ProductCode={FEAE9682-88F0-4ADD-83BC-C7B04D18C788})
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ComponentUnregister(ComponentId={6C2D3E4F-5A6B-4C7D-9E8F-0A1B2C3D4E5F},,BinaryType=1,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: UnregisterSharedComponentProvider(Component={5B1C2D3E-4F5A-4B6C-8D7E-9F0A1B2C3D4E},ProductCode={FEAE9682-88F0-4ADD-83BC-C7B04D18C788})
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ComponentUnregister(ComponentId={5B1C2D3E-4F5A-4B6C-8D7E-9F0A1B2C3D4E},,BinaryType=1,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ActionStart(Name=UnpublishFeatures,Description=Unpublishing Product Features Feature: [1],)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: FeatureUnpublish(Feature=Main,,Absent=2,Component=Op=jJc+]Y@}`gc+?i_^Fa7%@E0JP8@.l5K&P0J0A)
+MSI (s) (BC:BC) [22:47:48:737]: Note: 1: 1402 2: UNKNOWN\Installer\Features\2869EAEF0F88DDA438CB7C0BD4817C88 3: 2 
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ActionStart(Name=RemoveRegistryValues,Description=Removing system registry values Key: [1], Name: [2],)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: ProgressTotal(Total=11,Type=1,ByteEquivalent=13200)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\sparreg,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegRemoveValue(,Value=URL:RegProbe,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegRemoveValue(Name=URL Protocol,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\sparreg\shell\open\command,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegRemoveValue(,Value="[#RegProbeExe]" "%1",)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\.sparreg\OpenWithProgids,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegRemoveValue(Name=com.example.RegProbe.sparreg,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\com.example.RegProbe.sparreg,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:737]: Executing op: RegRemoveValue(,Value=RegProbe file,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(Name=AppUserModelID,Value=com.example.RegProbe,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\com.example.RegProbe.sparreg\shell\open\command,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(,Value="[#RegProbeExe]" "%1",)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\AppUserModelId\com.example.RegProbe,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(Name=DisplayName,Value=RegProbe,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(Name=IconUri,Value=[#RegProbePng],)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(Name=CustomActivator,Value={4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B},)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegOpenKey(Root=-1,Key=Software\Classes\CLSID\{4E8F2B61-9C3A-4D5E-8A7B-1C2D3E4F5A6B}\LocalServer32,,BinaryType=1,,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: RegRemoveValue(,Value="[#RegProbeExe]" -ToastActivated,)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: ActionStart(Name=RemoveShortcuts,Description=Removing shortcuts Shortcut: [1],)
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: SetTargetFolder(Folder=2)
+MSI (s) (BC:BC) [22:47:48:747]: SHELL32::SHGetFolderPath returned: C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs
+MSI (s) (BC:BC) [22:47:48:747]: Executing op: ShortcutRemove(Name=RegProbe)
+MSI (s) (BC:BC) [22:47:48:828]: Verifying accessibility of file: RegProbe.lnk
+MSI (s) (BC:BC) [22:47:48:828]: Using source file security for destination.
+MSI (s) (BC:BC) [22:47:48:828]: Note: 1: 2318 2: C:\Config.Msi\124fe.rbf 
+MSI (s) (BC:BC) [22:47:49:083]: Executing op: ActionStart(Name=RemoveFiles,Description=Removing files File: [1], Directory: [9],)
+MSI (s) (BC:BC) [22:47:49:085]: Executing op: ProgressTotal(Total=2,Type=1,ByteEquivalent=175000)
+MSI (s) (BC:BC) [22:47:49:085]: Executing op: SetTargetFolder(Folder=C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe\)
+MSI (s) (BC:BC) [22:47:49:085]: Executing op: FileRemove(,FileName=RegProbe.png,,ComponentId={5B1C2D3E-4F5A-4B6C-8D7E-9F0A1B2C3D4E})
+MSI (s) (BC:BC) [22:47:49:085]: Verifying accessibility of file: RegProbe.png
+MSI (s) (BC:BC) [22:47:49:087]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:49:087]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:49:087]: Executing op: FileRemove(,FileName=RegProbe.exe,,ComponentId={6C2D3E4F-5A6B-4C7D-9E8F-0A1B2C3D4E5F})
+MSI (s) (BC:BC) [22:47:49:089]: Verifying accessibility of file: RegProbe.exe
+MSI (s) (BC:BC) [22:47:49:089]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: ActionStart(Name=PublishProduct,Description=Publishing product information,)
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: CleanupConfigData()
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: RegisterPatchOrder(Continue=0,SequenceType=0,Remove=1)
+MSI (s) (BC:BC) [22:47:49:089]: Note: 1: 1402 2: UNKNOWN\Installer\Products\2869EAEF0F88DDA438CB7C0BD4817C88\Patches 3: 2 
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: RegisterPatchOrder(Continue=0,SequenceType=1,Remove=1)
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: CleanupConfigData(RemovingProduct=1)
+MSI (s) (BC:BC) [22:47:49:089]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\UserData\<guest SID>\Products\2869EAEF0F88DDA438CB7C0BD4817C88\Patches 3: 2 
+MSI (s) (BC:BC) [22:47:49:089]: Executing op: End(Checksum=0,ProgressTotalHDWord=0,ProgressTotalLDWord=543200)
+MSI (s) (BC:BC) [22:47:49:096]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (BC:BC) [22:47:49:096]: User policy value 'DisableRollback' is 0
+MSI (s) (BC:BC) [22:47:49:096]: Machine policy value 'DisableRollback' is 0
+MSI (s) (BC:BC) [22:47:49:098]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (BC:BC) [22:47:49:100]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:49:105]: Note: 1: 2318 2:  
+MSI (s) (BC:BC) [22:47:49:105]: Note: 1: 1321 2: C:\Config.Msi\ 3: 5 
+MSI (s) (BC:BC) [22:47:49:105]: Note: 1: 2205 2:  3: Error 
+MSI (s) (BC:BC) [22:47:49:105]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 2911 
+DEBUG: Error 2911:  Could not remove the folder C:\Config.Msi\.
+MSI (s) (BC:BC) [22:47:49:107]: Note: 1: 2318 2:  
+The installer has encountered an unexpected error installing this package. This may indicate a problem with this package. The error code is 2911. The arguments are: C:\Config.Msi\, , 
+MSI (s) (BC:BC) [22:47:49:107]: No System Restore sequence number for this installation.
+MSI (s) (BC:BC) [22:47:49:107]: Unlocking Server
+MSI (s) (BC:BC) [22:47:49:109]: PROPERTY CHANGE: Deleting UpdateStarted property. Its current value is '1'.
+Action ended 22:47:49: InstallFinalize. Return value 1.
+Action ended 22:47:49: INSTALL. Return value 1.
+Property(S): MSIINSTALLPERUSER = 1
+Property(S): Manufacturer = Spar spike
+Property(S): ProductCode = {FEAE9682-88F0-4ADD-83BC-C7B04D18C788}
+Property(S): ProductLanguage = 0
+Property(S): ProductName = RegProbe
+Property(S): ProductVersion = 1.0.0
+Property(S): UpgradeCode = {0C7A3E52-1B9D-4F6E-8A2C-3D4E5F6A7B8C}
+Property(S): SecureCustomProperties = WIX_DOWNGRADE_DETECTED;WIX_UPGRADE_DETECTED
+Property(S): INSTALLFOLDER = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\RegProbe\
+Property(S): ProgramFiles64Folder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\
+Property(S): TARGETDIR = C:\
+Property(S): ProgramMenuFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+Property(S): MsiLogFileLocation = C:\spar\out\uninstall.log
+Property(S): PackageCode = {24A8988F-2FB2-4850-A8CF-D3F7FED6E455}
+Property(S): MSIINTERNALINSTALLEDPERUSER = 1
+Property(S): ProductState = 5
+Property(S): REMOVE = ALL
+Property(S): CURRENTDIRECTORY = C:\Windows\system32
+Property(S): CLIENTUILEVEL = 3
+Property(S): CLIENTPROCESSID = 8620
+Property(S): PRODUCTLANGUAGE = 0
+Property(S): VersionDatabase = 500
+Property(S): VersionMsi = 5.00
+Property(S): VersionNT = 603
+Property(S): VersionNT64 = 603
+Property(S): WindowsBuild = 9600
+Property(S): ServicePackLevel = 0
+Property(S): ServicePackLevelMinor = 0
+Property(S): MsiNTProductType = 1
+Property(S): WindowsFolder = C:\Windows\
+Property(S): WindowsVolume = C:\
+Property(S): System64Folder = C:\Windows\system32\
+Property(S): SystemFolder = C:\Windows\SysWOW64\
+Property(S): RemoteAdminTS = 1
+Property(S): TempFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Temp\
+Property(S): ProgramFilesFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\
+Property(S): CommonFilesFolder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\Common\
+Property(S): CommonFiles64Folder = C:\Users\WDAGUtilityAccount\AppData\Local\Programs\Common\
+Property(S): AppDataFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\
+Property(S): FavoritesFolder = C:\Users\WDAGUtilityAccount\Favorites\
+Property(S): NetHoodFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Network Shortcuts\
+Property(S): PersonalFolder = C:\Users\WDAGUtilityAccount\Documents\
+Property(S): PrintHoodFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Printer Shortcuts\
+Property(S): RecentFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Recent\
+Property(S): SendToFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\SendTo\
+Property(S): TemplateFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Templates\
+Property(S): CommonAppDataFolder = C:\ProgramData\
+Property(S): LocalAppDataFolder = C:\Users\WDAGUtilityAccount\AppData\Local\
+Property(S): MyPicturesFolder = C:\Users\WDAGUtilityAccount\Pictures\
+Property(S): AdminToolsFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools\
+Property(S): StartupFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\
+Property(S): StartMenuFolder = C:\Users\WDAGUtilityAccount\AppData\Roaming\Microsoft\Windows\Start Menu\
+Property(S): DesktopFolder = C:\Users\WDAGUtilityAccount\Desktop\
+Property(S): FontsFolder = C:\Windows\Fonts\
+Property(S): GPTSupport = 1
+Property(S): OLEAdvtSupport = 1
+Property(S): ShellAdvtSupport = 1
+Property(S): MsiAMD64 = 6
+Property(S): Msix64 = 6
+Property(S): Intel = 6
+Property(S): PhysicalMemory = 4095
+Property(S): VirtualMemory = 3628
+Property(S): LogonUser = WDAGUtilityAccount
+Property(S): UserSID = <guest SID>
+Property(S): UserLanguageID = 1033
+Property(S): ComputerName = 38786746-8B66-4
+Property(S): SystemLanguageID = 1033
+Property(S): ScreenX = 1024
+Property(S): ScreenY = 768
+Property(S): CaptionHeight = 23
+Property(S): BorderTop = 1
+Property(S): BorderSide = 1
+Property(S): TextHeight = 16
+Property(S): TextInternalLeading = 3
+Property(S): ColorBits = 32
+Property(S): TTCSupport = 1
+Property(S): Time = 22:47:49
+Property(S): Date = 12/4/2026
+Property(S): MsiNetAssemblySupport = 4.8.9221.0
+Property(S): MsiWin32AssemblySupport = 6.3.26100.10021
+Property(S): RedirectedDllSupport = 2
+Property(S): Installed = 00:00:00
+Property(S): DATABASE = C:\Windows\Installer\124fb.msi
+Property(S): OriginalDatabase = C:\spar\in\RegProbe.msi
+Property(S): UILevel = 2
+Property(S): Preselected = 1
+Property(S): ACTION = INSTALL
+Property(S): ROOTDRIVE = C:\
+Property(S): CostingComplete = 1
+Property(S): OutOfDiskSpace = 0
+Property(S): OutOfNoRbDiskSpace = 0
+Property(S): PrimaryVolumeSpaceAvailable = 0
+Property(S): PrimaryVolumeSpaceRequired = 0
+Property(S): PrimaryVolumeSpaceRemaining = 0
+Property(S): INSTALLLEVEL = 1
+MSI (s) (BC:BC) [22:47:49:148]: Note: 1: 1724 
+MSI (s) (BC:BC) [22:47:49:148]: Note: 1: 2205 2:  3: Error 
+MSI (s) (BC:BC) [22:47:49:148]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1724 
+MSI (s) (BC:BC) [22:47:49:148]: Note: 1: 2205 2:  3: Error 
+MSI (s) (BC:BC) [22:47:49:148]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1709 
+MSI (s) (BC:BC) [22:47:49:148]: Product: RegProbe -- Removal completed successfully.
+
+MSI (s) (BC:BC) [22:47:49:148]: Windows Installer removed the product. Product Name: RegProbe. Product Version: 1.0.0. Product Language: 0. Manufacturer: Spar spike. Removal success or error status: 0.
+
+MSI (s) (BC:BC) [22:47:49:148]: Deferring clean up of packages/files, if any exist
+MSI (s) (BC:BC) [22:47:49:148]: MainEngineThread is returning 0
+MSI (s) (BC:18) [22:47:49:158]: RESTART MANAGER: Session closed.
+MSI (s) (BC:18) [22:47:49:158]: No System Restore sequence number for this installation.
+=== Logging stopped: 12/4/2026  22:47:49 ===
+MSI (s) (BC:18) [22:47:49:158]: User policy value 'DisableRollback' is 0
+MSI (s) (BC:18) [22:47:49:158]: Machine policy value 'DisableRollback' is 0
+MSI (s) (BC:18) [22:47:49:158]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (BC:18) [22:47:49:158]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (BC:18) [22:47:49:158]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (BC:18) [22:47:49:158]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (BC:18) [22:47:49:158]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (s) (BC:18) [22:47:49:158]: Post-install cleanup: removing installer file 'C:\Windows\Installer\124fb.msi'
+MSI (c) (AC:48) [22:47:49:158]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (AC:48) [22:47:49:158]: MainEngineThread is returning 0
+=== Verbose logging stopped: 12/4/2026  22:47:49 ===
+

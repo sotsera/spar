@@ -1,0 +1,44 @@
+== 21:51:00 H1 fdo, the probe running, the body clicked
+== 21:51:13 H2 fdo, the probe running, the Open button
+== 21:51:25 H3 fdo, the probe gone, the body clicked
+== 21:51:34 H4 portal (host app), the probe running, the body clicked
+== 21:51:46 H5 portal (host app), the Open button
+== 21:51:58 H6 portal (host app), the probe gone, the body clicked
+== 21:52:07 H7 GNotification on the host, running
+== 21:52:27 F1 the Flatpak's handlers
+Default application for ?x-scheme-handler/sparreg?: com.example.RegProbe.desktop
+Registered applications:
+	com.example.RegProbe.desktop
+Recommended applications:
+	com.example.RegProbe.desktop
+Default application for ?application/x-sparreg?: com.example.RegProbe.desktop
+Registered applications:
+	com.example.RegProbe.desktop
+Recommended applications:
+	com.example.RegProbe.desktop
+com.example.RegProbe.desktop
+uri: file:///home/spar/a.sparreg
+local path: /home/spar/a.sparreg
+unix mount: overlay / overlay rw,relatime,lowerdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1475/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1474/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1471/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1419/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1418/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1417/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1416/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1415/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1414/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1413/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/654/fs,upperdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1476/fs,workdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1476/work
+attributes:
+  standard::content-type: application/x-sparreg
+== 21:52:31 F2 a link opened
+== 21:52:40 F3 a file opened
+== 21:52:49 F3b a link and a file through the Exec desktop file (file forwarding, the document portal)
+Default application for ?x-scheme-handler/sparregexec?: com.example.RegProbe.Exec.desktop
+Registered applications:
+	com.example.RegProbe.Exec.desktop
+Recommended applications:
+	com.example.RegProbe.Exec.desktop
+Default application for ?application/x-sparregexec?: com.example.RegProbe.Exec.desktop
+Registered applications:
+	com.example.RegProbe.Exec.desktop
+Recommended applications:
+	com.example.RegProbe.Exec.desktop
+== 21:53:03 F4 fdo from the sandbox (no talk-name)
+== 21:53:10 F5 portal from the sandbox, running, the body, then the button
+== 21:53:29 F5c portal from the sandbox, the app gone, the body
+== 21:53:48 F6 GNotification from the sandbox, running, the body
+== 21:54:13 F7 GNotification from the sandbox, the app gone, the body
+== 21:54:36 F8 GNotification from the sandbox, the app gone, the button
+== 21:54:59 done

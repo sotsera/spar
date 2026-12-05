@@ -409,7 +409,7 @@ public sealed class SystemServicesBlackBoxTests
     }
 
     /// <summary>The script's output lines, read on a thread of their own so an expectation can time out.</summary>
-    private sealed class OutputLines
+    internal sealed class OutputLines
     {
         private readonly System.Collections.Concurrent.BlockingCollection<string> _lines = [];
         private readonly List<string> _seen = [];
