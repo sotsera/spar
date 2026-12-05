@@ -6,12 +6,17 @@ namespace Spar.Sdk.Tasks;
 
 /// <summary>
 /// The app's icon (decision "M4a's decide-first questions", item 2): <c>SparAppIcon</c>, a square PNG of at least
-/// 256 px, checked and made into the executable's <c>.ico</c>. A file that is missing, not a PNG, not square or too
-/// small fails with SPAR131 naming the property. The icon file is written only when its bytes change.
+/// 256 px, checked and made into the executable's <c>.ico</c>, and for an app that runs on Linux also into the 256 px
+/// PNG the executable embeds for its own registration's desktop file (<c>docs/app-model.md</c> 3.25). A file that is
+/// missing, not a PNG, not square or too small fails with SPAR131 naming the property. Each output is written only when
+/// its bytes change.
 /// </summary>
 [MSBuildMultiThreadableTask]
 public sealed class SparAppIcon : MSBuildTask, IMultiThreadableTask
 {
+    /// <summary>The side of the PNG a Linux executable embeds: the largest size a desktop shows an app's icon at.</summary>
+    public const int LinuxSize = 256;
+
     public SparAppIcon()
         : this(TaskEnvironment.Fallback)
     {
@@ -32,6 +37,9 @@ public sealed class SparAppIcon : MSBuildTask, IMultiThreadableTask
     [Required]
     public string IconFile { get; set; } = "";
 
+    /// <summary>Where the 256 px PNG a Linux executable embeds goes; empty for an app that does not run on Linux.</summary>
+    public string PngFile { get; set; } = "";
+
     public override bool Execute()
     {
         var path = TaskEnvironment.GetAbsolutePath(Icon);
@@ -42,16 +50,38 @@ public sealed class SparAppIcon : MSBuildTask, IMultiThreadableTask
         }
 
         var bytes = Icons.IconFile.Make(image);
-        var target = TaskEnvironment.GetAbsolutePath(IconFile);
-        if (File.Exists(target) && File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
+        if (WriteIfChanged(IconFile, bytes))
+        {
+            Log.LogMessage(MessageImportance.Normal, "Spar: the app's icon, {0} sizes from {1}, in {2} ({3:N0} B).",
+                Icons.IconFile.Sizes.Length, Icon, IconFile, bytes.Length);
+        }
+
+        if (PngFile.Length == 0)
         {
             return true;
         }
 
+        var png = PngWriter.Write(ImageScaler.Shrink(image, LinuxSize, LinuxSize));
+        if (WriteIfChanged(PngFile, png))
+        {
+            Log.LogMessage(MessageImportance.Normal, "Spar: the app's icon for Linux, {0} px from {1}, in {2} ({3:N0} B).",
+                LinuxSize, Icon, PngFile, png.Length);
+        }
+
+        return true;
+    }
+
+    /// <summary>Writes <paramref name="bytes"/> unless the file already holds them; true when it wrote.</summary>
+    private bool WriteIfChanged(string file, byte[] bytes)
+    {
+        var target = TaskEnvironment.GetAbsolutePath(file);
+        if (File.Exists(target) && File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
+        {
+            return false;
+        }
+
         Directory.CreateDirectory(new AbsolutePath(Path.GetDirectoryName(target.Value)!));
         File.WriteAllBytes(target, bytes);
-        Log.LogMessage(MessageImportance.Normal, "Spar: the app's icon, {0} sizes from {1}, in {2} ({3:N0} B).",
-            Icons.IconFile.Sizes.Length, Icon, IconFile, bytes.Length);
         return true;
     }
 

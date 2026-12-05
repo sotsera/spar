@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security;
 using System.Text;
 using Spar.Registration;
@@ -11,12 +12,18 @@ namespace Spar.Linux.Registration;
 /// Spar defines in <c>mime/packages/&lt;app id&gt;.xml</c>; then <c>update-desktop-database</c> and
 /// <c>update-mime-database</c> on those folders when they are installed. Its <c>X-Spar-Registration</c> key, the
 /// fingerprint, marks the file as Spar's: a desktop file without it is the user's, never read, rewritten or removed.
+/// The app's icon, the 256 px PNG the build embeds for Linux (<c>Spar.AppIcon</c>), goes into the user's hicolor theme,
+/// <c>icons/hicolor/256x256/apps/&lt;app id&gt;.png</c>, and the desktop file names it, as the packages do; an app without
+/// <c>SparAppIcon</c> gets no <c>Icon</c> key, and the desktop shows its generic one.
 /// Skipped inside a Flatpak, and where a system package installed the app's desktop file under <c>XDG_DATA_DIRS</c>.
 /// </summary>
 internal sealed class XdgRegistrationStore : IRegistrationStore
 {
     private const string FingerprintKey = "X-Spar-Registration=";
     private const string MimeInfo = "http://www.freedesktop.org/standards/shared-mime-info";
+
+    /// <summary>The manifest resource of the app's icon, which <c>Spar.Sdk</c>'s <c>SparEmbedAppIcon</c> adds.</summary>
+    private const string IconResource = "Spar.AppIcon";
 
     /// <summary>How long each database tool may run.</summary>
     private const int ToolMilliseconds = 10_000;
@@ -25,24 +32,28 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
     private readonly string _dataHome;
     private readonly IReadOnlyList<string> _systemData;
     private readonly bool _inFlatpak;
+    private readonly ReadOnlyMemory<byte> _icon;
     private readonly Func<string, IReadOnlyList<string>, bool> _runTool;
 
     /// <param name="appId">The app id the files are named after.</param>
     /// <param name="dataHome">The user's data folder (<c>XDG_DATA_HOME</c>).</param>
     /// <param name="systemData">The system's data folders (<c>XDG_DATA_DIRS</c>), where a package installs its desktop file.</param>
     /// <param name="inFlatpak">Whether the app runs inside a Flatpak, which exports its own.</param>
+    /// <param name="icon">The app's 256 px PNG, or empty when the app has none.</param>
     /// <param name="runTool">Runs a database tool with its arguments; false when it is not installed or failed.</param>
     public XdgRegistrationStore(
         string appId,
         string dataHome,
         IReadOnlyList<string> systemData,
         bool inFlatpak,
+        ReadOnlyMemory<byte> icon,
         Func<string, IReadOnlyList<string>, bool> runTool)
     {
         _appId = appId;
         _dataHome = dataHome;
         _systemData = systemData;
         _inFlatpak = inFlatpak;
+        _icon = icon;
         _runTool = runTool;
     }
 
@@ -58,11 +69,14 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
     /// <summary>The shared-mime-info file for the types Spar defines.</summary>
     public string MimeFile => Path.Combine(_dataHome, "mime", "packages", _appId + ".xml");
 
-    /// <summary>The store for this process: the XDG folders of its environment.</summary>
-    public static XdgRegistrationStore ForProcess(string appId)
+    /// <summary>The app's icon in the user's hicolor theme.</summary>
+    public string IconFile => Path.Combine(_dataHome, "icons", "hicolor", "256x256", "apps", _appId + ".png");
+
+    /// <summary>The store for this process: the XDG folders of its environment, and the icon the build embedded.</summary>
+    public static XdgRegistrationStore ForProcess(string appId, Assembly? appAssembly)
     {
         var folders = SystemServices.LauncherEntry.DataFolders();
-        return new XdgRegistrationStore(appId, folders[0], folders[1..], Prerequisites.InFlatpak(File.Exists), RunTool);
+        return new XdgRegistrationStore(appId, folders[0], folders[1..], Prerequisites.InFlatpak(File.Exists), Icon(appAssembly), RunTool);
     }
 
     public string? ReadFingerprint()
@@ -92,6 +106,11 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
 
         Remove();
         var mimeTypes = MimeTypes(plan.Setup);
+        if (!_icon.IsEmpty)
+        {
+            WriteFile(IconFile, _icon.Span);
+        }
+
         WriteFile(DesktopFile, DesktopEntry(plan, mimeTypes));
         var mimeInfo = MimeInfoFile(plan.Setup);
         if (mimeInfo is not null)
@@ -110,6 +129,13 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
         }
 
         File.Delete(DesktopFile);
+
+        // A registration of an app without an icon, or from before Spar wrote one, has no icon folder, where Delete throws.
+        if (File.Exists(IconFile))
+        {
+            File.Delete(IconFile);
+        }
+
         var hadMime = File.Exists(MimeFile);
         if (hadMime)
         {
@@ -136,6 +162,11 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
         text.Append("Type=Application\n");
         text.Append("Name=").Append(DesktopText(plan.Setup.Name)).Append('\n');
         text.Append("Exec=").Append(DesktopText(exec)).Append('\n');
+        if (!_icon.IsEmpty)
+        {
+            text.Append("Icon=").Append(_appId).Append('\n');
+        }
+
         text.Append("Terminal=false\n");
         text.Append("StartupWMClass=").Append(_appId).Append('\n');
         if (mimeTypes.Count > 0)
@@ -182,12 +213,29 @@ internal sealed class XdgRegistrationStore : IRegistrationStore
     }
 
     /// <summary>Writes through a temporary file, so a crash never leaves half a desktop file.</summary>
-    private static void WriteFile(string path, string content)
+    private static void WriteFile(string path, string content) =>
+        WriteFile(path, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content));
+
+    private static void WriteFile(string path, ReadOnlySpan<byte> content)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllBytes(temporary, content);
         File.Move(temporary, path, overwrite: true);
+    }
+
+    /// <summary>The PNG the build embeds in a Linux executable whose project sets <c>SparAppIcon</c>; empty without one.</summary>
+    private static ReadOnlyMemory<byte> Icon(Assembly? appAssembly)
+    {
+        using var stream = appAssembly?.GetManifestResourceStream(IconResource);
+        if (stream is null)
+        {
+            return ReadOnlyMemory<byte>.Empty;
+        }
+
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
     }
 
     private static bool RunTool(string tool, IReadOnlyList<string> arguments) =>

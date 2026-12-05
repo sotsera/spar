@@ -8,12 +8,15 @@ namespace Spar.Tests.Registration;
 /// The bare executable's registration on Linux (<c>docs/app-model.md</c> 3.25), in folders of the test's own: the user's
 /// desktop file starts the executable with <c>--spar-open %U</c> and lists the schemes and types, the MIME types Spar
 /// defines get a shared-mime-info file, both databases are updated, and removal takes both; the user's own desktop file
-/// is never touched; a Flatpak or a system package's desktop file is an installer.
+/// is never touched; a Flatpak or a system package's desktop file is an installer. The app's icon goes into the user's
+/// hicolor theme, named by the desktop file, and removal takes it; an app without one gets no <c>Icon</c> key.
 /// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class XdgRegistrationStoreTests : IDisposable
 {
     private const string AppId = "com.example.SqlTool";
+
+    private static readonly byte[] IconPng = [0x89, (byte)'P', (byte)'N', (byte)'G', 1, 2, 3];
 
     private readonly string _folder = Directory.CreateTempSubdirectory("spar-xdg-").FullName;
     private readonly List<string> _tools = [];
@@ -36,6 +39,7 @@ public sealed class XdgRegistrationStoreTests : IDisposable
             "Type=Application\n" +
             "Name=SQL Tool\n" +
             "Exec=\"/opt/sql tool/SqlTool\" --spar-open %U\n" +
+            "Icon=com.example.SqlTool\n" +
             "Terminal=false\n" +
             "StartupWMClass=com.example.SqlTool\n" +
             "MimeType=x-scheme-handler/sqltool;application/x-com.example.sqltool-sqlrecipe;application/sql;\n" +
@@ -50,6 +54,7 @@ public sealed class XdgRegistrationStoreTests : IDisposable
             "  </mime-type>\n" +
             "</mime-info>\n",
             File.ReadAllText(store.MimeFile));
+        Assert.Equal(IconPng, File.ReadAllBytes(Path.Combine(DataHome, "icons", "hicolor", "256x256", "apps", AppId + ".png")));
         Assert.Equal(Plan("/opt/sql tool/SqlTool").Fingerprint, store.ReadFingerprint());
         Assert.Equal(
             [$"update-desktop-database {Path.Combine(DataHome, "applications")}", $"update-mime-database {Path.Combine(DataHome, "mime")}"],
@@ -67,9 +72,22 @@ public sealed class XdgRegistrationStoreTests : IDisposable
 
         Assert.False(File.Exists(store.DesktopFile));
         Assert.False(File.Exists(store.MimeFile));
+        Assert.False(File.Exists(store.IconFile));
         Assert.Equal(2, _tools.Count);
         Assert.False(store.Remove());
         Assert.Null(store.ReadFingerprint());
+    }
+
+    [Fact]
+    public void An_app_without_an_icon_gets_no_icon_key_and_no_icon_file()
+    {
+        var store = Store(icon: false);
+
+        store.Write(Plan("/opt/SqlTool/SqlTool"));
+
+        Assert.DoesNotContain("Icon=", File.ReadAllText(store.DesktopFile), StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(DataHome, "icons")));
+        Assert.True(store.Remove());
     }
 
     [Fact]
@@ -98,10 +116,11 @@ public sealed class XdgRegistrationStoreTests : IDisposable
         Assert.Equal("system package", Store().Installer);
     }
 
-    private XdgRegistrationStore Store(bool inFlatpak = false)
+    private XdgRegistrationStore Store(bool inFlatpak = false, bool icon = true)
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "The Linux host's store.");
-        return new XdgRegistrationStore(AppId, DataHome, [SystemData], inFlatpak, (tool, arguments) =>
+        var png = icon ? IconPng : ReadOnlyMemory<byte>.Empty;
+        return new XdgRegistrationStore(AppId, DataHome, [SystemData], inFlatpak, png, (tool, arguments) =>
         {
             _tools.Add(tool + " " + string.Join(' ', arguments));
             return true;

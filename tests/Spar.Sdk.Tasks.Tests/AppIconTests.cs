@@ -8,7 +8,7 @@ namespace Spar.Sdk.Tasks.Tests;
 /// <summary>
 /// The app's icon (decision "M4a's decide-first questions", item 2): the PNG reader against files written here sample by
 /// sample, for every colour type, bit depth and interlacing; the writer read back; the scaler; the icon file's layout;
-/// and the SparAppIcon task's checks (SPAR131) and its write only on change.
+/// and the SparAppIcon task's checks (SPAR131), its write only on change, and the 256 px PNG it makes for Linux.
 /// </summary>
 public sealed class AppIconTests : IDisposable
 {
@@ -197,6 +197,37 @@ public sealed class AppIconTests : IDisposable
         Assert.Equal(IconFile.Make(PngReader.Read(File.ReadAllBytes(png))), File.ReadAllBytes(target));
     }
 
+    [Fact]
+    public void For_linux_the_task_also_writes_a_256_px_png_once()
+    {
+        var png = Save("icon.png", PngWriter.Write(Image(512, 512, (x, y) => [(byte)x, (byte)y, 90, 255])));
+        var target = Path.Combine(_folder.FullName, "obj", "app.ico");
+        var linux = Path.Combine(_folder.FullName, "obj", "app-icon-256.png");
+
+        var first = Run(png, target, linux);
+        File.SetLastWriteTimeUtc(linux, File.GetLastWriteTimeUtc(linux).AddMinutes(-5));
+        var before = File.GetLastWriteTimeUtc(linux);
+        var second = Run(png, target, linux);
+
+        Assert.True(first.Succeeded);
+        Assert.True(second.Succeeded);
+        Assert.Equal(before, File.GetLastWriteTimeUtc(linux));
+        var written = PngReader.Read(File.ReadAllBytes(linux));
+        Assert.Equal((256, 256), (written.Width, written.Height));
+        Assert.Equal(ImageScaler.Shrink(PngReader.Read(File.ReadAllBytes(png)), 256, 256).Pixels, written.Pixels);
+    }
+
+    [Fact]
+    public void Without_a_linux_target_the_task_writes_no_png()
+    {
+        var png = Save("icon.png", PngWriter.Write(Image(256, 256, (_, _) => [1, 2, 3, 255])));
+        var target = Path.Combine(_folder.FullName, "obj", "app.ico");
+
+        Assert.True(Run(png, target).Succeeded);
+
+        Assert.Equal(["app.ico"], Directory.GetFiles(Path.GetDirectoryName(target)!).Select(Path.GetFileName));
+    }
+
     [Theory]
     [InlineData("missing.png", "is not in the project")]
     [InlineData("icon.jpg", "is not a .png file")]
@@ -274,10 +305,10 @@ public sealed class AppIconTests : IDisposable
         return path;
     }
 
-    private static (bool Succeeded, List<BuildErrorEventArgs> Errors) Run(string icon, string target)
+    private static (bool Succeeded, List<BuildErrorEventArgs> Errors) Run(string icon, string target, string png = "")
     {
         var engine = new RecordingEngine();
-        var task = new SparAppIcon { BuildEngine = engine, Icon = icon, IconFile = target };
+        var task = new SparAppIcon { BuildEngine = engine, Icon = icon, IconFile = target, PngFile = png };
         var succeeded = task.Execute();
         return (succeeded, engine.Errors);
     }

@@ -54,8 +54,11 @@ internal sealed record RegistrationSetup(
 /// </summary>
 internal sealed record RegistrationPlan(RegistrationSetup Setup, string Executable, bool InstalledAppsEntry)
 {
-    /// <summary>The version of what Spar writes: a change to it registers every app again on its next start.</summary>
-    private const int Layout = 1;
+    /// <summary>
+    /// The version of what Spar writes: a change to it registers every app again on its next start. 2: the Linux desktop
+    /// file names the app's icon, which the registration writes into the user's icon theme.
+    /// </summary>
+    private const int Layout = 2;
 
     public string Fingerprint
     {

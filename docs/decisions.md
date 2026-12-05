@@ -7220,3 +7220,31 @@ Observed (`docs/evidence/m4b-exit.md`):
 Not verified: the toast's "Show in folder" with the app running on Windows; a real file manager on Linux; the app's
 icon in the bare executable's Linux desktop file, which is still not written; and GNOME's and KDE's own notifications,
 links and files on a real desktop (the user's table).
+
+## 2026-12-05, M4b: the bare executable's icon on Linux
+
+Step 7 left the bare executable's Linux desktop file without an icon (decision "M4b step 7: the Notebook and the exit's
+proof"): a Linux executable carried no icon, since `ApplicationIcon` is a Windows resource. Asked for by the user. The
+choices, for review:
+1. **The build embeds it:** for an app with `SparAppIcon` whose `SparPlatforms` include `linux`, the `SparAppIcon` task
+   also writes `obj/…/spar/app-icon-256.png`, the icon shrunk to 256 px as the packages' largest common size, and
+   `SparEmbedAppIcon` embeds it as the manifest resource `Spar.AppIcon`. A build for a `win-*` runtime identifier
+   embeds none. The step's stamp is now `app-icon.2.stamp`, so existing builds write the PNG once.
+2. **The registration writes it** as the packages install theirs: `icons/hicolor/256x256/apps/<app id>.png` under
+   `XDG_DATA_HOME`, with `Icon=<app id>` in the desktop file, so the menu, the dock and the notification server find it
+   by name. Removal deletes it with the desktop file. An app without `SparAppIcon` gets no `Icon` key.
+3. **Every app registers again once:** the fingerprint's layout is now 2, so a bare executable registered before this
+   writes its icon on its next start (on Windows the rewrite writes the same keys).
+
+Not taken: an absolute path in `Icon=` to a PNG beside the executable (a plain archive may be one file, and the name is
+what the desktop's lookups use); every hicolor size (the theme scales the 256 px one down, and each size is more bytes
+in the executable).
+
+Observed: the Notebook's PNG is 3,366 B (`linux-x64`, Release); on Windows (`win-x64`) no PNG is written. The task's
+tests (two new: the 256 px PNG written once and its pixels the scaler's; none without a Linux target) and Spar.Tests on
+Windows pass. In WSL (Ubuntu 24.04, `docs/evidence/m1c-blackbox/wsl.sh`): the non-window suite 2,232 tests, 2,133 passed,
+99 skipped, none failed, after its new test found that removal threw where no icon folder existed (an app without an
+icon, or one registered before this, which `Write` removes first); removal now deletes the icon only when it exists.
+WindowHost's Production executable in the black box: its first start wrote `Icon=<app id>` and a 256×256 PNG under
+the launch's `XDG_DATA_HOME`, and `--spar-unregister` removed both. Not verified: the icon in a real desktop's menu
+(the user's table).

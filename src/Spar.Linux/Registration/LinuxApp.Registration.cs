@@ -15,7 +15,7 @@ internal sealed partial class LinuxApp
     /// <summary>The store this run registers through, made once.</summary>
     private IRegistrationStore RegistrationStore => _registrationStore ??= SparDevelopment.IsSupported
         ? new UnavailableRegistrationStore("a Development build is never registered, so it never takes the installed app's links and file types")
-        : XdgRegistrationStore.ForProcess(_app.AppId);
+        : XdgRegistrationStore.ForProcess(_app.AppId, _app.Catalog.AppAssembly);
 
     /// <summary><c>--spar-unregister</c>: removes the registration and returns the exit code, before any window or check.</summary>
     private int Unregister() => Unregistration.Run(RegistrationStore, _log.Info, _log.Warn);

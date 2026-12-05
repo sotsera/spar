@@ -53,7 +53,7 @@ A package shows the app's name, icon, publisher and description, in the installe
 
 - `Version` is the app's version. The Windows packages take their numbers from `FileVersion`, which is the version's numbers and a 0 unless you set it (`1.4.0` gives `1.4.0.0`). The MSIX uses all four, each at most 65535. The MSI uses the first three, as Windows Installer compares only those: the first two at most 255, the third at most 65535. The deb and the rpm take `Version` itself, with `~` for a prerelease's hyphen (`1.4.0-preview.1` becomes `1.4.0~preview.1`), so a prerelease sorts before its release; it may hold letters, digits and `. + -`.
 - `SparAppName` names the Start menu entry and the Linux applications menu's entry and, for the MSI, the install folder, so it cannot hold `< > : " / \ | ? *`.
-- `SparAppIcon` becomes the executable's icon, the MSIX's logos, the MSI's icon in Settings and the Linux packages' icon.
+- `SparAppIcon` becomes the executable's icon, the MSIX's logos, the MSI's icon in Settings and the Linux packages' icon. A Linux executable also carries it at 256 px (about 3 KB for a simple icon), which the bare executable's own registration writes for its menu entry.
 - `Company` is the publisher people see. The MSIX, the MSI, the deb (its maintainer) and the rpm (its vendor) need it; the MSIX also needs `Description`, which the others show when it is set. The Flatpak names `Company` as its developer when it is set.
 - `SparMsixPublisher` must equal the subject of the certificate that signs the MSIX, or Windows refuses to install it. Read it from the certificate's details, or with `Get-PfxCertificate contoso.pfx | Select-Object Subject` in PowerShell.
 
