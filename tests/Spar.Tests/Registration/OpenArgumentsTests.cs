@@ -16,14 +16,30 @@ public sealed class OpenArgumentsTests : IDisposable
 
     private readonly string _folder = Directory.CreateTempSubdirectory("spar-open Äpp-").FullName;
 
+    /// <summary>
+    /// Launches whose arguments are the app's own. Theories take their arrays from data members: the NativeAOT lane
+    /// refuses a <c>params</c> theory parameter (xUnit1064).
+    /// </summary>
+    public static TheoryData<string[]> AppsOwn =>
+    [
+        Array.Empty<string>(),
+        new[] { "--recipe", "nightly.sqlrecipe" },
+        new[] { "sqltool:recipe/nightly" },
+        new[] { "--other", "--spar-link", "sqltool:a" },
+    ];
+
+    /// <summary>Launches for a notification's click: a toast's COM activation, and D-Bus activation.</summary>
+    public static TheoryData<string[]> NotificationClicks =>
+    [
+        new[] { "-ToastActivated", "-Embedding" },
+        new[] { "--spar-dbus-activated" },
+    ];
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Theory]
-    [InlineData]
-    [InlineData("--recipe", "nightly.sqlrecipe")]
-    [InlineData("sqltool:recipe/nightly")]
-    [InlineData("--other", "--spar-link", "sqltool:a")]
-    public void The_apps_own_arguments_are_not_Spars(params string[] arguments) =>
+    [MemberData(nameof(AppsOwn))]
+    public void The_apps_own_arguments_are_not_Spars(string[] arguments) =>
         Assert.Null(OpenArguments.Read(arguments, _folder, Schemes, isFirstLaunch: false));
 
     [Fact]
@@ -56,9 +72,8 @@ public sealed class OpenArgumentsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("-ToastActivated", "-Embedding")]
-    [InlineData("--spar-dbus-activated")]
-    public void A_launch_for_a_notification_s_click_is_Spar_s_and_opens_nothing(params string[] arguments)
+    [MemberData(nameof(NotificationClicks))]
+    public void A_launch_for_a_notification_s_click_is_Spar_s_and_opens_nothing(string[] arguments)
     {
         var launch = Read(arguments);
 
