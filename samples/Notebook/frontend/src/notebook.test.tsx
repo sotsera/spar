@@ -259,6 +259,26 @@ test("a page saved in another window while this one has unsaved typing shows the
   expect(notebook.current).toMatchObject({ draft: "# Welcome\n\nmine" });
 });
 
+test("this window's own save, coming back as a change before the page rendered it, is no conflict", async () => {
+  spar.on(pages.save).succeed({ ...welcome, markdown: "# Hello", revision: 4n });
+  await start();
+  await openWelcome();
+  act(() => notebook.edit("# Hello"));
+
+  // Inside one act React renders nothing, so the hook still holds the state from before the save, as it does when the
+  // change arrives before the saved page's render.
+  await act(async () => {
+    notebook.save();
+    await vi.waitFor(() => expect(spar.calls(pages.save)).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    spar.stream(pages.changes).push({ id: "welcome", kind: "Saved", revision: 4n });
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+
+  await vi.waitFor(() => expect(saveState()).toEqual({ kind: "saved" }));
+  expect(notebook.current).toMatchObject({ page: { revision: 4n }, draft: "# Hello" });
+});
+
 test("the list is read again after a change made elsewhere", async () => {
   await start();
   const added: PageSummary = { id: "new", title: "New", updatedAt: "2026-11-27T09:00:00Z" };
