@@ -37,6 +37,7 @@ public sealed class Consumer : IAsyncLifetime
     private Task<(int Exit, string Output, string Executable)>? _published;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task<object>>> _once = new(StringComparer.Ordinal);
     private readonly List<string> _measurements = [];
+    private string? _userPath;
 
     /// <summary>The name the template's app gets in the main consumer (<c>dotnet new spar-app -n Notes</c>).</summary>
     public const string App = "Notes";
@@ -88,6 +89,7 @@ public sealed class Consumer : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        _userPath = UserPath();
         DeleteEarlierRuns();
         Directory.CreateDirectory(Root);
         Directory.CreateDirectory(Feed);
@@ -112,6 +114,12 @@ public sealed class Consumer : IAsyncLifetime
             ["ContinuousIntegrationBuild"] = "false",
             ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1",
             ["DOTNET_NOLOGO"] = "1",
+
+            // The CLI's first run in a new home folder (the tool commands' DOTNET_CLI_HOME) adds that folder's tools path
+            // to the user's PATH on Windows, a per-user registration every run would leave behind, and may create an HTTPS
+            // development certificate in the user's store.
+            ["DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"] = "false",
+            ["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false",
             ["SharedCompilationId"] = $"spar-package-tests-{salt}",
 
             // The consumer's test hosts keep their data roots and browser profiles in this repository's disposable
@@ -155,6 +163,14 @@ public sealed class Consumer : IAsyncLifetime
         if (_passed > 0 && _failed == 0)
         {
             TryDelete(RunRoot);
+        }
+
+        // No process of the run may register anything for the user (AGENTS.md); the PATH is where the CLI would.
+        var userPath = UserPath();
+        if (userPath != _userPath)
+        {
+            throw new InvalidOperationException(
+                $"The run changed the user's PATH (HKCU\\Environment).\nBefore: {_userPath}\nAfter:  {userPath}");
         }
 
         return ValueTask.CompletedTask;
@@ -376,6 +392,10 @@ public sealed class Consumer : IAsyncLifetime
 
         throw new InvalidOperationException("These tests run from a build inside the Spar repository.");
     }
+
+    /// <summary>The user's own PATH as stored (<c>HKCU\Environment</c>) on Windows; elsewhere there is none to compare.</summary>
+    private static string? UserPath() =>
+        OperatingSystem.IsWindows() ? System.Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.User) : null;
 }
 
 /// <summary>Runs a tool and collects what it wrote, and how long each run took.</summary>
